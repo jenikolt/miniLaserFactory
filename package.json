@@ -1,0 +1,19 @@
+{
+  "name": "mini-laser-factory",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/logic.test.js",
+    "serve": "node serve.mjs",
+    "deploy": "node deploy.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/sofia-sans": "^5.3.1",
+    "@fontsource/sofia-sans-condensed": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0"
+  }
+}
