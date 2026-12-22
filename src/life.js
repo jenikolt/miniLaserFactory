@@ -49,7 +49,7 @@ export class Sweeper {
     this.g = new THREE.Group(); scene.add(this.g); this.g.add(blob(0.8)); this.b = new THREE.Group(); this.g.add(this.b);
     const k = new Kit(); k.cyl('paint', C.ivory, [0.24, 0.26, 0.12, 30], [0, 0.03, 0]); k.cyl('paint', C.dark, [0.262, 0.262, 0.03, 30], [0, 0.045, 0]); k.cyl('paint', C.green, [0.11, 0.13, 0.04, 22], [0, 0.15, 0]); for (const s of [-0.07, 0.07]) k.ball('glow', 0x9ff5cf, 0.022, [s, 0.115, 0.232], 10); this.b.add(k.build(NOSH));
     this.br = new Kit(); for (let i = 0; i < 6; i++) this.br.box('paint', C.vermil, [0.012, 0.01, 0.13], [Math.sin(i * 1.05) * 0.06, 0, Math.cos(i * 1.05) * 0.06], 0, [0, i * 1.05, 0]); this.br = this.br.build(NOSH); this.br.position.set(0.17, 0.015, 0.17); this.b.add(this.br);
-    this.pts = [[-2.2, 3.7], [5.6, 3.7], [5.6, 2.8], [4.9, 0.3], [4.9, -2.4], [5.4, -2.4], [5.2, 2.8], [0, 3.75]]; this.i = 0; this.g.position.set(0, 0, 3.7); this.spin = 0; this.rest = 0; hit('sweeper', [0.65, 0.35, 0.65], [0, 0.16, 0], this.g);
+    this.pts = [[-2.2, 3.7], [5.6, 3.7], [4.72, 2.9], [4.72, -2.4], [5.3, -2.4], [4.72, -2.1], [4.72, 3.0], [0, 3.75]]; this.i = 0; this.g.position.set(0, 0, 3.7); this.spin = 0; this.rest = 0; hit('sweeper', [0.65, 0.35, 0.65], [0, 0.16, 0], this.g);
   }
   poke() { this.spin = 1.4; }
   update(dt) {

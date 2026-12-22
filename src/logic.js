@@ -213,7 +213,7 @@ export const MATERIALS = {
   steel: { name: 'Сталь', full: 'Конструкционная сталь', k: 1, color: 0x8d969c, rough: 0.42, best: (t) => (t >= 3 ? 'o2' : 'n2') },
   inox: { name: 'Нержавейка', full: 'Нержавеющая сталь', k: 1.15, color: 0xc9d0d4, rough: 0.24, best: () => 'n2' },
   alu: { name: 'Алюминий', full: 'Алюминий', k: 1.45, color: 0xdfe3e6, rough: 0.36, best: () => 'n2' },
-  brass: { name: 'Латунь', full: 'Латунь', k: 1.6, color: 0xd9a441, rough: 0.28, best: () => 'n2' },
+  brass: { name: 'Латунь', full: 'Латунь', k: 1.6, color: 0xf0bd55, rough: 0.28, best: () => 'n2' },
 };
 export const GASES = { o2: 'Кислород', n2: 'Азот', air: 'Воздух' };
 export const LIMITS = { p: [0.5, 6, 0.1], v: [1, 30, 0.1], f: [-6, 4, 0.5] };

@@ -39,7 +39,7 @@ export function buildMachine(scene) {
   const g = new Kit(); g.box('paint', C.vermil, [0.2, 0.2, D * 2 - 0.2], [0.13, 1.14, 0], 0.03); g.box('paint', C.ivory, [0.205, 0.06, 1.2], [0.13, 1.21, 0]);
   for (const s of [-1, 1]) { g.box('paint', C.dark, [0.32, 0.17, 0.12], [0.1, 0.985, s * (D - 0.08)], 0.025); g.cyl('metal', C.zinc, [0.05, 0.05, 0.14, 14], [0.16, 1.32, s * (D - 0.12)]); }
   g.box('metal', C.steel, [0.02, 0.025, D * 2 - 0.3], [0.025, 1.28, 0]); g.box('metal', C.steel, [0.02, 0.025, D * 2 - 0.3], [0.025, 1.17, 0]);
-  M.gantry = g.build(); M.root.add(M.gantry);
+  M.gantry = g.build(); M.gantry.rotation.y = Math.PI; M.root.add(M.gantry); // голова смотрит на зрителя
   /* --- голова --- */
   M.head = new THREE.Group(); M.gantry.add(M.head);
   M.head.add(new Kit().box('paint', C.ivory, [0.08, 0.2, 0.2], [0.0, 1.13, 0], 0.02).build());
@@ -50,13 +50,12 @@ export function buildMachine(scene) {
   M.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 1, 6), new THREE.MeshBasicMaterial({ color: 0xfff0d0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); M.head.add(M.beam);
   M.flare = glow(0xffb060, 0.5); M.core = glow(0xffffff, 0.14); M.head.add(M.flare, M.core);
   M.light = new THREE.PointLight(0xffa050, 0, 5, 1.6); M.head.add(M.light);
-  M.moveTo = (x, y) => { M.gantry.position.x = BED.x + x + 0.055; M.head.position.z = -y; M.hx = x; M.hy = y; };
+  M.moveTo = (x, y) => { M.gantry.position.x = BED.x + x - 0.055; M.head.position.z = y; M.hx = x; M.hy = y; };
   M.lift = (h) => { M.tool.position.y = BED.y + h; };
   M.laser = (on, top = 0.02, flick = 1) => {
     M.beam.visible = M.flare.visible = M.core.visible = on; M.light.intensity = on ? 3.2 * flick : 0; if (!on) return;
     const y0 = BED.y + top, y1 = M.tool.position.y + 0.02; M.beam.scale.y = Math.max(0.01, y1 - y0); M.beam.position.set(-0.055, (y0 + y1) / 2, 0); M.flare.position.set(-0.055, y0 + 0.012, 0); M.core.position.copy(M.flare.position); M.flare.scale.setScalar(0.4 + 0.22 * flick); M.core.scale.setScalar(0.1 + 0.06 * flick); M.light.position.set(-0.14, y0 + 0.1, 0.06);
   };
-  M.nozzle = (v) => v.set(M.gantry.position.x - 0.055, 0, M.head.position.z).add(M.root.position);
   M.moveTo(...PARK); M.lift(0.12); M.laser(false);
 
   /* --- кожух --- */

@@ -37,10 +37,10 @@ let crate = M.newCrate(), job = null, cut = null, shade = 3; const flying = new 
 W.setStack('steel', 3); S.save.trophies.forEach((t, i) => W.addTrophy(t[0], t[1], i));
 
 /* ================= камера ================= */
-const V = { home: { t: [0, 1.35, -0.3], az: 0.42, el: 0.54, w: 17.4, h: 9.6, pw: 11.5 }, trial: { t: [0.65, 0.95, 0.0], az: 0.34, el: 0.72, w: 3.0, h: 1.8 }, load: { t: [-2.1, 1.35, 0], az: 0.3, el: 0.5, w: 8.4, h: 4.6, pw: 7 }, cut: { t: [-0.05, 1.0, -0.15], az: 0.34, el: 0.66, w: 4.3, h: 2.6 }, unload: { t: [1.35, 0.8, 0.3], az: 0.2, el: 0.78, w: 6.0, h: 3.4 }, scrap: { t: [-2.0, 1.1, 0.8], az: 0.3, el: 0.55, w: 8.4, h: 5, pw: 7 }, ship: { t: [3.1, 1.1, -1.0], az: 0.16, el: 0.52, w: 6, h: 5.4 }, shelf: { t: [5.1, 1.75, -3.7], az: 0.25, el: 0.25, w: 3, h: 2.2 } };
-const cur = { t: new THREE.Vector3(...V.home.t), az: 0.95, el: 0.8, d: 34 }, goal = { t: cur.t.clone(), az: 0.42, el: 0.54, d: 24 }; let view = 'home', manual = false, free = { x: 0, y: 0, w: 1, h: 1 };
+const V = { home: { t: [0, 1.35, -0.3], az: 0.42, el: 0.54, w: 17.4, h: 9.6, pw: 11.5 }, trial: { t: [0.65, 0.95, 0.0], az: 0.34, el: 0.72, w: 3.7, h: 2.2 }, load: { t: [-2.1, 1.35, 0], az: 0.3, el: 0.5, w: 8.4, h: 4.6, pw: 7 }, cut: { t: [-0.05, 1.0, -0.15], az: 0.34, el: 0.62, w: 4.3, h: 2.5 }, unload: { t: [1.35, 0.8, 0.3], az: 0.2, el: 0.78, w: 6.0, h: 3.4 }, scrap: { t: [-2.0, 1.1, 0.8], az: 0.3, el: 0.55, w: 8.4, h: 5, pw: 7 }, ship: { t: [3.1, 1.1, -1.0], az: 0.16, el: 0.52, w: 6, h: 5.4 }, shelf: { t: [5.1, 1.75, -3.7], az: 0.25, el: 0.25, w: 3, h: 2.2 } };
+const cur = { t: new THREE.Vector3(...V.home.t), az: 0.95, el: 0.8, d: 34 }, goal = { t: cur.t.clone(), az: 0.42, el: 0.54, d: 24 }; let view = 'home', sizeKey = '', manual = false, free = { x: 0, y: 0, w: 1, h: 1 };
 function layout() {
-  const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; const p = document.getElementById('panel').getBoundingClientRect(), side = p.width < w * 0.7;
+  const w = innerWidth, h = innerHeight, k = `${w}x${h}@${R.getPixelRatio()}`; if (k !== sizeKey) { sizeKey = k; R.setSize(w, h, false); } cam.aspect = w / h; const p = document.getElementById('panel').getBoundingClientRect(), side = p.width < w * 0.7;
   free = side ? { x: 0, y: 0, w: p.left, h } : { x: 0, y: 56, w, h: Math.max(140, p.top - 56) };
   cam.setViewOffset(w, h, w / 2 - (free.x + free.w / 2), h / 2 - (free.y + free.h / 2), w, h); if (!manual) look(view); poke();
 }
@@ -202,7 +202,7 @@ let hover = null; function doHover() { const e = hover; hover = null; const h = 
 addEventListener('keydown', (e) => { if (e.target.closest('input,dialog') || e.ctrlKey || e.metaKey) return; const k = e.code; if (k === 'KeyN') act('night'); else if (k === 'KeyM') act('mute'); else if (k === 'KeyH') act('home'); else if (k === 'KeyP') act('pause'); });
 
 /* ================= кадр ================= */
-const MARK = { off: [-1.45, 2.35, -3.5], load: [-4.5, 1.05, -0.2], ready: [2.35, 2.0, 1.4], scrap: [-4.5, 0.95, 2.75], ship: [3.6, 1.35, 1.5], unload: [0, 1.35, -0.2] };
+const MARK = { off: [-1.45, 2.35, -3.5], load: [-4.5, 1.05, -0.2], ready: [2.35, 2.0, 1.4], scrap: [-4.5, 0.95, 2.75], ship: [3.6, 1.35, 1.5] };
 const v3 = new THREE.Vector3(); let clock = 0, camMoving = true, scrT = 0;
 function screen(force) {
   const o = S.order; if (!S.on) return drawScreen(M, { on: false }); if (!force && !cut) return;
@@ -224,10 +224,10 @@ function render() {
   if (bubT > 0) { v3.set(op.g.position.x, 1.75, op.g.position.z).project(cam); const w = bubble.offsetWidth / 2 + 8; bubble.style.transform = `translate(${Math.min(free.w - w, Math.max(w, (v3.x * 0.5 + 0.5) * innerWidth))}px,${Math.min(free.y + free.h - 8, Math.max(free.y + 74, (0.5 - v3.y * 0.5) * innerHeight))}px) translate(-50%,-100%)`; }
 }
 // Ограничитель: 60 к/с при действии, 24 в покое, 10 после 45 с без касаний, 0 в фоне.
-let last = 0, lastInput = 0, raf = 0, dpr = Math.min(devicePixelRatio || 1, 2), slow = 0, frames = 0; const poke = () => { lastInput = performance.now(); };
+let last = 0, due = 0, lastInput = 0, raf = 0, dpr = Math.min(devicePixelRatio || 1, 2), slow = 0, frames = 0; const poke = () => { lastInput = performance.now(); };
 function fps(now) { if (ptr.size || camMoving || active() || cut) return 60; return now - lastInput < 45e3 ? 24 : 10; }
 function frame(now) {
-  raf = requestAnimationFrame(frame); const el = now - last, f = fps(now); if (el < 1000 / f - 3) return; last = now; update(Math.min(0.1, el / 1000)); render(); frames++;
+  raf = requestAnimationFrame(frame); const f = fps(now), I = 1000 / f; if (now - due < I - 1) return; due = now - due > I * 3 ? now : due + I; const el = now - last; last = now; update(Math.min(0.1, el / 1000)); render(); frames++;
   if (f === 60 && el < 200) { slow = lerp(slow, el, 0.05); if (slow > 25 && dpr > 0.8) { dpr = Math.max(0.8, dpr * 0.82); R.setPixelRatio(dpr); layout(); slow = 14; } }
 }
 const run = () => { cancelAnimationFrame(raf); last = performance.now(); if (!TEST) raf = requestAnimationFrame(frame); };
@@ -235,9 +235,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { can
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); }); canvas.addEventListener('webglcontextrestored', () => { shade = 3; run(); });
 
 R.setPixelRatio(TEST ? 1 : dpr); M.setTower(0); M.setHood(0); screen(true); light(S.save.night ? 1 : 0); document.documentElement.classList.toggle('night', S.save.night); W.switch.rotation.x = S.save.night ? 0.4 : -0.4; mute(S.save.mute); icons(); W.breaker.rotation.z = Math.PI / 2;
-addEventListener('resize', layout); phase('off', 'home'); layout(); update(0.016); render(); document.body.classList.add('ready'); poke(); run();
+addEventListener('resize', () => { layout(); render(); }); phase('off', 'home'); layout(); update(0.016); render(); document.body.classList.add('ready'); poke(); run();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 
 // Отладка и тесты: ?test выключает цикл кадров, время крутится через step().
-window.__mlf = { S, act, touch, look, R, cur, goal, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, frames, dpr }), job: () => job, cut: () => cut,
+window.__mlf = { S, cam, act, touch, look, R, cur, goal, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, frames, dpr }), job: () => job, cut: () => cut,
   async step(sec, dt = 1 / 30) { for (let t = 0; t < sec; t += dt) { update(dt); for (let i = 0; i < 6; i++) await null; } }, snap() { Object.assign(cur, { az: goal.az, el: goal.el, d: goal.d }); cur.t.copy(goal.t); moveCam(0); shade = 2; render(); render(); } };

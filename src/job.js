@@ -10,7 +10,7 @@ export function sheetMaterial(key) {
     for (let i = 0; i < 900; i++) { const v = 170 + Math.random() * 85 | 0; x.fillStyle = `rgba(${v},${v},${v},.35)`; x.fillRect(Math.random() * w - 60, Math.random() * h, 40 + Math.random() * 180, 1); }
   }, { repeat: [1.4, 1.4] });
   const M = MATERIALS[key];
-  return new THREE.MeshStandardMaterial({ color: M.color, roughness: M.rough + 0.12, metalness: 0.78, map: brushed, roughnessMap: brushed });
+  return new THREE.MeshStandardMaterial({ color: M.color, roughness: M.rough + 0.12, metalness: 0.5, map: brushed, roughnessMap: brushed });
 }
 export const thick = (t) => 0.01 + t * 0.0042;
 const poly = (pts, S = THREE.Shape) => { const s = new S(); pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath(); return s; };
