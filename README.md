@@ -16,11 +16,11 @@
 `index.html` открывается двойным щелчком, сервер не нужен. Для разработки:
 
 ```
-npm install
-npm run build     # app.js, style.css, sw.js (--icons пересоздаёт иконки)
-npm test          # логика: контуры, раскрой, траектория, качество
-npm run serve     # http://127.0.0.1:8137
-npm run deploy    # сборка и публикация в ветку gh-pages
+pnpm install
+pnpm run build     # app.js, style.css, sw.js (--icons пересоздаёт иконки)
+pnpm test          # логика: контуры, раскрой, траектория, качество
+pnpm run serve     # http://127.0.0.1:8137
+pnpm run deploy    # сборка и публикация в ветку gh-pages
 ```
 
 Правьте `src/`; `app.js`, `style.css` и `sw.js` в корне создаёт сборка.
