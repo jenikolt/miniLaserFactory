@@ -6,7 +6,8 @@ def louver(p, w, h, x, y, z, n=6, mat='dark', back='plasticBlack', ry=0, lip=.00
     """Жалюзи лицом к +Z: тёмная ниша и наклонные ламели; (x, y) — центр."""
     with p.at(x, y, z, ry=ry):
         p.panel(back, w, h, 0, 0, .0015)
-        for v in grid(n, h / n): p.prism(mat, [(.0, v - h / n * .3), (.013, v - h / n * .42), (.013, v - h / n * .3), (.002, v + h / n * .3)], w - .008, axis='x', b=0)
+        for v in grid(n, h / n): p.prism(mat, [(.0, v - h / n * .3), (.013, v - h / n * .42), (.013, v - h / n * .3),
+            (.002, v + h / n * .3)], w - .008, axis='x', b=0)
         for s in (-1, 1):
             p.box(mat, .012, h + .02, .012, s * (w / 2), -h / 2 - .01, lip, r=.003)
             p.box(mat, w + .024, .012, .012, 0, s * h / 2 - .006, lip, r=.003)
@@ -83,7 +84,8 @@ def gauge(p, r, x, y, z, ry=0, rx=0, node=None, mat='chrome', angle=0):
     node — имя узла стрелки: при rotation.z = 0 она на нуле шкалы, полная шкала — −4.71 рад."""
     if node: angle = 135
     with p.at(x, y, z, ry=ry, rx=rx):
-        p.lathe(mat, [(r * .85, -r * .45), (r, -r * .35), (r * 1.06, r * .1), (r * 1.0, r * .18), (r * .9, r * .18), (r * .88, r * .06)], seg=20, axis='z', cap=.5)
+        p.lathe(mat, [(r * .85, -r * .45), (r, -r * .35), (r * 1.06, r * .1), (r * 1.0, r * .18), (r * .9, r * .18), (r * .88, r * .06)],
+            seg=20, axis='z', cap=.5)
         disc(p, 'white', r * .9, 0, 0, r * .07, 20)
         for i in range(9):
             a = (225 - 270 * i / 8) * D2R
@@ -93,7 +95,8 @@ def gauge(p, r, x, y, z, ry=0, rx=0, node=None, mat='chrome', angle=0):
     q = p.node(node, *c) if node else p
     M = p.stack[-1] @ move(x, y, z) @ rot(rx=rx, ry=ry, rz=angle)
     q.stack.append(M)
-    q.prism('vermil', [(-r * .05, -r * .18), (r * .05, -r * .18), (r * .02, r * .7), (-r * .02, r * .7)], r * .03, 0, 0, r * .12, axis='z', b=0)
+    q.prism('vermil', [(-r * .05, -r * .18), (r * .05, -r * .18), (r * .02, r * .7), (-r * .02, r * .7)], r * .03, 0, 0, r * .12,
+        axis='z', b=0)
     q.cyl('dark', r * .1, r * .1, 0, 0, r * .1, seg=8, b=0, axis='z')
     q.stack.pop()
     return q
@@ -105,7 +108,8 @@ def fitting(p, r, x, y, z, axis='z', mat='brass', L=.04):
     p.cyl(mat, r * 1.1, L * .7, *(np.array((x, y, z)) + np.array(d) * L * .35), seg=10, b=.002, axis=axis)
 
 def clamp(p, r, x, y, z, axis='x', w=.014):
-    p.cyl('zinc', r * 1.14, w, *(np.array((x, y, z)) - np.array({'x': (1, 0, 0), 'y': (0, 1, 0), 'z': (0, 0, 1)}[axis]) * w / 2), seg=12, b=.002, axis=axis)
+    p.cyl('zinc', r * 1.14, w, *(np.array((x, y, z)) - np.array({'x': (1, 0, 0), 'y': (0, 1, 0), 'z': (0, 0, 1)}[axis]) * w / 2), seg=12,
+        b=.002, axis=axis)
 
 def feet(p, pts, r=.035, h=.05, mat='zinc'):
     """Регулируемые опоры станка."""
@@ -116,7 +120,8 @@ def feet(p, pts, r=.035, h=.05, mat='zinc'):
 def screws(p, w, h, x, y, z, nx=2, ny=2, r=.007, mat='zinc', ry=0):
     """Болты по периметру прямоугольника."""
     with p.at(x, y, z, ry=ry):
-        P = {(a, b) for a in np.linspace(-w / 2, w / 2, nx) for b in (-h / 2, h / 2)} | {(a, b) for a in (-w / 2, w / 2) for b in np.linspace(-h / 2, h / 2, ny)}
+        P = {(a, b) for a in np.linspace(-w / 2, w / 2, nx) for b in (-h / 2, h / 2)} | {(a, b) for a in (-w / 2,
+            w / 2) for b in np.linspace(-h / 2, h / 2, ny)}
         p.bolts(mat, [(a, b, 0) for a, b in sorted(P)], r, .005)
 
 def servo_motor(p, r, L, M=None, mat='dark', light=False):
@@ -134,7 +139,8 @@ def servo_motor(p, r, L, M=None, mat='dark', light=False):
 # ---------- музейные разрезы ----------
 def cut(p, mat, prof, a0=180, a1=360, x=0, y=0, z=0, axis='y', seg=28, face='vermil', holes=()):
     """Деталь вращения с вырезом: замкнутый контур [(r, y)…] проходит углы a0…a1, срезы закрашены face.
-    Угол от +X к −Z (180…360 при оси y — сохранена передняя половина, 0…180 — задняя). holes — круглые каналы в срезе (r, y, радиус, материал)."""
+    Угол от +X к −Z (180…360 при оси y — сохранена передняя половина, 0…180 — задняя). holes — круглые каналы в срезе (r, y,
+    радиус, материал)."""
     P = list(prof)
     if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0: P = P[::-1]
     full = a1 - a0 >= 359.9

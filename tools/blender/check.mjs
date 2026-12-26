@@ -1,5 +1,6 @@
 // Проверка GLB-наборов: node tools/blender/check.mjs [machine exhibit shop people] [--md]
-// Состав, узлы и размеры — из docs/CONTRACT.md, имена материалов — из src/core/types.ts. --md печатает таблицу для docs/MODELS.md,
+// Состав, узлы и размеры — из docs/CONTRACT.md, имена материалов — из src/core/types.ts.
+// --md печатает таблицу для docs/MODELS.md,
 // --want — только показать, что ждёт контракт.
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -17,7 +18,8 @@ const code = readdirSync(path.join(ROOT, 'src'), { recursive: true }).filter(f =
 const names = s => [...s.matchAll(/'(\w+)'/g)].map(m => m[1]);
 const mats = new Set(names(read('src/core/types.ts').split('export type MatName')[1].split(';')[0]));
 const section = read('docs/CONTRACT.md').split('## Модели Blender')[1];
-/** Оговорённые отступления: столбики завесы выше рельсов, кабель из бока источника, разрез источника ниже (барабан вместо стоячей катушки); тельфер висит ниже балки. */
+/** Оговорённые отступления: столбики завесы выше рельсов, кабель из бока источника,
+ *  разрез источника ниже (барабан вместо стоячей катушки); тельфер висит ниже балки. */
 const EXTRA = { table_frame: [3.65, 1.12, 1.9], source: [1.54, 1.5, 0.9], x_source: [4.4, 0.94, 1.6] },
   LOW = { crane_arm: -0.21 };
 let bad = 0;
@@ -26,7 +28,8 @@ const err = s => {
   console.log('  ✗ ' + s);
 };
 
-/** Модели набора из строки контракта: имя → размер (если дан Ш×В×Г) и дочерние узлы. Перечень узлов длится до «;» или до конца своей скобки. */
+/** Модели набора из строки контракта: имя → размер (если дан Ш×В×Г) и дочерние узлы.
+ *  Перечень узлов длится до «;» или до конца своей скобки. */
 function wanted(pack) {
   const line = section.split('\n').find(l => l.startsWith(`**${pack}**`)).replace(/^\*\*\w+\*\* \([^)]*\)[.:]? ?/, ''),
     out = new Map();
@@ -93,7 +96,8 @@ for (const pack of packs.length ? packs : ['machine', 'exhibit', 'shop', 'people
     bin = b.subarray(28 + jl);
   const roots = J.scenes[0].nodes.map(i => J.nodes[i]);
   let total = 0;
-  console.log(`${pack}: ${(statSync(f).size / 1e6).toFixed(2)} МБ, в сборке (gzip) ${(gzipSync(b).length / 1e6).toFixed(2)} МБ, моделей ${roots.length}`);
+  const mb = n => (n / 1e6).toFixed(2) + ' МБ';
+  console.log(`${pack}: ${mb(statSync(f).size)}, в сборке (gzip) ${mb(gzipSync(b).length)}, моделей ${roots.length}`);
   if (statSync(f).size > 3.5e6) err('больше 3.5 МБ');
   if (J.cameras || J.animations || J.images || J.extensions) err('лишнее: камеры/анимации/картинки/расширения');
   J.materials.forEach(m => mats.has(m.name) || err('чужой материал ' + m.name));
@@ -111,7 +115,8 @@ for (const pack of packs.length ? packs : ['machine', 'exhibit', 'shop', 'people
     return [0, 4, 8].map(d => bin.readFloatLE(o + k * 12 + d));
   };
   for (const r of roots) {
-    const w = want.get(r.name) ?? (section.includes('`' + r.name + '`') || err('нет в контракте: ' + r.name), { size: null, kids: [] });
+    if (!want.has(r.name) && !section.includes('`' + r.name + '`')) err('нет в контракте: ' + r.name);
+    const w = want.get(r.name) ?? { size: null, kids: [] };
     if (r.translation || r.rotation || r.scale) err(r.name + ': корень смещён');
     const lo = [9e9, 9e9, 9e9],
       hi = [-9e9, -9e9, -9e9],
@@ -152,7 +157,9 @@ for (const pack of packs.length ? packs : ['machine', 'exhibit', 'shop', 'people
     for (const k of w.kids) kids.some(n => n[0] === k) || err(`${r.name}: нет узла ${k}`);
     if (tri > 14000) err(`${r.name}: ${tri} треугольников, предел 14000`);
     if (wrong > tri * 0.08) err(`${r.name}: граней против нормали ${wrong} из ${tri}`);
-    (EXTRA[r.name] ?? w.size)?.forEach((v, i) => Math.abs(v - s[i]) > Math.max(0.05, v * 0.15) && err(`${r.name}: габарит ${'ШВГ'[i]} ${s[i].toFixed(2)} вместо ${v}`));
+    (EXTRA[r.name] ?? w.size)?.forEach((v, i) => {
+      if (Math.abs(v - s[i]) > Math.max(0.05, v * 0.15)) err(`${r.name}: габарит ${'ШВГ'[i]} ${s[i].toFixed(2)} вместо ${v}`);
+    });
     if (Math.abs(lo[1] - (LOW[r.name] ?? 0)) > 0.051) err(`${r.name}: низ y=${lo[1].toFixed(2)}`);
     if (md) {
       const list = kids.slice(1).map(([n, t]) => `\`${n}\` (${t.map(v => +v.toFixed(3)).join(', ')})`);

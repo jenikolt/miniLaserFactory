@@ -63,8 +63,10 @@ def dewar(p):
     p.lathe('green', [(.3915, 1.06), (.393, 1.062), (.393, 1.13), (.3915, 1.132)], seg=40, cap=False)
     # защитное кольцо на стойках
     p.tube('chrome', [(.34 * math.cos(a), 1.92, .34 * math.sin(a)) for a in np.arange(26) * PI / 13], [.02, .02], 7, wrap=True)
-    p.tube('chrome', [(.36 * math.cos(a), 1.72, .36 * math.sin(a)) for a in np.arange(26) * PI / 13 if not 1.1 < a < 2.05], [.014, .014], 6)
-    for a in (40, 140, 220, 320): p.rod('chrome', (.33 * math.cos(a * D2R), 1.56, .33 * math.sin(a * D2R)), (.34 * math.cos(a * D2R), 1.92, .34 * math.sin(a * D2R)), .015, seg=8)
+    # разрыв спереди, у вентилей
+    p.tube('chrome', [(.36 * math.cos(a), 1.72, .36 * math.sin(a)) for a in np.linspace(2.05, 2 * PI + 1.1, 23)], [.014, .014], 6)
+    for a in (40, 140, 220, 320): p.rod('chrome', (.33 * math.cos(a * D2R), 1.56, .33 * math.sin(a * D2R)),
+        (.34 * math.cos(a * D2R), 1.92, .34 * math.sin(a * D2R)), .015, seg=8)
     # арматура
     p.cyl('brass', .04, .1, 0, 1.62, 0, seg=10)
     p.lathe('frost', [(.06, 1.625), (.075, 1.64), (.07, 1.66), (.045, 1.67)], seg=16)
@@ -96,7 +98,8 @@ def dewar(p):
     R = random.Random(8)
     for i in range(16):
         a = R.uniform(0, 2 * PI)
-        p.ball('frost', R.uniform(.012, .03), .08 * math.cos(a) * R.uniform(.6, 2.2), 1.635 + R.uniform(0, .012), .08 * math.sin(a) * R.uniform(.6, 2.2), sy=.45, seg=6, n=3)
+        p.ball('frost', R.uniform(.012, .03), .08 * math.cos(a) * R.uniform(.6, 2.2), 1.635 + R.uniform(0, .012),
+            .08 * math.sin(a) * R.uniform(.6, 2.2), sy=.45, seg=6, n=3)
     for i in range(12):
         x, z, _ = G[i % 4]
         p.ball('frost', R.uniform(.018, .03), x + R.uniform(-.01, .01), R.uniform(.34, .7), z + R.uniform(-.01, .01), sy=1.4, seg=5, n=3)

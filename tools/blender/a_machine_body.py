@@ -37,7 +37,8 @@ def cab_tub(p):
     R = random.Random(4)
     for i in range(32):  # окалина и мелкие вырубки в лотке
         a = R.uniform(.012, .04)
-        p.box(R.choice(('iron', 'steel', 'iron', 'zinc')), a, a * .4, a * R.uniform(.5, 1), R.uniform(-1.9, 1.9), .203, R.uniform(-.19, .19), r=0, ry=R.uniform(0, 90),
+        p.box(R.choice(('iron', 'steel', 'iron', 'zinc')), a, a * .4, a * R.uniform(.5, 1), R.uniform(-1.9, 1.9), .203,
+            R.uniform(-.19, .19), r=0, ry=R.uniform(0, 90),
             rx=R.uniform(-20, 20))
     for i in range(8):  # окна вытяжки в задней стенке
         x = -1.8 + i * .515
@@ -52,7 +53,8 @@ def cabin(p):
         p.box('ivory', 4.4, .69, .19, 0, .17, s * 1.14, r=.022, seg=2)
         p.box('deep', 4.404, .05, .198, 0, .835, s * 1.14, r=.01)
         p.box('steel', 4.3, .03, .1, 0, .88, s * RAIL_Z, r=.004)
-        p.prism('chrome', [(-.022, 0), (.022, 0), (.022, .012), (.014, .02), (.022, .03), (.022, .04), (-.022, .04), (-.022, .03), (-.014, .02),
+        p.prism('chrome', [(-.022, 0), (.022, 0), (.022, .012), (.014, .02), (.022, .03), (.022, .04), (-.022, .04), (-.022, .03),
+            (-.014, .02),
             (-.022, .012)], 4.24, 0, .91, s * RAIL_Z, axis='x', b=0)
         for i in range(14): p.cyl('dark', .006, .002, -2.02 + i * .311, .9495, s * RAIL_Z, seg=6, b=0, axis='y')
         rack_teeth(p, 'steel', 4.2, 0, 0, 0, .07, .014, .03, .012, M=move(0, .905, s * 1.058) @ rot(rx=-90 * s))
@@ -79,7 +81,8 @@ def cabin(p):
     for s in (-1, 1):
         p.box('steel', 3.72, .05, .026, -.34, TRACK_Y - .05, s * TRACK_Z, r=.003)
         p.box('zinc', 3.72, .014, .09, -.34, TRACK_Y - .062, s * TRACK_Z, r=.003)
-        for i in range(5): p.prism('zinc', [(TRACK_Z - .03, .7), (1.04, .7), (1.04, .52), (TRACK_Z, .66)] if s > 0 else [(-TRACK_Z + .03, .7), (-1.04, .7),
+        for i in range(5): p.prism('zinc', [(TRACK_Z - .03, .7), (1.04, .7), (1.04, .52),
+            (TRACK_Z, .66)] if s > 0 else [(-TRACK_Z + .03, .7), (-1.04, .7),
             (-1.04, .52), (-TRACK_Z, .66)], .02, -1.95 + i * .85, axis='x', b=0)
         p.box('vermil', .05, .06, .06, 1.52, TRACK_Y, s * TRACK_Z, r=.006)
     # лоток гибкого канала портала
@@ -114,10 +117,10 @@ def hood(p):
     for x in (-1.5, -.5, .5, 1.5): p.box('deep', .8, .4, .014, x, .14, .002, r=.006)
     g = 'glassLaser'
     for i in range(3):
-        x, w = (-1.46, 0, 1.46)[i], (1.36, 1.42, 1.36)[i]
-        glass(p, g, w, 1.77, x, .738, 1.005, rx=-90)
-        glass(p, g, w, .6, x, .575, 2.185, rx=-33.4 - 23.2)
-        glass(p, g, w, .31, x, .215, 2.44)
+        x, w = (-1.449, 0, 1.449)[i], (1.41, 1.474, 1.41)[i]  # кромки стёкол спрятаны в переплёт
+        glass(p, g, w, 1.8, x, .738, 1.015, rx=-90)
+        glass(p, g, w, .625, x, .575, 2.185, rx=-33.4 - 23.2)
+        glass(p, g, w, .33, x, .222, 2.44)
     for s in (-1, 1):
         V = np.array([(s * (W / 2 - .012), b, a) for a, b in ins])
         F = list(range(6))
