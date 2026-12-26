@@ -34,6 +34,8 @@ export function createHoodGlass(ctx: Ctx) {
       depthWrite: false,
     }),
     at = new THREE.Vector3(MACHINE.cabin.x, 1.2, MACHINE.cabin.z);
+  // на level 0 смешивание идёт уже в sRGB: тот же оттенок требует большей плотности
+  const [base, haze] = ctx.quality.level ? [0.03, 0.2] : [0.1, 0.36];
   gloss.envMapIntensity = 0.8;
   dress(gloss, { glass: true });
   return {
@@ -57,7 +59,7 @@ export function createHoodGlass(ctx: Ctx) {
       const k = THREE.MathUtils.smoothstep(ctx.camera.position.distanceTo(at), 6.6, 8.8);
       filter.color.copy(NEAR).lerp(FAR, k);
       // издали стекло само слегка рыжее, вблизи пелены нет
-      gloss.opacity = 0.03 + 0.2 * k;
+      gloss.opacity = base + haze * k;
     },
   };
 }
