@@ -147,7 +147,14 @@ export async function boot(canvas: HTMLCanvasElement) {
     ui.loading(0.7 + 0.035 * parts.length);
     await new Promise(r => setTimeout(r));
   }
-  for (const g of stage.groups.values()) bake(g);
+  // все области цеха видны вместе: склеиваем их одним разом, музей отдельно
+  bake(
+    stage.group('hall'),
+    0,
+    undefined,
+    HALL_AREAS.map(a => stage.group(a)),
+  );
+  bake(stage.group('exhibit'));
   const post = createPost(ctx);
   stage.onResize = (w, h, pr) => post.resize(w, h, pr);
   stage.resize();

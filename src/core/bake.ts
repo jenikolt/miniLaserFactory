@@ -1,10 +1,11 @@
 // Склейка неподвижной геометрии по материалам: сотни предметов → единицы вызовов отрисовки.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-/** Объекты с userData.dynamic (и их потомки), InstancedMesh, SkinnedMesh, прозрачные и невидимые не трогаются. cell — размер ячейки для отсечения. */
-export function bake(root: THREE.Group, cell = 0, zone?: (box: THREE.Box3) => string) {
+/** Объекты с userData.dynamic (и их потомки), InstancedMesh, SkinnedMesh, прозрачные и невидимые не трогаются. cell — размер ячейки для отсечения. from — собрать содержимое нескольких корней в root. */
+export function bake(root: THREE.Group, cell = 0, zone?: (box: THREE.Box3) => string, from: THREE.Object3D[] = [root]) {
   const box = new THREE.Box3();
   root.updateWorldMatrix(true, true);
+  for (const r of from) r.updateWorldMatrix(true, true);
   const inv = root.matrixWorld.clone().invert(),
     bins = new Map<string, { mat: THREE.Material; geo: THREE.BufferGeometry[]; cast: boolean; recv: boolean; zone: string }>(),
     dead: THREE.Mesh[] = [];
@@ -65,7 +66,7 @@ export function bake(root: THREE.Group, cell = 0, zone?: (box: THREE.Box3) => st
     }
     [...o.children].forEach(walk);
   };
-  [...root.children].forEach(walk);
+  for (const r of from) [...r.children].forEach(walk);
   for (const m of dead) {
     if (!m.children.length) m.removeFromParent();
     else {
