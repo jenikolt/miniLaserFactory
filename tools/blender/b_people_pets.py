@@ -20,9 +20,9 @@ def b_cat_head(p, at, tris=1100, asleep=False, k=1.0, rx=0, ry=0, rz=0):
             side = (np.sin((Y + .35 * np.abs(X) - .1 * Z) * 235 + 1) - .35) * .005 + on((np.abs(X) > .03) & (Y < .018) & (Y > -.045) & (Z > -.03))
             back = (np.sin(Z * 190 + 1.2 + 6 * np.abs(X)) - .35) * .005 + on(Z < -.022)
             return np.maximum(np.maximum(top, side), back)
-        paint = [(st, 'dark'), (lambda V: np.minimum(-.006 - V[:, 1] + .4 * np.maximum(.03 - np.abs(V[:, 0]), 0) * (V[:, 2] > .02), np.minimum(V[:, 2] - .012, .034 - np.abs(V[:, 0]))), 'white'),
+        paint = [(st, 'asphalt'), (lambda V: np.minimum(-.006 - V[:, 1] + .4 * np.maximum(.03 - np.abs(V[:, 0]), 0) * (V[:, 2] > .02), np.minimum(V[:, 2] - .012, .034 - np.abs(V[:, 0]))), 'white'),
             (lambda V: 1 - (((np.abs(V) * (1, 0, 0) + V * (0, 1, 1) - (.041, .06, .012)) / (.011, .018, .014)) ** 2).sum(1) - 50 * np.maximum(-V[:, 2] + .001, 0), 'skin')]
-        c.build(h, 'hairGrey', tris, paint, fine=1)
+        c.build(h, 'concrete', tris, paint, fine=1)
         h.ball('skin', .0062, 0, -.0055, .0655, 1.15, .75, .6, seg=8, n=5)
         for s in (-1, 1):
             if asleep: h.tube('dark', c.snap(spline([(s * .011, .003, .052), (s * .022, -.0025, .05), (s * .034, .005, .042)], 3), 5), .0016, 4)
@@ -55,7 +55,7 @@ def b_cat_tail(p, P, r, tris=260):
     c = Clay(A.min(0) - .05, A.max(0) + .05, .0036)
     c.chain(S, np.interp(np.linspace(0, 1, len(S)), np.linspace(0, 1, len(r)), r), 0, 1); c.floor(.001)
     al = b_along(S); L = al(S[-1:])[0]
-    c.build(t, 'hairGrey', tris, [(lambda V: (np.sin(al(V) * 118 + 1) - .25) * .008, 'dark'), (lambda V: al(V) - L + .03, 'dark')], fine=1)
+    c.build(t, 'concrete', tris, [(lambda V: (np.sin(al(V) * 118 + 1) - .25) * .008, 'asphalt'), (lambda V: al(V) - L + .03, 'asphalt')], fine=1)
     return t
 
 @model('people')
@@ -77,7 +77,7 @@ def cat(p):
     st = lambda V: np.minimum(np.minimum(tab(V), (.05 - .1 * V[:, 1] - V[:, 2]) * .2), (V[:, 1] - .035) * .2)
     legs = lambda V: np.minimum((np.sin(V[:, 1] * 165) - .4) * .005, np.minimum(np.minimum(V[:, 2] - .04, .125 - V[:, 1]), V[:, 1] - .04) * .3)
     chest = lambda V: np.minimum(V[:, 2] - .03 - .25 * np.abs(V[:, 0]), np.minimum(.042 - np.abs(V[:, 0]), V[:, 1] - .11))
-    c.build(p, 'hairGrey', 1900, [(st, 'dark'), (legs, 'dark'), (chest, 'white'), (lambda V: np.minimum(.032 - V[:, 1], V[:, 2] - .03), 'white')], fine=1)
+    c.build(p, 'concrete', 1900, [(st, 'asphalt'), (legs, 'asphalt'), (chest, 'white'), (lambda V: np.minimum(.032 - V[:, 1], V[:, 2] - .03), 'white')], fine=1)
     p.tube('vermil', [(.047 * math.cos(a), .243 + .008 * math.sin(a), .006 + .047 * math.sin(a)) for a in np.arange(16) * PI / 8], .0065, 5, wrap=True)
     with p.at(0, .235, .06, rx=8): p.lathe('zinc', [(.006, -.0015), (.0135, -.0015), (.0135, .0015), (.006, .0015)], seg=12, axis='z')   # шайба на ошейнике
     b_cat_head(p, ((0, .255, .006), (0, .295, .03)))
@@ -96,7 +96,7 @@ def cat_sleep(p):
     al = b_along(spline(R, 4))
     q = spline(R, 4); tab = b_tabby(al, al(q[-1:])[0], 17, 5, .2, 0, lambda V: 7 * np.maximum(.06 - V[:, 1], 0))
     st = lambda V: np.minimum(tab(V), (V[:, 1] - .022) * .2)
-    c.build(p, 'hairGrey', 1700, [(st, 'dark'), (lambda V: 1 - (((V - (.055, .015, .125)) / (.035, .03, .035)) ** 2).sum(1), 'white')], fine=1)
+    c.build(p, 'concrete', 1700, [(st, 'asphalt'), (lambda V: 1 - (((V - (.055, .015, .125)) / (.035, .03, .035)) ** 2).sum(1), 'white')], fine=1)
     b_cat_head(p, ((.085, .07, .05), (.075, .07, .088)), 1000, True, rx=16, ry=-32, rz=-16)
     b_cat_tail(p, [(-.12, .03, -.02), (-.145, .026, .05), (-.115, .025, .115), (-.05, .026, .148), (.02, .026, .152)], [.022, .023, .022, .02, .012])
 

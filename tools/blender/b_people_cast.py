@@ -16,7 +16,7 @@ def operator(p):
         c.push(lambda X, Y, Z: .0085 * (np.clip(np.minimum(Y - .505, .955 - Y) / .004, 0, 1)) * np.where((Z > 0) & (np.abs(X) < .006 + np.maximum(Y - .8, 0) * .55), 0, 1))
     strip = lambda y: [v, lambda V, y=y: V[:, 1] - y, lambda V, y=y: y + .03 - V[:, 1]]
     vert = [v, lambda V: np.abs(V[:, 0]) - .076, lambda V: .106 - np.abs(V[:, 0]), lambda V: V[:, 1] - .7]
-    b, c = b_torso(p, 'denim', [(v, 'vest'), (strip(.69), 'white'), (strip(.575), 'white'), (vert, 'white')], 1050, 1.02, .022, extra=vest_push, seed=2)
+    b, c = b_torso(p, 'denim', [(v, 'vest'), (strip(.69), 'white'), (strip(.575), 'white'), (vert, 'white')], 1000, 1.02, .022, extra=vest_push, seed=2)
     b_collar(b, c, 'denim')
     b.tube('zinc', [(0, y, c_z(c, 0, y) + .0015) for y in np.linspace(.52, .9, 8)], .0035, 4)
     b_decal(b, c, 'vest', .078, .64, .062, .058, .006)
@@ -26,7 +26,7 @@ def operator(p):
     b.rod('dark', (.088, .65, c_z(c, .088, .66) + .007), (.089, .695, c_z(c, .089, .69) + .007), .0042, seg=5)
     b_legs(p, 'denim', 'dark', 'rubber', 1.0, stripe=('white', .15, .178), seed=3)
     b_arms(p, b, 'denim', 'leather', stripe=('white', .775, .8), seed=4)
-    h, k = b_head(b, 'skin', 'hair', 'short', 950, 1.03, nose=1.22, brow=1.25, brow_y=-.006, brow_tilt=.002, hat=.05, smile=.012, mouth_w=.03)
+    h, k = b_head(b, 'skin', 'hair', 'short', 860, 1.03, nose=1.22, brow=1.25, brow_y=-.006, brow_tilt=.002, hat=.05, smile=.012, mouth_w=.03)
     b_mustache(h, k, 'hair')
     b_helmet(h)
     b_goggles(h, k)
@@ -44,11 +44,12 @@ def engineer(p):
     b, c = b_torso(p, 'clothRed', [(lambda V: hemy - V[:, 1], 'denim')], 1300, .93, bust=.012, hips=1.06, extra=ext, collar='clothRed', seed=6, fold=.0022)
     b_legs(p, 'denim', 'leather', 'white', .94, (450, 540), seed=7, lace='white', k=.95)
     b_arms(p, b, 'clothRed', None, 'skin', .9, cuff='clothRed', seed=8)
-    for s in (-1, 1): b.tube('blue', [(s * .058, .93, c_z(c, s * .058, .925) - .002), (s * .04, .87, c_z(c, s * .04, .87) + .004), (s * .008, .765, c_z(c, s * .008, .765) + .006)], .004, 4)
+    for s in (-1, 1):   # лента бейджа лежит на свитере
+        Q = c.snap(spline([(s * .062, .945, .05), (s * .058, .91, .1), (s * .036, .84, .14), (s * .008, .768, .15)], 5), 6); b.tube('blue', Q + c.normals(Q) * .002, [.0045, .0045], 4)
     with b.at(0, .735, c_z(c, 0, .74) + .008, rx=-3): b.box('white', .052, .068, .005, 0, -.034, 0, r=.002); b.box('blue', .044, .014, .002, 0, .012, .0032, r=0); b.box('skin', .018, .022, .002, -.01, -.016, .0032, r=0)
     h, k = b_head(b, 'skin', 'hair', 'bob', 1900, .92, nose=.82, brow=.7, brow_y=-.007, female=True, mouth='clothRed', mouth_w=.028, smile=.012, eye=1.12, cheeks=.7)
     b_round_specs(h, k)
-    h.rod('yellow', HC + (-.172, .036, -.05), HC + (-.158, .03, .085), .0052, seg=6); h.rod('wood', HC + (-.158, .03, .085), HC + (-.1565, .0294, .1), .0052, .001, 6)
+    h.rod('yellow', HC + (-.192, .045, -.07), HC + (-.186, .03, .07), .0058, seg=6); h.rod('wood', HC + (-.186, .03, .07), HC + (-.1852, .028, .088), .0058, .001, 6)
     f, q = b_arm_of(b, 'L')
     with f.at(q[0] + .012, q[1] - .002, q[2] + .01, rz=6): f.box('dark', .012, .19, .145, 0, -.05, 0, r=.005); f.box('glowScreen', .002, .165, .12, .0065, -.0375, 0, r=0)
 
@@ -120,5 +121,6 @@ def driver(p):
     b.tube('zinc', [(.12, .5, .075), (.13, .47, .085), (.128, .44, .08)], .004, 4); b.box('brass', .018, .035, .004, .128, .41, .082, r=0, rz=12); b.box('zinc', .016, .035, .004, .138, .412, .078, r=0, rz=-14)
     b_legs(p, 'denim', 'wood', 'rubber', 1.02, (450, 540), seed=32, lace='ivory')
     b_arms(p, b, 'leather', None, 'skinDark', 1.06, seed=33)
-    h, k = b_head(b, 'skinDark', 'hair', 'crop', 1100, 1.06, .006, nose=1.2, brow=1.35, brow_y=.004, hat=.045, smile=.018, mouth_w=.042, mouth='white', ears=1.1)
+    h, k = b_head(b, 'skinDark', 'hair', 'crop', 1100, 1.06, .006, nose=1.2, brow=1.35, brow_y=.004, hat=.045, smile=.018, mouth=None, ears=1.1)
+    b_grin(h, k)
     b_cap(h, 'blue', 'blue')

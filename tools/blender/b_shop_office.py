@@ -11,8 +11,8 @@ def desk(p):
     p.cyl('dark', .035, .006, -.3, .748, -.3, seg=12, b=0); p.box('dark', 1.2, .05, .1, -.2, .6, -.27, r=.008)
     # лоток с бумагами, стакан с карандашами
     for i in range(2): b_tray(p, 'plasticGrey', .25, .035, .34, .98, .75 + i * .06, -.12, .006, .01, .01, 1); p.box('paper', .21, .016, .29, .98, .757 + i * .06, -.115, r=0, ry=i * 3)
-    p.lathe('vermil', [(.032, 0), (.036, .1), (.032, .1), (.03, .01), (0, .01)], .74, .75, -.22, 12, cap=.5)
-    for i, m in enumerate(('yellow', 'blue', 'wood', 'dark')): a = i * 1.7; p.rod(m, (.74 + .012 * math.cos(a), .765, -.22 + .012 * math.sin(a)), (.74 + .034 * math.cos(a), .9 + .01 * i, -.22 + .034 * math.sin(a)), .0055, seg=5)
+    p.lathe('vermil', [(.032, 0), (.036, .07), (.032, .07), (.03, .01), (0, .01)], .74, .75, -.22, 12, cap=.5)
+    for i, m in enumerate(('yellow', 'blue', 'wood', 'dark')): a = i * 1.7; p.rod(m, (.74 + .012 * math.cos(a), .765, -.22 + .012 * math.sin(a)), (.74 + .034 * math.cos(a), .835 + .006 * i, -.22 + .034 * math.sin(a)), .0055, seg=5)
 
 @model('shop', .75, .55, .2)
 def monitor(p):
@@ -25,7 +25,7 @@ def monitor(p):
 
 @model('shop')
 def keyboard_mouse(p):
-    p.box('plasticWhite', .44, .014, .15, 0, 0, 0, r=.005, top=(.99, .97))
+    p.box('dark', .44, .014, .15, 0, 0, 0, r=.005, top=(.99, .97))
     for i in range(5):
         n = (14, 14, 13, 12, 8)[i]; w = .418 / n
         for j in range(n):
@@ -168,14 +168,12 @@ def lockers(p):
     p.box('dark', 1.74, .1, .42, 0, 0, 0, r=0); p.box('green', 1.8, 1.76, .46, 0, .1, -.02, r=.01); p.box('green', 1.8, .04, .5, 0, 1.86, 0, r=.01)
     for i in range(5):
         x = -.716 + i * .358; o = i == 3
-        with p.at(x + .17, 0, .222, ry=(28 if o else 0)):
+        with p.at(x + .17, 0, .222, ry=(14 if o else 0)):
             p.box('green', .336, 1.68, .018, -.17, .14, .0, r=.006)
             for k in range(4): p.box('dark', .16, .012, .004, -.17, 1.68 + k * .028, .0085, r=0); p.box('dark', .16, .012, .004, -.17, .24 + k * .028, .0085, r=0)
             b_plate(p, 'ivory', .15, .055, -.17, 1.58, .009, t=.003, lines=1); p.box('zinc', .02, .09, .02, -.3, .95, .012, r=.004)
             if not o: p.cyl('brass', .014, .012, -.3, .92, .024, seg=8, axis='z')
         if o: p.box('dark', .33, 1.66, .004, x, .15, .2115, r=0)
-    p.box('cardboard', .34, .2, .3, -.5, 1.9, -.02, r=.005) if False else None
-    p.ball('vermil', .13, .55, 1.89, 0, sy=.85, seg=16, n=6, a0=0) if False else None
 
 @model('shop', 1.2, 1, .1)
 def ppe_board(p):
@@ -189,7 +187,7 @@ def ppe_board(p):
     # каски
     for x, m in ((-.36, 'vermil'), (0, 'white')):
         with p.at(x, .6, .022, rx=0): 
-            p.lathe(m, [(.135, 0), (.135, .008), (.105, .012), (.1, .05), (.07, .085), (.03, .1), (0, .1)], seg=18, M=rot(rx=12), sz=.62); p.box(m, .02, .012, .1, 0, .1, .01, r=.004, rx=12)
+            p.lathe(m, [(.135, 0), (.135, .008), (.105, .012), (.1, .05), (.07, .085), (.03, .1), (0, .1)], seg=18, M=rot(rx=12), sz=.5); p.box(m, .02, .012, .1, 0, .1, .01, r=.004, rx=12)
     # наушники
     p.tube('dark', [(.36 + .085 * math.cos(a), .62 + .1 * math.sin(a), .045) for a in np.linspace(0, PI, 11)], .01, 5)
     for s in (-1, 1): p.ball('yellow', .045, .36 + s * .088, .6, .05, .55, 1.15, .8, seg=10, n=6)

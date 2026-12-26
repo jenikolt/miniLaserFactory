@@ -95,6 +95,14 @@ def b_legs4(p, mat, w, d, h, t=.05, y=0, foot='rubber'):
             if foot: p.cyl(foot, t * .55, .02, a * w / 2, y - .02 if y > 0 else 0, b * d / 2, seg=8, b=0)
     return p
 
+def b_gear(r, n=12, h=.2):
+    """Контур шестерни с трапециевидными зубьями: наружный радиус r, глубина зуба h·r."""
+    out = []
+    for i in range(n):
+        for q, k in ((-.3, 1 - h), (-.17, 1), (.17, 1), (.3, 1 - h)):
+            a = (i + q) * 2 * PI / n; out.append((r * k * math.cos(a), r * k * math.sin(a)))
+    return out
+
 def b_mirror(f):
     """Вызвать f(s) для обеих сторон."""
     for s in (-1, 1): f(s)

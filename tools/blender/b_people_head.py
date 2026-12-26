@@ -18,7 +18,7 @@ def b_head(b, skin='skin', hair='hair', style='short', tris=1500, jaw=1.0, long=
     c.cap(q(0, .0, .128), q(0, -.026, .15), .013, .017 * nose, .02)
     c.ell(q(0, -.032, .154), (.0235 * nose, .02 * nose, .021 * nose), .01)
     for s in (-1, 1): c.ell(q(s * .017 * nose, -.036, .146), (.012 * nose, .011 * nose, .012 * nose), .008)
-    if not beard: c.chain([q(-mouth_w, -.075 + smile, .125), q(0, -.079, .142), q(mouth_w, -.075 + smile, .125)], .0035, .012, 3, op='-')
+    if not beard and mouth: c.chain([q(-mouth_w, -.075 + smile, .125), q(0, -.079, .142), q(mouth_w, -.075 + smile, .125)], .0035, .012, 3, op='-')
     L = lambda V: V - HC
     def hairline(V):
         X, Y, Z = L(V).T
@@ -76,10 +76,20 @@ def b_head(b, skin='skin', hair='hair', style='short', tris=1500, jaw=1.0, long=
         y = .046 + brow_y
         b_stroke(h, c, hair, [(HC[0] + s * .024, HC[1] + y - brow_tilt), (HC[0] + s * .05, HC[1] + y + .009), (HC[0] + s * .079, HC[1] + y - .004 + brow_tilt)], .0066 * brow, 5, .5)
         if wrinkles: b_stroke(h, c, skin, [(s * .035, HC[1] - .03), (s * .055, HC[1] - .034), (s * .072, HC[1] - .022)], .0035, 4, .2)
-    if beard < .5:
+    if beard < .5 and mouth:
         m = 0 if not beard else -.004
         b_stroke(h, c, mouth, [(-mouth_w, HC[1] - .078 + smile + m), (-mouth_w * .5, HC[1] - .083 + smile * .3 + m), (mouth_w * .5, HC[1] - .083 + smile * .3 + m), (mouth_w, HC[1] - .078 + smile + m)], .0042 if not female else .006, 5, .15)
     return h, c
+
+def b_grin(h, c, w=.044, y=-.074, d=.02, up=.014, line='leather'):
+    """Широкая улыбка: полоска зубов и тонкая линия губ вокруг."""
+    U = np.linspace(-1, 1, 11)
+    top = [(u * w, HC[1] + y + up * u * u) for u in U]; bot = [(u * w, HC[1] + y - d * (1 - u * u) ** .8 + up * u * u) for u in U]
+    R = []
+    for v in (0, .5, 1):
+        A = np.array(top) * (1 - v) + np.array(bot) * v; P, N = b_on(c, A[:, 0], A[:, 1]); R.append(P + N * .0022)
+    surf(h, 'white', R, HC)
+    b_stroke(h, c, line, top[::2], .0034, 4, .5); b_stroke(h, c, line, bot[::2], .0042, 4, .5)
 
 def b_mustache(h, c, mat='hair', w=.062, r=.017, y=-.056, droop=.014, tris=150):
     k = Clay(HC + (-.12, -.12, .07), HC + (.12, .0, .21), .0036)
@@ -138,7 +148,7 @@ def b_cap(h, mat='denim', visor='denim', y=.045, tilt=-6, puff=1.0, k=1.0, butto
         U, V = np.linspace(-1, 1, 11), np.linspace(0, 1, 4)
         def pt(u, v, o):
             a = u * 62 * D2R
-            r = .16 + v * .085 * max(0, math.cos(u * PI / 2)) ** .8
+            r = .16 + v * .085 * max(0, math.cos(u * PI / 2)) ** 1.1
             return (r * .97 * math.sin(a), .004 - .02 * v ** 1.5 - .014 * u * u * v + o, r * 1.02 * math.cos(a))
         top = [[pt(u, v, .005) for u in U] for v in V]; bot = [[pt(u, v, -.004) for u in U] for v in V[::-1]]
         surf(h, visor, top + bot, (0, 0, .2))

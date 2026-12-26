@@ -119,8 +119,8 @@ def b_legs(p, mat, boot='dark', sole='rubber', w=1.0, tris=(480, 640), cuff=0, s
         if lace:
             for i in range(3):
                 y, z = .084 - i * .009, .05 + i * .019
-                q = np.array([(with_(.004) + e * .026, y - .004 * abs(e), z) for e in (-1, 0, 1)])
-                S.tube(lace, c.snap(q, 5) + c.normals(q) * .0018, .0045, 4)
+                q = np.array([(with_(.004) + e * .026, y - .004 * abs(e), z) for e in np.linspace(-1, 1, 6)])
+                q = c.snap(q, 6); S.tube(lace, q + c.normals(q) * .0035, .0048, 4)
 def _b_sole():
     return [(.054 * math.sin(a) * (1 - .1 * math.cos(a) * (math.cos(a) < 0)) * (1.06 if math.cos(a) > 0 else .96), .115 * math.copysign(abs(math.cos(a)) ** .8, math.cos(a))) for a in np.arange(16) * PI / 8]
 
@@ -138,7 +138,7 @@ def b_arms(p, body, mat, glove='leather', skin='skin', w=1.0, tris=(420, 330, 36
         c.build(a, skin if short else mat, tris[0], ([(b_band(short, 2), mat)] if short else []) + ([(b_band(*stripe[1:]), stripe[0])] if stripe else []))
         f = a.node('fore' + n, *E)
         c = Clay(np.minimum(E, W) - .1, np.maximum(E, W) + .1, .0056)
-        c.ell(E, .0445 * w).chain([E, lerp(E, W, .5), W], [.0445 * w, .0455 * w, .041 * w], .012)
+        c.ell(E, .0445 * w).chain([E, lerp(E, W, .5), W], [.0445 * w, .0455 * w if not glove else .043 * w, (.034 if glove else .041) * w], .012)
         sleeve = fore or (skin if short else mat)
         if sleeve != skin:
             c.push(b_folds(.0018, 30, seed + 4 * s, .4)); c.push(b_crease(E[1] - .028, .0024, 1.6, .016, E[0]))

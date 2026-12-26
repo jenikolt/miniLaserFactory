@@ -135,7 +135,7 @@ def parts_cart(p):
     R = random.Random(4)
     for i in range(9):
         with p.at(-.28 + .28 * (i % 3), .575 + .014 * (i // 3), -.02, ry=R.uniform(-20, 20)):
-            p.prism('steel', [(math.cos(t) * (.1 if j % 2 else .125), math.sin(t) * (.1 if j % 2 else .125)) for j, t in enumerate(np.arange(16) * PI / 8)], .012, axis='y', b=0)
+            p.prism('steel', b_gear(.125), .012, axis='y', b=0); p.cyl('dark', .03, .0008, 0, .006, 0, seg=10, b=0) if i > 5 else None
     for i in range(4): p.box('inox', .3, .012, .2, -.2 + i * .01, .2 + i * .013, .02, r=0, ry=R.uniform(-6, 6))
     b_plate(p, 'ivory', .3, .07, 0, .61, .28, lines=1)
 
@@ -208,7 +208,7 @@ def box_b(p):
     for s in (-1, 1):
         p.box('cardboard', .49, .17, .006, 0, .25, s * .25, r=0, rx=s * 55); p.box('cardboard', .006, .17, .39, s * .3, .25, 0, r=0, rz=-s * 60)
     p.box('paper', .47, .02, .37, 0, .15, 0, r=.008)
-    for i in range(4): p.prism('brass', [(math.cos(t) * (.06 if j % 2 else .075), math.sin(t) * (.06 if j % 2 else .075)) for j, t in enumerate(np.arange(16) * PI / 8)], .012, -.12 + i * .08, .185, .06 * (-1) ** i, 'y', 0, move() @ rot())
+    for i in range(4): p.prism('brass', b_gear(.075, 10), .012, -.12 + i * .08, .185, .06 * (-1) ** i, 'y', 0)
 
 @model('shop', 1.2, .14, .8)
 def pallet(p): b_pallet(p)
