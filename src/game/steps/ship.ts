@@ -44,6 +44,7 @@ export function shipStep(g: Game): StepView {
     if (order.id !== 'own') save.stars[order.id] = Math.max(save.stars[order.id] ?? 0, n);
     save.trophies = [{ part: order.part, mat: order.mat, ...(order.part === 'sketch' ? { shape } : {}) }, ...save.trophies].slice(0, 6);
     save.run = null;
+    g.plan();
     g.persist();
     finish.trophies(save.trophies.map(t => ({ shape: t.shape ?? g.part(t.part), mat: t.mat })));
     ctx.audio.play('cash');

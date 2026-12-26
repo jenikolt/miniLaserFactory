@@ -1,6 +1,8 @@
 // Склейка неподвижной геометрии по материалам: сотни предметов → единицы вызовов отрисовки.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+/** Узел с детьми остаётся в сцене пустым: общий материал, чтобы прогрев не собирал для него лишних шейдеров. */
+const EMPTY = new THREE.MeshBasicMaterial({ name: 'пусто' });
 /** Объекты с userData.dynamic (и их потомки), InstancedMesh, SkinnedMesh, прозрачные и невидимые не трогаются. cell — размер ячейки для отсечения. from — собрать содержимое нескольких корней в root. */
 export function bake(root: THREE.Group, cell = 0, zone?: (box: THREE.Box3) => string, from: THREE.Object3D[] = [root]) {
   const box = new THREE.Box3();
@@ -67,6 +69,7 @@ export function bake(root: THREE.Group, cell = 0, zone?: (box: THREE.Box3) => st
     if (!m.children.length) m.removeFromParent();
     else {
       m.geometry = new THREE.BufferGeometry();
+      m.material = EMPTY;
       m.castShadow = false;
       m.layers.disableAll();
     }

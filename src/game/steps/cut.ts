@@ -130,6 +130,8 @@ export function cutStep(g: Game): StepView {
     });
     if (!ok) return;
     const list = incidents(order, run.cam, run.set, g.save.head, res, g.save.done + 1);
+    const items = g.items;
+    let shown = -1;
     g.cutter.speed = 1;
     watch();
     await g.cutter.start({
@@ -141,6 +143,7 @@ export function cutStep(g: Game): StepView {
       progress(k, parts, sec) {
         progress.set(k);
         view.done(parts);
+        if (parts !== shown) g.screens.drawNest?.(g.shape, items, (shown = parts));
         count.textContent = `Готово ${parts} из ${order.n}`;
         left.textContent = `ещё ${Math.ceil(sec)} с`;
         g.mapScreen('РЕЗКА', parts, k);

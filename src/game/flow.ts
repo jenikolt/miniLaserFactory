@@ -22,6 +22,8 @@ export type StepFn = (g: Game) => StepView | void;
 interface OfficeScreens {
   drawPart?(s: Shape, title?: string): void;
   drawNest?(s: Shape, items: Item[], done?: number): void;
+  /** Галочки на доске «План смены». */
+  drawPlan?(done: string[]): void;
 }
 export class Game {
   save: Save;
@@ -147,6 +149,7 @@ export class Game {
     e.utility.source(on('source'));
     e.utility.gas(on('gas') && r ? r.set.g : null, r?.set.bar);
     this.idle();
+    this.plan();
     e.finish.trophies(
       s.trophies.map(t => ({ shape: t.shape ?? (t.part === 'sketch' ? (s.sketch ?? getPart('gear')) : getPart(t.part)), mat: t.mat })),
     );
@@ -167,6 +170,9 @@ export class Game {
     e.sheet.prepare({ shape: this.shape, items: this.items, plan: p, burn: 0.2, through: true });
     e.sheet.advance(p.total + 1, 0.03);
     void e.machine.table('out');
+  }
+  plan() {
+    this.screens.drawPlan?.(Object.keys(this.save.stars));
   }
   /** Станок ждёт. */
   idle() {
