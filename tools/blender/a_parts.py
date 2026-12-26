@@ -13,14 +13,18 @@ def louver(p, w, h, x, y, z, n=6, mat='dark', back='plasticBlack', ry=0, lip=.00
 
 def hinge(p, x, y, z, h=.07, mat='zinc', ry=0):
     with p.at(x, y, z, ry=ry):
-        p.cyl(mat, .009, h, 0, -h / 2, .006, seg=8, b=.002)
-        p.box(mat, .04, h * .8, .005, 0, -h * .4, .002, r=.001)
+        p.cyl(mat, .009, h, 0, -h / 2, .006, seg=6, b=0)
+        p.box(mat, .04, h * .8, .005, 0, -h * .4, .002, r=0)
 
 def latch(p, x, y, z, mat='dark', ry=0):
     """Поворотный замок дверцы."""
     with p.at(x, y, z, ry=ry):
         p.cyl('zinc', .018, .006, seg=12, b=.002, axis='z')
         p.box(mat, .014, .05, .012, 0, -.025, .01, r=.004)
+
+def band(p, mat, w, h, d, x, y, z, r, k=.002):
+    """Цветной пояс вокруг скруглённого корпуса: габарит и радиус — как у корпуса, y — низ, k — выступ."""
+    p.prism(mat, [(a, b) for a, b in rrect(w + 2 * k, d + 2 * k, r + k, 2)], h, x, y + h / 2, z, axis='y', b=.0015)
 
 def door(p, mat, w, h, x, y, z, ry=0, hinge_side=-1, t=.014, r=.012, lock=True):
     """Накладная дверца: щель-тень, полотно с фаской, две петли и замок; (x, y) — центр."""
@@ -115,15 +119,16 @@ def screws(p, w, h, x, y, z, nx=2, ny=2, r=.007, mat='zinc', ry=0):
         P = {(a, b) for a in np.linspace(-w / 2, w / 2, nx) for b in (-h / 2, h / 2)} | {(a, b) for a in (-w / 2, w / 2) for b in np.linspace(-h / 2, h / 2, ny)}
         p.bolts(mat, [(a, b, 0) for a, b in sorted(P)], r, .005)
 
-def servo_motor(p, r, L, M=None, mat='dark'):
-    """Серводвигатель вдоль +Y от фланца y = 0: фланец, рёбра, крышка, разъём."""
+def servo_motor(p, r, L, M=None, mat='dark', light=False):
+    """Серводвигатель вдоль +Y от фланца y = 0: фланец, рёбра, крышка, разъём. light — без лишних материалов (подвижные узлы)."""
+    A, Z = ('steel', 'steel') if light else ('alu', 'zinc')
     p.stack.append(p.stack[-1] @ (M or Matrix()))
-    p.box('alu', r * 2.3, r * .35, r * 2.3, 0, 0, 0, r=.006)
-    p.bolts('zinc', [(a * r * .92, r * .35, b * r * .92) for a in (-1, 1) for b in (-1, 1)], r * .13, .004, axis='y')
+    p.box(A, r * 2.3, r * .35, r * 2.3, 0, 0, 0, r=.006)
+    p.bolts(Z, [(a * r * .92, r * .35, b * r * .92) for a in (-1, 1) for b in (-1, 1)], r * .13, .004, axis='y')
     p.box(mat, r * 1.95, L * .7, r * 1.95, 0, r * .35, 0, r=r * .3, seg=2)
-    p.box('vermil', r * 1.98, L * .05, r * 1.98, 0, r * .35 + L * .7, 0, r=r * .28, seg=2)
+    band(p, 'vermil', r * 1.95, L * .05, r * 1.95, 0, r * .35 + L * .7, 0, r * .3, r * .02)
     p.box(mat, r * 1.9, L * .2, r * 1.9, 0, r * .35 + L * .75, 0, r=r * .3, seg=2)
-    p.cyl('zinc', r * .3, r * .5, r * .95, r * .35 + L * .82, 0, seg=10, axis='x')
+    p.cyl(Z, r * .3, r * .5, r * .95, r * .35 + L * .82, 0, seg=10, axis='x')
     p.stack.pop()
 
 # ---------- музейные разрезы ----------

@@ -141,6 +141,7 @@ class Part:
             c = V.mean(0)
             vol = sum(np.dot(V[f[0]] - c, np.cross(V[f[i]] - c, V[f[i + 1]] - c)) for f in F for i in range(1, len(f) - 1))
             if vol < -1e-10: F = [f[::-1] for f in F]; UV = [u[::-1] for u in UV]; FLIPS.append(s.name)
+        if np.ptp(V, axis=0).max() < .1: boxuv = True  # мелочь: развёртка без швов
         return s.add(V, F, mat, None if boxuv else UV, M)
     def lathe(s, mat, prof, x=0, y=0, z=0, seg=16, axis='y', M=None, sx=1, sz=1, cap=True):
         """Тело вращения: профиль [(r, y)…] снизу вверх по наружной стороне, далее можно внутрь вниз.
@@ -256,7 +257,7 @@ class Part:
         V = [(-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0)]
         return s.add(V, [[0, 1, 2, 3]], mat, [[(0, 0), (1, 0), (1, 1), (0, 1)]] if full else None, move(x, y, z) @ rot(rx, ry, rz))
     def bolts(s, mat, pts, r=.008, h=.005, axis='z', seg=6):
-        for p in pts: s.cyl(mat, r, h, *p, seg=seg, b=0, axis=axis)
+        for p in pts: s.lathe(mat, [(0, h), (r * .8, h), (r, h * .7), (r, 0)][::-1], *p, seg, axis, cap=False)
         return s
     def handle(s, mat, w, x, y, z, out=.035, r=.006, vert=False, seg=6):
         """Скоба лицом к +Z."""

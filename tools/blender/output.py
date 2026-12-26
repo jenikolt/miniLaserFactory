@@ -52,7 +52,10 @@ def smooth_normals(V, T):
         f = idx // 3
         U = un[f]
         W = np.einsum('aij,akj->aik', U, U) >= lim
-        N[idx] = np.einsum('aik,akj->aij', W, fn[f])
+        Q = np.einsum('aik,akj->aij', W, fn[f])
+        # фаска берёт нормаль самой большой соседней грани: плоскости выглядят плоскими, а вершин вдвое меньше
+        best = np.where(W, np.round(np.linalg.norm(fn[f], axis=2), 9)[:, None, :], -1).argmax(2)
+        N[idx] = np.take_along_axis(Q, best[:, :, None], 1)
     return unit(N)
 
 def tessellate(P):
@@ -236,4 +239,5 @@ def stat(names):
                 t += len(M)
                 v += len(np.unique(np.round(np.hstack([P * 18137., N * 41.37, UV * 1131.7,
                     np.repeat(np.unique(M, return_inverse=True)[1], 3)[:, None]])) + 0.0, axis=0))
+                print('     ', p.name, len(M), ' '.join(f'{m}:{(M == m).sum()}' for m in dict.fromkeys(M)))
         print(f'  {n:14s} тр {t:5d}  верш {v:5d}  {(v * 32 + t * 6) / 1000:.0f} КБ')
