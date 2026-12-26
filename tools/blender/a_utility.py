@@ -111,7 +111,7 @@ def cabinet(p):
     x, y = .3, 1.35
     p.box('yellow', .26, .26, .006, x, y - .13, z, r=.004)
     p.lathe('dark', [(.09, 0), (.09, .012), (.07, .024)], x, y, z + .006, 26, 'z')
-    for a, m in ((90, 'vermil'), (0, 'green')): p.box(m, .02, .012, .004, x + .108 * math.cos(a * D2R), y + .108 * math.sin(a * D2R) - .006, z + .005, r=0)
+    for a, m in ((90, 'green'), (0, 'vermil')): p.box(m, .02, .012, .004, x + .108 * math.cos(a * D2R), y + .108 * math.sin(a * D2R) - .006, z + .005, r=0)
     b = p.node('breaker', x, y, z + .03)
     b.lathe('vermil', [(.05, .02), (.055, .025), (.05, .045), (0, .05)], x, y, z + .006, 22, 'z')
     b.box('vermil', .05, .22, .04, x, y - .07, z + .04, r=.016, seg=2)

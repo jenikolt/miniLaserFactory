@@ -75,7 +75,9 @@ def gear_pts(r, n, h):
     return out
 
 def gauge(p, r, x, y, z, ry=0, rx=0, node=None, mat='chrome', angle=0):
-    """Манометр лицом к +Z: корпус, белый циферблат (UV 0..1), деления; node — имя узла стрелки (ось — центр, поворот вокруг Z)."""
+    """Манометр лицом к +Z: корпус, белый циферблат (UV 0..1), деления; angle — наклон стрелки от вертикали.
+    node — имя узла стрелки: при rotation.z = 0 она на нуле шкалы, полная шкала — −4.71 рад."""
+    if node: angle = 135
     with p.at(x, y, z, ry=ry, rx=rx):
         p.lathe(mat, [(r * .85, -r * .45), (r, -r * .35), (r * 1.06, r * .1), (r * 1.0, r * .18), (r * .9, r * .18), (r * .88, r * .06)], seg=20, axis='z', cap=.5)
         disc(p, 'white', r * .9, 0, 0, r * .07, 20)
@@ -123,3 +125,43 @@ def servo_motor(p, r, L, M=None, mat='dark'):
     p.box(mat, r * 1.9, L * .2, r * 1.9, 0, r * .35 + L * .75, 0, r=r * .3, seg=2)
     p.cyl('zinc', r * .3, r * .5, r * .95, r * .35 + L * .82, 0, seg=10, axis='x')
     p.stack.pop()
+
+# ---------- музейные разрезы ----------
+def cut(p, mat, prof, a0=180, a1=360, x=0, y=0, z=0, axis='y', seg=28, face='vermil', holes=()):
+    """Деталь вращения с вырезом: замкнутый контур [(r, y)…] проходит углы a0…a1, срезы закрашены face.
+    Угол от +X к −Z (180…360 при оси y — сохранена передняя половина, 0…180 — задняя). holes — круглые каналы в срезе (r, y, радиус, материал)."""
+    P = list(prof)
+    if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0: P = P[::-1]
+    full = a1 - a0 >= 359.9
+    n = max(3, int(round(seg * (a1 - a0) / 360)))
+    A = [(a0 + (a1 - a0) * i / n) * D2R for i in range(n if full else n + 1)]
+    Q = {'y': Matrix(), 'z': rot(rx=90), 'x': rot(rz=-90)}[axis]
+    M, k = move(x, y, z) @ Q, len(P)
+    V = [(r * math.cos(a), h, -r * math.sin(a)) for a in A for r, h in P]
+    L = np.r_[0, np.cumsum([math.dist(P[i], P[(i + 1) % k]) for i in range(k)])]
+    F, UV, R = [], [], max(r for r, _ in P)
+    for i in range(n):
+        j = (i + 1) % len(A)
+        for b in range(k):
+            c = (b + 1) % k
+            F.append([i * k + b, i * k + c, j * k + c, j * k + b][::-1])
+            u0, u1 = A[i] * R, (A[i] + (A[1] - A[0])) * R
+            UV.append([(u0, L[b]), (u0, L[b + 1]), (u1, L[b + 1]), (u1, L[b])][::-1])
+    p.add(V, F, mat, UV, M)
+    if full: return p
+    for a, s in ((A[0], 1), (A[-1], -1)):
+        C = [(r * math.cos(a), h, -r * math.sin(a)) for r, h in P]
+        p.add(C, [list(range(k))[::s]], face, None, M)
+        t = np.array((math.sin(a), 0, math.cos(a))) * s  # нормаль среза
+        for r, h, q, m in holes:
+            c = np.array((r * math.cos(a), h, -r * math.sin(a))) + t * .002
+            e = np.array((math.cos(a), 0, -math.sin(a)))
+            W = [tuple(c + e * q * math.cos(b) + np.array((0, 1, 0)) * q * math.sin(b)) for b in np.arange(14) * PI / 7]
+            p.add(W, [list(range(14))[::s]], m, None, M)
+    return p
+
+def lens(p, r, y, t0, b0, b1, mat='glassLens', x=0, z=0, seg=36, axis='y', n=6):
+    """Линза: полутолщина на краю t0, прогибы нижней и верхней поверхности b0, b1 (выпуклые > 0)."""
+    R = [r * i / n for i in range(n + 1)]
+    P = [(q, y - t0 - b0 * (1 - (q / r) ** 2)) for q in R] + [(q, y + t0 + b1 * (1 - (q / r) ** 2)) for q in R[::-1]]
+    return p.lathe(mat, P, x, 0, z, seg, axis)
