@@ -66,6 +66,7 @@ function yard(k: Bits, ctx: Ctx) {
   k.put('pallet_boxes', [10.9, 0, 6.1], 0.06);
   const j = k.put('pallet_jack', [12.3, 0, 4.6], 0.18);
   j.userData.dynamic = true;
+  Bits.live.add(j);
   ctx.taps.add({
     id: 'pallet_jack',
     obj: k.hit([0.7, 1.15, 1.5], [12.3, 0.57, 4.6]),

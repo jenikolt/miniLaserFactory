@@ -289,7 +289,7 @@ function details(k: Bits, ctx: Ctx, dev: Devices) {
         ],
         { bg: '#f2d24b' },
       ),
-      [x + 0.52, 0.31, z + 0.468],
+      [x - 0.33, 0.52, z + front(dev.source, -0.33, 0.52) + 0.004],
       [0, 0, -0.08],
     );
   }
@@ -316,35 +316,52 @@ function details(k: Bits, ctx: Ctx, dev: Devices) {
   fireCorner(k, ctx);
 }
 
-/** Простенок между чиллером и конторой: пожарный щит, аптечка, огнетушители. */
+/** Пожарный щит на западной стене, углекислотные огнетушители и катушка воздуха в простенке у конторы, аптечка. */
 function fireCorner(k: Bits, ctx: Ctx) {
-  const x = 2.72,
-    z = -7.5;
-  k.put('fire_shield', [x, 0.75, z + 0.03]);
-  for (const [i, q] of [0, 1].entries()) k.put('extinguisher', [x - 0.2 + q * 0.36, 0, z + 0.3], i * 0.5);
+  const z = -7.5;
+  k.put('fire_shield', [-12.96, 0.14, -4.55], Math.PI / 2);
+  ctx.taps.add({
+    id: 'fire_shield',
+    obj: k.hit([0.4, 1.3, 1.3], [-12.85, 0.75, -4.55]),
+    label: 'Пожарный щит',
+    card: 'fire',
+    say: 'Багор, лопата, ведро. Ведро, как положено, круглое снизу: чтобы не унесли.',
+    onTap: () => ctx.audio.play('clank', { gain: 0.6 }),
+  });
+  k.put('extinguisher', [2.34, 0, z + 0.3], 0.3);
+  k.put('extinguisher', [3.16, 0, z + 0.3], -0.2);
   k.sign(
     0.86,
     0.36,
     rows(
       [
         ['101', 0.5, INK.paper],
-        ['баллоны → рубильник → люди', 0.18, INK.paper],
+        ['рубильник → углекислота → люди', 0.18, INK.paper],
       ],
       { bg: INK.vermil },
     ),
-    [x - 0.02, 0.005, z + 0.86],
+    [2.74, 0.012, z + 0.86],
     [-Math.PI / 2, 0, 0],
   );
+  k.put('hose_reel', [3.12, 1.0, z + 0.02]);
   ctx.taps.add({
-    id: 'fire_shield',
-    obj: k.hit([1.1, 2, 0.6], [x, 1, z + 0.3]),
-    label: 'Пожарный щит',
+    id: 'fire_corner',
+    obj: k.hit([1.2, 0.8, 0.6], [2.74, 0.4, z + 0.3]),
+    label: 'Огнетушители',
     card: 'fire',
     say: 'Электрику тушим углекислотой, пену к источнику не подносим.',
     onTap: () => ctx.audio.play('extinguisher'),
   });
+  ctx.taps.add({
+    id: 'hose_reel',
+    obj: k.hit([0.56, 0.6, 0.35], [3.12, 1.25, z + 0.17]),
+    label: 'Катушка со шлангом',
+    card: 'air-cut',
+    say: 'Сдуть пыль со стола — пожалуйста. С себя — нельзя, только щёткой.',
+    onTap: () => ctx.audio.play('gasPuff', { rate: 1.4 }),
+  });
   // аптечка на стене у шкафа
-  const a = k.at([-4.05, 1.55, z + 0.07]);
+  const a = k.at([-4.42, 1.35, z + 0.07]);
   a.box('white', [0.36, 0.3, 0.13], [0, 0, 0], { r: 0.02 });
   a.sign(
     0.24,

@@ -1,8 +1,9 @@
 // Набор обстановщика поверх Kit архитектора: модели по имени (с заместителем верного размера), местные системы, подписи-бирки, живые узлы.
 import * as THREE from 'three';
 import type { AreaId, Ctx, V3 } from '../../core/types';
+import { bake } from '../../core/bake';
 import { rng, tween, ease } from '../../core/anim';
-import { FONT, INK, Kit, atlas, type Draw } from '../../world/kit';
+import { FONT, INK, Kit, atlas, type Draw, type Mat, type PieceOpts } from '../../world/kit';
 export { FONT, INK };
 export type { Draw };
 
@@ -43,17 +44,30 @@ const SIZE: Record<string, V3> = {
 };
 
 export class Bits extends Kit {
+  /** Подвижные узлы: внутри каждого детали склеиваются по материалу в конце сборки (fuse). */
+  static live = new Set<THREE.Group>();
   rnd: () => number;
   constructor(ctx: Ctx, root: THREE.Object3D, seed = 1) {
     super(ctx, root);
     this.rnd = rng(seed);
+  }
+  /** Мелочь до 10 см тени не отбрасывает: так договорились для склейки. */
+  geo(m: Mat, g: THREE.BufferGeometry, p: V3 = [0, 0, 0], o: PieceOpts = {}) {
+    if (o.cast === undefined) {
+      g.computeBoundingBox();
+      const s = g.boundingBox!.getSize(new THREE.Vector3());
+      o = { ...o, cast: Math.max(s.x, s.y, s.z) > 0.1 };
+    }
+    return super.geo(m, g, p, o);
   }
   static area(ctx: Ctx, a: AreaId, seed: number) {
     return new Bits(ctx, ctx.group(a), seed);
   }
   /** Местная система: сдвиг и поворот; dynamic — узел движется, ядро его не склеивает. */
   at(p: V3, rot: V3 | number = 0, dynamic = false) {
-    return new Bits(this.ctx, this.group(p, typeof rot === 'number' ? [0, rot, 0] : rot, dynamic), 1 + Math.floor(this.rnd() * 1e6));
+    const g = this.group(p, typeof rot === 'number' ? [0, rot, 0] : rot, dynamic);
+    if (dynamic) Bits.live.add(g);
+    return new Bits(this.ctx, g, 1 + Math.floor(this.rnd() * 1e6));
   }
   /** Надпись на обечайке: полоса шириной w вокруг оси Y радиуса r, середина смотрит на +Z с поворотом ry; p — середина на оси. */
   curved(w: number, h: number, r: number, draw: Draw, p: V3, ry = 0, ppm = 400) {
@@ -103,6 +117,12 @@ export function moving(g: THREE.Object3D, ...names: string[]) {
     if (o) o.userData.dynamic = true;
   }
   return g;
+}
+
+/** Склеить содержимое подвижных узлов: ведро со стружкой рисуется тремя вызовами, а не двадцатью. */
+export function fuse() {
+  for (const g of Bits.live) bake(g);
+  Bits.live.clear();
 }
 
 /** Рисунок бирки: строки [текст, доля высоты, цвет] по центру, кегль ужимается под ширину. */

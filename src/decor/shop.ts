@@ -1,4 +1,5 @@
 import type { Ctx, Part } from '../core/types';
+import { fuse } from './shop/bits';
 import { buildUtility } from './shop/utility';
 import { buildStorage } from './shop/storage';
 import { buildMachine } from './shop/machine';
@@ -12,6 +13,7 @@ export function createShop(ctx: Ctx): Part {
   buildMachine(ctx);
   buildFinish(ctx);
   buildShip(ctx);
+  fuse();
   ctx.scene.userData.shop = { ...dev, dock: { x: 3.25, z: 6.9, ry: Math.PI } };
   return { update: dt => updateFinish(dt) };
 }

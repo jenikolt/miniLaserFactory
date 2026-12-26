@@ -19,14 +19,14 @@ export function buildMachine(ctx: Ctx) {
       x.lineWidth = w * 0.12;
       x.strokeRect(w * 0.06, h * 0.06, w * 0.88, h * 0.88);
     },
-    [3.12, 0.004, 0.12],
+    [3.38, 0.004, -0.1],
     [-Math.PI / 2, 0, 0],
     { cut: true },
   );
-  k.put('extinguisher', [3.12, 0, 0.12], 0.4);
+  k.put('extinguisher', [3.38, 0, -0.1], 0.4);
   ctx.taps.add({
     id: 'ext_machine',
-    obj: k.hit([0.34, 0.7, 0.34], [3.12, 0.35, 0.12]),
+    obj: k.hit([0.34, 0.7, 0.34], [3.38, 0.35, -0.1]),
     label: 'Огнетушитель',
     card: 'fire',
     say: 'Углекислотный. За всю историю цеха им остудили один арбуз.',
