@@ -106,12 +106,12 @@ export class SourceExhibit {
     const light = /* glsl */ `${head}
         vec3 light(float kind,float s,float row){
           vec3 glass=vec3(.10,.13,.14);
-          if(kind<.5){ float p=.55+.45*sin(s*26.-uT*9.+row*2.); return glass*uD[0]+uPump*uK*(.45+.75*p*p)*mix(uD[0],uD[1],smoothstep(.7,.85,s)); }
-          if(kind<1.5) return glass*uD[1]+uPump*uK*(1.0+.3*sin(s*9.-uT*12.))*uD[1]+uLaser*lase()*.25*uD[2];
-          if(kind<2.5){ float ab=exp(-s*2.2), sh=.8+.35*vn(vec2(s*60.-uT*5.,uT*2.))+.2*sin(s*70.+uT*11.);
-            return (glass+uPump*uK*ab*.85+uLaser*(uK*.12*(1.-ab)+lase()*(.35+.75*s)*sh))*uD[2]; }
-          if(kind<3.5) return glass*uD[3]+(uLaser*1.25+vec3(.25,.12,.05))*lase()*uD[3];
-          return glass*uD[4]+(uLaser*1.35+vec3(.3,.14,.06))*lase()*(.92+.08*sin(s*40.-uT*18.))*uD[4]; }`;
+          float L=lase(), q=.55+.45*sin(s*26.-uT*9.+row*2.), ab=exp(-s*2.2), sh=.8+.35*vn(vec2(s*60.-uT*5.,uT*2.))+.2*sin(s*70.+uT*11.);
+          float a0=step(kind,.5), a1=step(kind,1.5)-a0, a2=step(kind,2.5)-a0-a1, a4=step(3.5,kind), a3=1.-a0-a1-a2-a4;
+          float d=a0*uD[0]+a1*uD[1]+a2*uD[2]+a3*uD[3]+a4*uD[4];
+          float pump=a0*(.45+.75*q*q)*mix(uD[0],uD[1],smoothstep(.7,.85,s))+(a1*(1.+.3*sin(s*9.-uT*12.))+a2*ab*.85)*d;
+          float beam=a1*L*.25*uD[2]+(a2*(uK*.12*(1.-ab)+L*(.35+.75*s)*sh)+a3*L*1.25+a4*L*1.35*(.92+.08*sin(s*40.-uT*18.)))*d;
+          return glass*d+uPump*uK*pump+uLaser*beam+vec3(.28,.13,.055)*(a3+a4)*L*d; }`;
     root.add(
       fibers(lines, this.u, light),
       photons(
@@ -119,15 +119,19 @@ export class SourceExhibit {
         this.u,
         /* glsl */ `${head} uniform vec3 uDio[6],uFb[5];
         void dot4(vec4 s,float i,out vec3 p,out float size,out vec3 col){
-          size=0.; p=vec3(0.); col=vec3(0.);
-          if(i<18.){ int d=int(mod(i,6.)); int c=int(i/6.); p=uDio[d]+vec3(-.14+float(c)*.116,-.005+float(c)*.024,-.06); size=.045+.03*uK; col=uPump*uK*1.5*uD[0]*(.92+.08*sin(uT*30.+i)); return; }
-          if(i<23.){ int f=int(i-18.); p=uFb[f]; float on=f==3?uK*.6:lase(); size=(f==2?.17:f==4?.22:.15)*(.4+.6*on); col=(f==3?uPump:uLaser)*on*.5*(f<2?uD[2]:f==2?uD[3]:f==4?uD[4]:uD[1]); return; }
-          if(i<150.){ float r=floor(s.x*5.999), k=fract(s.y+uT*(.42+.12*s.z)); if(s.w>.15+.85*uK) return; p=along(r,k)+(vec3(h1(s.z,1.),h1(s.z,2.),h1(s.z,3.))-.5)*.03; size=.022; col=uPump*(.5+.9*uK)*1.4*mix(uD[0],uD[1],smoothstep(.75,.9,k)); return; }
-          if(i<180.){ float k=fract(s.y+uT*.55); if(s.w>.15+.85*uK) return; if(k<.25) p=along(6.,k*4.); else p=along(7.,(k-.25)*.45); size=.022*(1.-smoothstep(.5,1.,k)); col=uPump*1.6*uK*mix(uD[1],uD[2],step(.25,k)); return; }
-          if(i<420.){ float j=i-180., b=floor(j/24.), m=j-b*24.; float ph=uT*.06*(1.+.25*uK)+b*.1+h1(b,3.); float cyc=fract(ph)*5., pass=floor(cyc), f=fract(cyc);
-            if(m>=pow(2.,pass)*mix(.6,1.5,uK)) return; if(lase()<=.0&&pass>1.) return;
-            float x=mod(pass,2.)<.5?f:1.-f; x+=(s.x-.5)*.016*sqrt(m); x=abs(x); x=x>1.?2.-x:x; p=along(7.,x); float r=.012*step(1.,m); p+=(vec3(s.x,s.y,s.z)-.5)*r*2.; size=.03; col=(uLaser*1.5+vec3(.35,.2,.08))*(.35+.65*lase()+.1)*uD[2]; return; }
-          float j=i-420., k=fract(j/80.+uT*.14); if(lase()<.01||mod(j,2.)>lase()*2.) return; p=along(8.,k); size=.026; col=(uLaser*1.2+vec3(.5,.3,.12))*lase()*mix(uD[3],uD[4],step(.22,k)); }`,
+          size=0.; p=vec3(0.); col=vec3(0.); float L=lase(), row=0., x=0., z=0.; bool on=true; vec3 o=vec3(0.);
+          if(i<18.){ int d=int(mod(i,6.)); float c=floor(i/6.); o=uDio[d]+vec3(-.14+c*.116,-.005+c*.024,-.06); z=.045+.03*uK; col=uPump*uK*1.5*uD[0]*(.92+.08*sin(uT*30.+i)); }
+          else if(i<23.){ int f=int(i-18.); o=uFb[f]; float q=f==3?uK*.6:L; z=(f==2?.17:f==4?.22:.15)*(.4+.6*q);
+            col=(f==3?uPump:uLaser)*q*.5*(f<2?uD[2]:f==2?uD[3]:f==4?uD[4]:uD[1]); }
+          else if(i<150.){ row=floor(s.x*5.999); x=fract(s.y+uT*(.42+.12*s.z)); on=s.w<=.15+.85*uK; o=(vec3(h1(s.z,1.),h1(s.z,2.),h1(s.z,3.))-.5)*.03; z=.022;
+            col=uPump*(.5+.9*uK)*1.4*mix(uD[0],uD[1],smoothstep(.75,.9,x)); }
+          else if(i<180.){ float k=fract(s.y+uT*.55), late=step(.25,k); on=s.w<=.15+.85*uK; row=6.+late; x=mix(k*4.,(k-.25)*.45,late); z=.022*(1.-smoothstep(.5,1.,k));
+            col=uPump*1.6*uK*mix(uD[1],uD[2],late); }
+          else if(i<420.){ float j=i-180., b=floor(j/24.), m=j-b*24., cyc=fract(uT*.06*(1.+.25*uK)+b*.1+h1(b,3.))*5., pass=floor(cyc), f=cyc-pass;
+            on=m<exp2(pass)*mix(.6,1.5,uK)&&(L>0.||pass<=1.); row=7.; x=abs((mod(pass,2.)<.5?f:1.-f)+(s.x-.5)*.016*sqrt(m)); x=x>1.?2.-x:x;
+            o=(s.xyz-.5)*.024*step(1.,m); z=.03; col=(uLaser*1.5+vec3(.35,.2,.08))*(.45+.65*L)*uD[2]; }
+          else { float j=i-420.; x=fract(j/80.+uT*.14); on=L>=.01&&mod(j,2.)<=L*2.; row=8.; z=.026; col=(uLaser*1.2+vec3(.5,.3,.12))*L*mix(uD[3],uD[4],step(.22,x)); }
+          p=o+(i<23.?vec3(0.):along(row,x)); size=on?z:0.; }`,
       ),
     );
   }
