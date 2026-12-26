@@ -35,7 +35,7 @@ def rack(p):
         with c.at(1.538, y - .012, 0, ry=90):
             c.handle('zinc', .3, 0, .012, 0, .05, .011)
             for q in (-.52, .52): b_plate(c, 'white', .26, .07, q, .004, 0)
-        k = c.node('stack', 0, y, 0)
+        k = c.node('stack', 0, y, 0); k.keep = 1
         b_sheets(k, RACK_M[i], SHEET_W, SHEET_D, y, (6, 5, 4, 3, 5)[i], (.05 / (6, 5, 4, 3, 5)[i]), i + 1)
 
 SHEET_W, SHEET_D = 2.6, 1.4

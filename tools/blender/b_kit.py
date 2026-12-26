@@ -89,3 +89,33 @@ def b_legs4(p, mat, w, d, h, t=.05, y=0, foot='rubber'):
 def b_mirror(f):
     """Вызвать f(s) для обеих сторон."""
     for s in (-1, 1): f(s)
+
+# ---------- развёртка: по UV идут только дерево, экран и листы (docs/ASSETS.md), остальному она не нужна ----------
+B_WOOD = ('wood', 'woodDark', 'plywood')      # волокно вдоль U
+B_KEEP = (*B_WOOD, 'screen')
+B_LIB = random.Random(7)
+B_NOW = [False]                               # сейчас строится модель Б
+_b_build, _b_bake, _b_add = build, bake_part, Part.add
+def build(name):
+    B_NOW[0] = name in PACK.get('shop', []) or name in PACK.get('people', [])
+    B_LIB.seed(name)
+    try: return _b_build(name)
+    finally: B_NOW[0] = False
+def b_grain(V, F):
+    """Развёртка доски: U — вдоль самой длинной стороны тела, сдвиг у каждой доски свой."""
+    g = int(np.argmax(np.ptp(V, axis=0))); du, dv = B_LIB.random() * 3, B_LIB.random() * 3; out = []
+    for f in F:
+        P = V[list(f)]; n = np.zeros(3)
+        for i in range(1, len(P) - 1): n += np.cross(P[i] - P[0], P[i + 1] - P[0])
+        i = int((np.abs(n) * np.where(np.arange(3) == g, .5, 1)).argmax())
+        a, b = ([(1, 2), (2, 0), (0, 1)][i]) if i == g else (g, 3 - i - g)
+        out.append([(q[a] + du, q[b] + dv) for q in P])
+    return out
+def _b_add2(s, V, F, mat, UV=None, M=None, N=None):
+    if B_NOW[0] and isinstance(mat, str) and mat in B_WOOD: UV = b_grain(np.asarray(V, float), F)
+    return _b_add(s, V, F, mat, UV, M, N)
+Part.add = _b_add2
+def bake_part(p):
+    n = _b_bake(p)
+    if B_NOW[0] and p.tri and not getattr(p, 'keep', 0): p.tri[2][np.repeat(~np.isin(p.tri[3], B_KEEP), 3)] = 0
+    return n
