@@ -1,8 +1,9 @@
-// Офлайн-кэш. Версия и список файлов подставляются при сборке.
-const V = 'mlf-f7f4662eb7', FILES = ["./","style.css","app.js","manifest.webmanifest","assets/fonts/sofia-sans-condensed-cyrillic-600-normal.woff2","assets/fonts/sofia-sans-condensed-latin-600-normal.woff2","assets/fonts/sofia-sans-condensed-cyrillic-700-normal.woff2","assets/fonts/sofia-sans-condensed-latin-700-normal.woff2","assets/fonts/sofia-sans-condensed-cyrillic-800-normal.woff2","assets/fonts/sofia-sans-condensed-latin-800-normal.woff2","assets/fonts/sofia-sans-cyrillic-500-normal.woff2","assets/fonts/sofia-sans-latin-500-normal.woff2","assets/fonts/sofia-sans-cyrillic-600-normal.woff2","assets/fonts/sofia-sans-latin-600-normal.woff2","assets/icons/icon.svg","assets/icons/icon-192.png","assets/icons/icon-512.png","assets/icons/icon-maskable-512.png","assets/icons/apple-touch-icon.png"];
-self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith('mlf-') && n !== V).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
-  e.respondWith(caches.open(V).then(async (c) => (await c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true })) || fetch(e.request)));
+// Офлайн: всё приложение кладётся в кэш при установке. Версию и список файлов подставляет сборка.
+const CACHE = 'mlf-7e8bf3e8df', FILES = ["./","app.css","app.js","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","icons/icon.svg","licenses.txt","manifest.webmanifest","models/exhibit.glb","models/machine.glb","models/people.glb","models/shop.glb","textures/brick.webp","textures/brick_n.webp","textures/brush.webp","textures/calendar.webp","textures/detail.webp","textures/fiber.webp","textures/ply.webp","textures/poster_a.webp","textures/poster_b.webp","textures/poster_c.webp","textures/relief.webp","textures/view_day.webp","textures/wood.webp"];
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('mlf-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (e.request.mode === 'navigate') { e.respondWith(caches.open(CACHE).then(c => c.match('./')).then(r => r || fetch(e.request))); return; }
+  e.respondWith(caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));
 });
