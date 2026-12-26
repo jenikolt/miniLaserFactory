@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { HALL, MACHINE } from '../core/layout';
 import { A, artUniform, LAMPS, sharedTexture } from './shared';
 
-/** Особенности материала; хранятся в defines, переживают clone(). */
+/** Особенности материала. Числа уходят в униформы uLook, поэтому на всю палитру хватает нескольких программ; clone() их сохраняет. */
 export interface Look {
   /** пятна и разводы, 0..1 */ grime?: number;
   /** рельеф: сила и размер плитки, м */ peel?: number;
@@ -34,9 +34,22 @@ const swap = (src: string, a: string, b: string) => {
 const f = (v: number) => v.toFixed(4);
 const C = MACHINE.cabin;
 const COMMON = /* glsl */ `
-uniform vec4 uArt[ ${artUniform.value.length} ]; uniform sampler2D tDetail, tRelief;
-uniform mat3 normalMatrix;
+uniform vec4 uArt[ ${artUniform.value.length} ]; uniform sampler2D tDetail, tRelief, tBrush, tFiber;
+uniform mat3 normalMatrix; uniform vec4 uLook[ 6 ];
 varying vec3 vArtP, vArtN;
+#define kGRIME uLook[ 0 ].x
+#define kSCRATCH uLook[ 0 ].y
+#define kWEAR uLook[ 0 ].z
+#define kDUST uLook[ 0 ].w
+#define kPEEL uLook[ 1 ].xy
+#define kFUZZ uLook[ 1 ].z
+#define kTHIN uLook[ 1 ].w
+#define kBRUSH uLook[ 2 ]
+#define kFIBER uLook[ 3 ]
+#define kUNDER uLook[ 4 ].rgb
+#define kGLOW uLook[ 4 ].w
+#define kSURF uLook[ 5 ].x
+#define kGLASS uLook[ 5 ].y
 #define aENV uArt[ ${A.ENV} ]
 #define aARC uArt[ ${A.ARC} ]
 #define aTINT uArt[ ${A.TINT} ]
@@ -55,62 +68,38 @@ float artSpec( vec3 N, vec3 V, vec3 l, float al, float NV ) {
   vec3 h = normalize( V + l ); float nh = clamp( dot( N, h ), 0.0, 1.0 ), nl = clamp( dot( N, l ), 0.0, 1.0 ), a2 = al * al, k = al * 0.5;
   return a2 / ( 3.1416 * pow( nh * nh * ( a2 - 1.0 ) + 1.0, 2.0 ) ) * 0.25 / ( ( NV * ( 1.0 - k ) + k ) * ( nl * ( 1.0 - k ) + k ) ) * nl;
 }
-#if defined( ART_BRUSH ) || defined( ART_SCALE )
-  uniform sampler2D tBrush;
-#endif
-#ifdef ART_FIBER
-  uniform sampler2D tFiber;
-#endif
 `;
 /** Фактура: после нормалей и до расчёта света. */
 const SURFACE = /* glsl */ `
   vec3 aP = cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz, aG = ( vec4( nonPerturbedNormal, 0.0 ) * viewMatrix ).xyz;
   vec3 aO = normalize( vArtN ); vec2 aU = artUV( vArtP, aO ); float aLow = aP.y < -20.0 ? aP.y + 40.0 : aP.y;
-  #if defined( ART_GRIME ) || defined( ART_SCRATCH ) || defined( ART_WEAR ) || defined( ART_DUST )
-    vec3 aD = texture2D( tDetail, aU * 0.31 ).rgb, aD2 = texture2D( tDetail, aU * 1.37 + 0.37 ).rgb;
-  #endif
-  #ifdef ART_GRIME
-  { float k = ( aD.r - 0.5 ) * 0.8 + ( aD2.r - 0.5 ) * 0.35 + ( aD2.g - 0.5 ) * 0.22;
-    diffuseColor.rgb *= clamp( 1.0 + k * ART_GRIME, 0.3, 1.5 ); roughnessFactor = clamp( roughnessFactor - k * ART_GRIME * 0.35, 0.04, 1.0 ); }
-  #endif
-  #ifdef ART_SCRATCH
-  { float k = aD2.b * ART_SCRATCH; roughnessFactor = min( roughnessFactor + k * 0.25, 1.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.25 + 0.03, k * 0.5 ); }
-  #endif
-  #ifdef ART_SCALE
-  { vec3 s = texture2D( tBrush, ART_UV * 0.42 ).rgb; float k = ( s.b - 0.4 ) * ART_SCALE;
-    diffuseColor.rgb *= 1.0 - k * 0.55; roughnessFactor = clamp( roughnessFactor + k * 0.35, 0.05, 1.0 ); metalnessFactor *= 1.0 - max( k, 0.0 ) * 0.5; }
-  #endif
-  #ifdef ART_BRUSH
-  { vec3 s = texture2D( tBrush, ART_UV * ART_BRUSHT ).rgb; float k = ( s.r - 0.5 ) * 0.75 + ( s.g - 0.5 ) * 0.5;
-    diffuseColor.rgb *= 1.0 + k * ART_BRUSH; roughnessFactor = clamp( roughnessFactor + k * ART_BRUSH * 0.45, 0.05, 1.0 ); }
-  #endif
-  #ifdef ART_FIBER
-  { vec3 s = texture2D( tFiber, aU * ART_FIBERT ).rgb;
-    #if ART_FIBER == 1
-      float k = s.r - 0.45;
-    #elif ART_FIBER == 2
-      float k = s.g - 0.55;
-    #else
-      float k = s.b - 0.7;
-    #endif
-    diffuseColor.rgb *= 1.0 + k * ART_FIBERK; }
-  #endif
-  #ifdef ART_PEEL
-  { vec2 q = texture2D( tRelief, aU * ART_PEELT ).rg * 2.0 - 1.0; vec3 w = abs( aO );
+  /* ветви по униформам: на всю палитру одна программа, ненужное карта не читает */
+  vec3 aD = vec3( 0.5 ), aD2 = vec3( 0.5 );
+  if ( kSURF > 0.5 ) {
+    aD = texture2D( tDetail, aU * 0.31 ).rgb; aD2 = texture2D( tDetail, aU * 1.37 + 0.37 ).rgb;
+  { float k = ( ( aD.r - 0.5 ) * 0.8 + ( aD2.r - 0.5 ) * 0.35 + ( aD2.g - 0.5 ) * 0.22 ) * kGRIME;
+    diffuseColor.rgb *= clamp( 1.0 + k, 0.3, 1.5 ); roughnessFactor = clamp( roughnessFactor - k * 0.35, 0.04, 1.0 );
+    k = aD2.b * kSCRATCH; roughnessFactor = min( roughnessFactor + k * 0.25, 1.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.25 + 0.03, k * 0.5 ); }
+  }
+  if ( kBRUSH.y > 0.0 ) { /* шлифовка: сила, плиток на метр, окалина, по развёртке ли */
+    vec2 u = kBRUSH.w > 0.5 ? vUv : aU; vec3 s = texture2D( tBrush, u * 0.42 ).rgb; float k = ( s.b - 0.4 ) * kBRUSH.z;
+    diffuseColor.rgb *= 1.0 - k * 0.55; roughnessFactor = clamp( roughnessFactor + k * 0.35, 0.05, 1.0 ); metalnessFactor *= 1.0 - max( k, 0.0 ) * 0.5;
+    s = texture2D( tBrush, u * kBRUSH.y ).rgb; k = ( ( s.r - 0.5 ) * 0.75 + ( s.g - 0.5 ) * 0.5 ) * kBRUSH.x;
+    diffuseColor.rgb *= 1.0 + k; roughnessFactor = clamp( roughnessFactor + k * 0.45, 0.05, 1.0 ); }
+  if ( kFIBER.w > 0.0 )
+    diffuseColor.rgb *= 1.0 + dot( texture2D( tFiber, aU * kFIBER.w ).rgb - vec3( 0.45, 0.55, 0.70 ), kFIBER.rgb );
+  if ( kSURF > 0.5 ) {
+  { vec2 q = texture2D( tRelief, aU * kPEEL.y ).rg * 2.0 - 1.0; vec3 w = abs( aO );
     vec3 b = w.y > max( w.x, w.z ) ? vec3( q.x, 0.0, q.y ) : w.x > w.z ? vec3( 0.0, q.y, q.x ) : vec3( q.x, q.y, 0.0 );
-    normal = normalize( normal + normalMatrix * b * ART_PEEL ); }
-  #endif
-  #ifdef ART_WEAR
+    normal = normalize( normal + normalMatrix * b * kPEEL.x ); }
   /* выпуклое ребро: нормаль расходится быстрее, чем точка */
   { vec3 nx = dFdx( nonPerturbedNormal ), ny = dFdy( nonPerturbedNormal ), px = dFdx( vViewPosition ), py = dFdy( vViewPosition );
     float c = -( dot( nx, px ) + dot( ny, py ) ) / max( dot( px, px ) + dot( py, py ), 1e-9 );
-    float k = smoothstep( 14.0, 60.0, c ) * smoothstep( 0.50, 0.72, aD2.r * 0.6 + aD.r * 0.5 ) * ART_WEAR;
-    diffuseColor.rgb = mix( diffuseColor.rgb, ART_UNDER, k ); roughnessFactor = mix( roughnessFactor, 0.45, k ); }
-  #endif
-  #ifdef ART_DUST
+    float k = smoothstep( 40.0, 150.0, c ) * smoothstep( 0.50, 0.72, aD2.r * 0.6 + aD.r * 0.5 ) * kWEAR;
+    diffuseColor.rgb = mix( diffuseColor.rgb, kUNDER, k * 0.65 ); roughnessFactor = mix( roughnessFactor, 0.45, k ); }
   { float k = ( 1.0 - smoothstep( 0.0, 0.34, aLow + ( aD.r - 0.5 ) * 0.22 ) ) * ( 1.0 - abs( aG.y ) * 0.6 ) + smoothstep( 0.92, 1.0, aG.y ) * aD.r * 0.12;
-    k *= ART_DUST; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.36, 0.32, 0.25 ), k * 0.5 ); roughnessFactor = mix( roughnessFactor, 0.92, k ); metalnessFactor *= 1.0 - k * 0.7; }
-  #endif
+    k *= kDUST; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.36, 0.32, 0.25 ), k * 0.5 ); roughnessFactor = mix( roughnessFactor, 0.92, k ); metalnessFactor *= 1.0 - k * 0.7; }
+  }
   #ifdef ART_FLOOR
   { vec3 a = texture2D( tDetail, aP.xz * 0.083 ).rgb, b = texture2D( tDetail, aP.xz * 0.9 ).rgb;
     float k = ( a.r - 0.5 ) * 0.14 + ( b.g - 0.5 ) * 0.10; diffuseColor.rgb *= 1.0 + k;
@@ -158,17 +147,10 @@ const light = (level: number) => /* glsl */ `
       float k = aARC.w / ( 0.05 + d2 ); vec3 e = col * k;
       E += e * max( dot( N, l ) * 0.8 + 0.2, 0.0 );
       S += e * min( artSpec( N, V, l, al + 0.03, NV ), 12.0 );
-      #ifdef ART_GLASS
-        /* стекло кожуха подсвечено изнутри */
-        totalEmissiveRadiance += diffuseColor.rgb * aTINT.rgb * aARC.w * 0.55 / ( 0.35 + d2 );
-      #endif
+      /* стекло кожуха подсвечено изнутри */
+      totalEmissiveRadiance += diffuseColor.rgb * aTINT.rgb * aARC.w * kGLASS * 0.55 / ( 0.35 + d2 );
     }
-    #ifdef ART_FUZZ
-      E += ( irradiance + E ) * ART_FUZZ * pow( 1.0 - NV, 2.0 );
-    #endif
-    #ifdef ART_THIN
-      E += irradiance * ART_THIN * 0.5;
-    #endif
+    E += ( irradiance + E ) * kFUZZ * ( 1.0 - NV ) * ( 1.0 - NV ) + irradiance * kTHIN * 0.5;
     irradiance += E; radiance += S;
   }`;
 let done = false;
@@ -177,6 +159,8 @@ export function patchStandard(tex: (n: string) => THREE.Texture | null, level: n
   done = true;
   const L = THREE.ShaderLib.physical;
   L.uniforms.uArt = artUniform;
+  // у чужих материалов без dress() все особенности нулевые
+  L.uniforms.uLook = { value: Array.from({ length: 6 }, () => new THREE.Vector4()) };
   for (const [u, n] of [
     ['tDetail', 'detail'],
     ['tRelief', 'relief'],
@@ -184,8 +168,11 @@ export function patchStandard(tex: (n: string) => THREE.Texture | null, level: n
     ['tFiber', 'fiber'],
   ])
     L.uniforms[u] = { value: sharedTexture(tex(n)) };
+  // чужой материал без dress() получает те же программы, что библиотечный
+  THREE.MeshStandardMaterial.prototype.onBeforeCompile = setLook;
   let v = L.vertexShader;
-  v = swap(v, '#include <common>', '#include <common>\nvarying vec3 vArtP, vArtN;');
+  const uv = '#ifndef USE_UV\n  #define USE_UV\n#endif\n';
+  v = swap(uv + v, '#include <common>', '#include <common>\nvarying vec3 vArtP, vArtN;');
   v = swap(
     v,
     'vViewPosition = - mvPosition.xyz;',
@@ -195,16 +182,14 @@ export function patchStandard(tex: (n: string) => THREE.Texture | null, level: n
 	#endif`,
   );
   L.vertexShader = v;
-  let s = L.fragmentShader;
+  let s = uv + L.fragmentShader;
   s = swap(s, '#include <lights_pars_begin>', '#include <lights_pars_begin>\n' + COMMON);
   s = swap(s, '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + SURFACE);
   s = swap(
     s,
     '#include <emissivemap_fragment>',
     `#include <emissivemap_fragment>
-  #ifdef ART_GLOW
-    totalEmissiveRadiance *= ART_GLOW == 1 ? aENV.y : aFCOL.w;
-  #endif`,
+  if ( kGLOW > 0.5 ) totalEmissiveRadiance *= kGLOW < 1.5 ? aENV.y : aFCOL.w;`,
   );
   // в музее ключевой свет собран в пятно вокруг экспоната
   const beg = swap(
@@ -218,51 +203,36 @@ export function patchStandard(tex: (n: string) => THREE.Texture | null, level: n
   s = swap(
     s,
     '#include <opaque_fragment>',
-    `#ifdef ART_GLASS
-    { float k = clamp( max( totalSpecular.r, max( totalSpecular.g, totalSpecular.b ) ), 0.0, 1.0 ), a = diffuseColor.a; diffuseColor.a = a + ( 1.0 - a ) * k;
+    `if ( kGLASS > 0.5 ) { /* стекло почти не рассеивает свет; солнечный зайчик на плоской панели ограничен */ totalDiffuse *= 0.85; totalSpecular = 0.6 * totalSpecular / ( 1.0 + totalSpecular ); float k = clamp( max( totalSpecular.r, max( totalSpecular.g, totalSpecular.b ) ), 0.0, 1.0 ), a = diffuseColor.a; diffuseColor.a = a + ( 1.0 - a ) * k;
       outgoingLight = ( ( totalDiffuse + totalEmissiveRadiance ) * a + totalSpecular ) / max( diffuseColor.a, 1e-3 ); }
-  #endif
   #include <opaque_fragment>`,
   );
   L.fragmentShader = s;
 }
-/** Включить особенности материала; clone() их сохраняет. */
-export function dress<T extends THREE.MeshStandardMaterial>(m: T, k: Look): T {
+/** Подставить числа материала; функция одна на всех, поэтому программы у материалов общие. */
+function setLook(this: THREE.Material, p: THREE.WebGLProgramParametersWithUniforms) {
+  if ((this as any).artLook) p.uniforms.uLook = { value: (this as any).artLook };
+}
+/** Включить особенности материала; clone() их сохраняет. surf — фактура (на слабых телефонах выключена). */
+export function dress<T extends THREE.MeshStandardMaterial>(m: T, k: Look, surf = true): T {
   const d = (m.defines ??= {}),
-    on = (n: string, v: number | undefined) => v && (d[n] = f(v));
-  on('ART_GRIME', k.grime);
-  on('ART_SCRATCH', k.scratch);
-  on('ART_WEAR', k.wear);
-  if (k.wear) {
-    const c = new THREE.Color(k.under ?? 0x9a9c98);
-    d.ART_UNDER = `vec3( ${f(c.r)}, ${f(c.g)}, ${f(c.b)} )`;
-  }
-  on('ART_DUST', k.dust);
-  on('ART_SCALE', k.scale);
-  if (k.scale || k.brush) d.ART_UV = k.uv ? 'vUv' : 'aU';
-  if (k.uv) d.USE_UV = '';
-  if (k.brush) {
-    on('ART_BRUSH', k.brush);
-    d.ART_BRUSHT = f(1 / (k.brushT ?? 0.5));
-  }
-  if (k.fiber) {
-    d.ART_FIBER = k.fiber;
-    d.ART_FIBERK = f(k.fiberK ?? 0.3);
-    d.ART_FIBERT = f(1 / (k.fiberT ?? 0.4));
-  }
-  if (k.peel) {
-    d.ART_PEEL = f(k.peel);
-    d.ART_PEELT = f(1 / (k.peelT ?? 0.32));
-  }
-  on('ART_FUZZ', k.fuzz);
-  on('ART_THIN', k.thin);
+    v = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w),
+    under = new THREE.Color(k.under ?? 0x9a9c98),
+    fk = k.fiberK ?? 0.3;
+  (m as any).artLook = [
+    v(k.grime, k.scratch, k.wear, k.dust),
+    v(k.peel, 1 / (k.peelT ?? 0.32), k.fuzz, k.thin),
+    v(k.brush, k.brush || k.scale ? 1 / (k.brushT ?? 0.5) : 0, k.scale, k.uv ? 1 : 0),
+    v(k.fiber === 1 ? fk : 0, k.fiber === 2 ? fk : 0, k.fiber === 3 ? fk : 0, surf && k.fiber ? 1 / (k.fiberT ?? 0.4) : 0),
+    v(under.r, under.g, under.b, k.glow),
+    v(surf && !k.floor && !k.glow && !k.glass ? 1 : 0, k.glass ? 1 : 0),
+  ];
   if (k.floor) d.ART_FLOOR = 1;
-  if (k.glow) d.ART_GLOW = k.glow;
-  if (k.glass) d.ART_GLASS = 1;
+  m.onBeforeCompile = setLook;
   m.clone = (() => {
     const c = new (m.constructor as new () => T)().copy(m);
     c.defines = { ...m.defines };
-    return dress(c, k);
+    return dress(c, k, surf);
   }) as any;
   return m;
 }

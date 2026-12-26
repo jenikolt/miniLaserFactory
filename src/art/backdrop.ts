@@ -9,8 +9,8 @@ float hash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.
 /* цвет по высоте взгляда: 0 — стол, 1 — верх */
 vec3 backdrop( float h ) {
   float n = uArt[ 0 ].x, s = uArt[ 0 ].z;
-  vec3 day = mix( vec3( 0.50, 0.55, 0.49 ), vec3( 0.73, 0.77, 0.71 ), smoothstep( -0.7, 0.25, h ) );
-  vec3 ngt = mix( vec3( 0.0095, 0.0145, 0.0160 ), vec3( 0.022, 0.033, 0.042 ), smoothstep( -0.6, 0.3, h ) );
+  vec3 day = mix( vec3( 0.52, 0.60, 0.53 ), vec3( 0.74, 0.80, 0.74 ), smoothstep( -0.7, 0.25, h ) );
+  vec3 ngt = mix( vec3( 0.0150, 0.0235, 0.0290 ), vec3( 0.026, 0.040, 0.054 ), smoothstep( -0.6, 0.3, h ) );
   vec3 mus = mix( vec3( 0.0045, 0.0055, 0.0062 ), vec3( 0.013, 0.017, 0.019 ), smoothstep( -0.5, 0.2, h ) );
   return mix( mix( day, ngt, n ), mus, s );
 }`;
@@ -63,7 +63,7 @@ void main() {
   float shade = 1.0 - smoothstep( -1.5, 3.2, box( p.xz - vec2( 2.6, 1.3 ), b ) );
   float pool = smoothstep( 40.0, 4.0, length( p.xz - vec2( -4.0, 6.0 ) ) );
   c *= mix( 1.0, ( 1.0 + 0.10 * pool ) * ( 1.0 - near ) * ( 1.0 - 0.16 * shade * ( 1.0 - n ) ), far );
-  c += vec3( 0.030, 0.017, 0.007 ) * n * far * exp( -max( d, 0.0 ) * 0.5 ) * uArt[ 0 ].x;
+  c += vec3( 0.026, 0.017, 0.009 ) * n * far * exp( -max( d, 0.0 ) * 0.5 ) * uArt[ 0 ].x;
   gl_FragColor = vec4( c + ( hash( gl_FragCoord.xy ) - 0.5 ) * 0.004, 1.0 );
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

@@ -7,7 +7,7 @@ export interface Post {
   render(dt: number): void;
 }
 /** Общая яркость: день и ночь, музей. */
-export const EXPO = { day: 0.92, night: 1.15, studio: 1.05 };
+export const EXPO = { day: 0.98, night: 1.15, studio: 1.05 };
 export function createPost(ctx: Ctx): Post {
   const { renderer: r, scene, camera, quality: q, env } = ctx,
     expo = () => (env.studio > 0.5 ? EXPO.studio : EXPO.day + (EXPO.night - EXPO.day) * env.night);

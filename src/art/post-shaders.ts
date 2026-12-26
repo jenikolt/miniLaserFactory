@@ -77,7 +77,7 @@ void main() {
   #endif
   x += T0( tBloom, vUv ).rgb * mix( mix( 0.10, 0.16, uNight ), 0.14, uStudio );
   float edge = smoothstep( 0.14, 1.05, dot( c, c ) );
-  x *= uExpo * ( 1.0 - edge * mix( 0.20, 0.42, max( uNight, uStudio ) ) );
+  x *= uExpo * ( 1.0 - edge * mix( 0.13, 0.30, max( uNight, uStudio ) ) );
   x = neutral( x );
   float l = dot( x, vec3( 0.2126, 0.7152, 0.0722 ) );
   x = mix( vec3( l ), x, 1.05 );

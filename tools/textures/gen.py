@@ -76,7 +76,7 @@ def wood():
     late = smooth(.1, .95, u01(ring))
     pore = smooth(1.3, 2.6, field(n, .035, .0011))
     fine = field(n, .2, .0016)
-    a = .92 - .30 * late - .16 * pore + fine * .028 + field(n, .3, .12) * .025
+    a = .92 - .19 * late - .13 * pore + fine * .028 + field(n, .3, .12) * .025
     warm = np.stack([a, a - .035 * late, a - .085 * late], -1)
     warm *= .8 / warm.mean()
     save('wood', warm, 80)

@@ -51,11 +51,11 @@ const DEF: Record<MatName, Def> = {
   grey: paint(0x8b9589, 0.46),
   // голый металл
   steel: metal(0xaaafb3, 0.38, { brush: 0.22, brushT: 0.6 }),
-  zinc: metal(0x9aa3a5, 0.46, { grime: 0.75 }),
+  zinc: metal(0xaeb6b8, 0.44, { grime: 0.5 }),
   chrome: metal(0xe2e5e7, 0.1, { grime: 0.05, scratch: 0.12, dust: 0.25 }),
   iron: { c: 0x5d5b5a, r: 0.62, m: 0.75, grime: 0.7, peel: 0.22, peelT: 0.4, dust: 0.6, scratch: 0.4 },
-  copper: metal(0xd68457, 0.27, { grime: 0.2 }),
-  brass: metal(0xe2b85c, 0.27, { grime: 0.18 }),
+  copper: metal(0xdc8a5c, 0.27, { grime: 0.2, env: 1.3 }),
+  brass: metal(0xe8bc5c, 0.27, { grime: 0.18, env: 1.3 }),
   alu: metal(0xdddfe2, 0.42, { brush: 0.12, brushT: 0.4, grime: 0.14 }),
   inox: metal(0xcbd0d3, 0.26, { brush: 0.2, brushT: 0.5, grime: 0.12 }),
   // резина, пластик, кабели
@@ -72,7 +72,7 @@ const DEF: Record<MatName, Def> = {
   wallGreen: wall(0x5f8270, { r: 0.62 }),
   panelWall: wall(0xc4c8c4, { r: 0.6, peel: 0.05 }),
   concrete: { c: 0x9ba099, r: 0.92, grime: 0.42, peel: 0.3, peelT: 0.9, dust: 0.2 },
-  floor: { c: 0xaab3a6, r: 0.36, peel: 0.03, peelT: 1.6, floor: true, scratch: 0.12 },
+  floor: { c: 0x9fab9b, r: 0.34, peel: 0.03, peelT: 1.6, floor: true, scratch: 0.12 },
   asphalt: { c: 0x505255, r: 0.95, grime: 0.75, peel: 0.6, peelT: 0.35 },
   brick: { c: 0xaa6c55, r: 0.9, map: 'brick', t: 1, n: 'brick_n', nk: 1.1, grime: 0.35, dust: 0.3 },
   roofing: { c: 0x7c8186, r: 0.6, m: 0.3, grime: 0.45, peel: 0.08 },
@@ -98,7 +98,7 @@ const DEF: Record<MatName, Def> = {
   soil: { c: 0x4b3c30, r: 1, grime: 1, peel: 0.7, peelT: 0.2 },
   // стекло
   glass: { c: 0xe1edf1, r: 0.05, alpha: 0.13, glass: true, two: true, env: 1.3 },
-  glassLaser: { c: 0xf08a1c, r: 0.09, alpha: 0.3, glass: true, two: true, env: 1.2 },
+  glassLaser: { c: 0xff9612, r: 0.1, alpha: 0.2, glass: true, two: true, env: 1.2 },
   glassLens: { c: 0xb9dcf6, r: 0.03, alpha: 0.32, glass: true, two: true, env: 2 },
   glassFrost: { c: 0xe7ecea, r: 0.45, alpha: 0.72, glass: true, two: true, thin: 0.6 },
   frost: { c: 0xf1f7fa, r: 0.8, peel: 0.5, peelT: 0.12, thin: 0.5, fuzz: 0.3 },
@@ -115,11 +115,11 @@ const DEF: Record<MatName, Def> = {
 };
 /** Лист заказа: пять металлов различаются с первого взгляда — тёмная сизая окалина, холодный блеск, белёсый мат, золото, медь. */
 const SHEET: Record<MatId, Def> = {
-  steel: { c: 0x747f89, r: 0.46, m: 0.85, brush: 0.16, brushT: 1.1, scale: 0.9, aniso: 0.35 },
-  inox: { c: 0xc9d1d6, r: 0.25, m: 1, brush: 0.3, brushT: 0.7, aniso: 0.8 },
+  steel: { c: 0x6f7c88, r: 0.44, m: 0.8, env: 1.15, brush: 0.16, brushT: 1.1, scale: 0.9, aniso: 0.35 },
+  inox: { c: 0xcfd6da, r: 0.24, m: 0.92, brush: 0.26, brushT: 0.7, aniso: 0.8, env: 1.35 },
   alu: { c: 0xeef0f1, r: 0.52, m: 0.8, brush: 0.1, brushT: 0.9, aniso: 0.4 },
-  brass: { c: 0xf0bb4a, r: 0.3, m: 1, brush: 0.2, brushT: 0.8, aniso: 0.65 },
-  copper: { c: 0xe07c4c, r: 0.29, m: 1, brush: 0.18, brushT: 0.8, aniso: 0.65 },
+  brass: { c: 0xf7c24e, r: 0.28, m: 0.82, brush: 0.2, brushT: 0.8, aniso: 0.65, env: 1.6 },
+  copper: { c: 0xee8a58, r: 0.27, m: 0.85, brush: 0.18, brushT: 0.8, aniso: 0.65, env: 1.6 },
 };
 export function createMats(ctx: Ctx): Mats {
   const cache = new Map<string, THREE.MeshStandardMaterial>(),
@@ -163,14 +163,13 @@ export function createMats(ctx: Ctx): Mats {
       m.transparent = true;
       m.opacity = d.alpha;
       m.depthWrite = false;
+      m.forceSinglePass = true;
     }
     if (d.e !== undefined) {
       m.emissive.set(d.e);
       m.emissiveIntensity = d.ei ?? 1;
     }
-    // на слабом телефоне фактуру не считаем
-    const { floor, glow, glass, thin, fuzz, grime, dust, brush, brushT, scale, uv } = d;
-    return dress(m, level ? d : { floor, glow, glass, thin, fuzz, grime, dust, brush, brushT, scale, uv });
+    return dress(m, d, level > 0);
   };
   const get = (key: string, d: Def | undefined) => {
     let m = cache.get(key);

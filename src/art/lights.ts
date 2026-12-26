@@ -7,12 +7,11 @@ import { createEnvs, type EnvName } from './env';
 
 /** Настройка света; на съёмке правится через scene.userData.light. */
 export const LOOK = {
-  day: { sun: 0xffe6c4, sunK: 2.3, sky: 0xe6eff2, ground: 0x8d8a78, hemi: 0.8, fill: 0xfbf4ea, fillK: 1.0, env: 0.5 },
-  night: { sun: 0x86a8f0, sunK: 0.42, sky: 0x44608f, ground: 0x2a2622, hemi: 0.3, fill: 0x5f7fb8, fillK: 0.16, env: 0.42 },
+  day: { sun: 0xffe6c4, sunK: 2.75, sky: 0xe6eff2, ground: 0x8d8a78, hemi: 0.75, fill: 0xfbf4ea, fillK: 1.0, env: 0.62 },
+  night: { sun: 0xa9bfee, sunK: 0.5, sky: 0x4a68a0, ground: 0x2a2622, hemi: 0.34, fill: 0x5f7fb8, fillK: 0.2, env: 0.5 },
   studio: { sun: 0xfff0da, sunK: 4.6, sky: 0x4a5a66, ground: 0x1c1a18, hemi: 0.32, fill: 0xaecbe6, fillK: 0.55, env: 0.95 },
   /** Направления НА источник. */
-  sunDir: [-0.62, 0.9, -0.3] as V3,
-  moonDir: [-0.62, 0.9, -0.3] as V3,
+  sunDir: [-0.64, 0.92, 0.3] as V3,
   fillDir: [0.42, 0.62, 0.72] as V3,
   keyDir: [0.55, 0.95, 0.72] as V3,
   rimDir: [-0.7, 0.45, -0.85] as V3,
@@ -186,7 +185,7 @@ export function createLights(ctx: Ctx): LightRig {
       c1.set(L.rim);
       ART[A.RCOL].set(c1.r, c1.g, c1.b, 0);
       c1.set(L.warm);
-      ART[A.WARM].set(c1.r, c1.g, c1.b, s ? 0 : lamps * 3);
+      ART[A.WARM].set(c1.r, c1.g, c1.b, s ? 0 : lamps * 5);
       // дуга дышит: быстрая дрожь расплава и редкие провалы
       const a = env.arc,
         w = 0.78 + 0.16 * Math.sin(t * 61) * Math.sin(t * 23.7) + 0.14 * Math.sin(t * 97.3 + Math.sin(t * 13) * 3);
