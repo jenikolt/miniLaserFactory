@@ -77,8 +77,11 @@ export function makeBlock(st: CutState) {
       )
       .replace('#include <begin_vertex>', 'vec3 transformed=S; vL=S; vP=position.z;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vL; varying float vP;\n${NOISE}${HEAT}${CUT}
-      vec3 temper(float k){ vec3 a=vec3(.86,.62,.24),b=vec3(.42,.16,.4),c=vec3(.16,.3,.62); return k<.5?mix(a,b,k*2.):mix(b,c,k*2.-1.); }`)
+      .replace(
+        '#include <common>',
+        `#include <common>\nvarying vec3 vL; varying float vP;\n${NOISE}${HEAT}${CUT}
+      vec3 temper(float k){ vec3 a=vec3(.86,.62,.24),b=vec3(.42,.16,.4),c=vec3(.16,.3,.62); return k<.5?mix(a,b,k*2.):mix(b,c,k*2.-1.); }`,
+      )
       .replace(
         '#include <color_fragment>',
         /* glsl */ `int part=int(vP+.5); float mx=vL.x-uX, d=clamp((TOP-vL.y)/uTh,0.,1.); vec4 A,B; hist(vL.x,A,B);
@@ -150,7 +153,13 @@ export function makeDross(st: CutState) {
     r = rng(77);
   g.setAttribute('position', b.attributes.position);
   g.setAttribute('normal', b.attributes.position);
-  g.setAttribute('seed', new THREE.InstancedBufferAttribute(new Float32Array(n * 4).map(() => r()), 4));
+  g.setAttribute(
+    'seed',
+    new THREE.InstancedBufferAttribute(
+      new Float32Array(n * 4).map(() => r()),
+      4,
+    ),
+  );
   g.instanceCount = n;
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2);
   const mat = patched(new THREE.MeshStandardMaterial({ color: 0x4a4340, roughness: 0.42, metalness: 0.55 }), 'mlf-cut-dross', st.u, s => {

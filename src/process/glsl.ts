@@ -42,7 +42,12 @@ export function additive(uniforms: U, vertexShader: string, fragmentShader: stri
   });
 }
 /** Обычный материал с вставками в шейдер. Ключ нужен three, чтобы не путать программы. */
-export function patched(m: THREE.MeshStandardMaterial, key: string, uniforms: U, edit: (s: { vertexShader: string; fragmentShader: string }) => void) {
+export function patched(
+  m: THREE.MeshStandardMaterial,
+  key: string,
+  uniforms: U,
+  edit: (s: { vertexShader: string; fragmentShader: string }) => void,
+) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms);
     edit(s);
@@ -62,27 +67,27 @@ let nextDim = 0;
 const ids = new WeakMap<Dim, number>();
 /** Копия материала, которую можно приглушить или подсветить целым узлом. Прозрачные и светящиеся тоже годятся. */
 export function dimmable(m: THREE.Material, u: Dim): THREE.Material {
+  if (m.userData.dim) return m;
   if (!ids.has(u)) ids.set(u, nextDim++);
   const key = m.uuid + ids.get(u);
   let c = dimmed.get(key);
   if (c) return c;
   c = m.clone();
   c.name = m.name;
+  c.userData.dim = true;
   const own = m.customProgramCacheKey.call(m);
   c.onBeforeCompile = (s, r) => {
     m.onBeforeCompile.call(m, s, r);
     s.uniforms.uDim = u;
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec2 uDim;')
-      .replace(
-        '#include <opaque_fragment>',
-        `{ float g=dot(outgoingLight,vec3(.3,.5,.2)); outgoingLight=mix(vec3(g)*vec3(.8,.92,1.),outgoingLight,uDim.x*.7+.3)*(.16+.84*uDim.x);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uDim;').replace(
+      '#include <opaque_fragment>',
+      `{ float g=dot(outgoingLight,vec3(.3,.5,.2)); outgoingLight=mix(vec3(g)*vec3(.8,.92,1.),outgoingLight,uDim.x*.7+.3)*(.16+.84*uDim.x);
         #ifdef STANDARD
         outgoingLight+=vec3(1.,.72,.42)*uDim.y*pow(1.-abs(dot(normalize(vViewPosition),normal)),2.5)*.55;
         #endif
         }
         #include <opaque_fragment>`,
-      );
+    );
   };
   c.customProgramCacheKey = () => own + ':dim';
   dimmed.set(key, c);

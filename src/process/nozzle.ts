@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import type { Ctx } from '../core/types';
 import type { HeadState } from '../game/schema';
 
-type P2 = [number, number];
+export type P2 = [number, number];
 /** Половина тела вращения и два среза в плоскости z = 0. */
-function half(prof: P2[], seg = 28) {
+export function half(prof: P2[], seg = 28) {
   const lathe = new THREE.LatheGeometry(
       [...prof, prof[0]].map(p => new THREE.Vector2(...p)),
       seg,
@@ -20,7 +20,7 @@ function half(prof: P2[], seg = 28) {
   return { body: flat, right, left };
 }
 /** Отверстие d мм → радиус в макете. */
-const bore = (d: number) => 0.03 + d * 0.026;
+export const bore = (d: number) => 0.03 + d * 0.026;
 function profiles(d: number, kind: HeadState['kind']): P2[][] {
   const r = bore(d);
   if (kind === 'single')

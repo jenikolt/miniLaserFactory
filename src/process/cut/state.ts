@@ -73,7 +73,12 @@ export class CutState {
   constructor() {
     this.tex.wrapS = THREE.RepeatWrapping;
     this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter;
-    this.u = { uHist: { value: this.tex }, uCol: { value: this.col.clone() }, uOff: { value: new THREE.Vector2() }, uLaser: { value: LASER } };
+    this.u = {
+      uHist: { value: this.tex },
+      uCol: { value: this.col.clone() },
+      uOff: { value: new THREE.Vector2() },
+      uLaser: { value: LASER },
+    };
     for (const k of ['uTime', 'uX', ...KEYS]) this.u[k] = { value: 0 };
   }
   set(o: CutIn, now = false) {
@@ -154,7 +159,8 @@ export class CutState {
         for (let j = 0; j < 8; j++) {
           const at = (j < 4 ? 0 : HN * 4) + i * 4 + (j & 3),
             v = clamp(row[j], 0, 1) * 255;
-          this.data[at] = k >= 1 ? v : Math.round(this.data[at] + clamp((v - this.data[at]) * k, -255, 255) + Math.sign(v - this.data[at]) * 0.4);
+          this.data[at] =
+            k >= 1 ? v : Math.round(this.data[at] + clamp((v - this.data[at]) * k, -255, 255) + Math.sign(v - this.data[at]) * 0.4);
         }
       };
     if (this.fill >= 1) for (let i = 0; i < HN; i++) put(i, 1);
@@ -167,4 +173,22 @@ export class CutState {
     this.tex.needsUpdate = true;
   }
 }
-const KEYS = ['uRun', 'uHot', 'uTh', 'uW', 'uLag', 'uQ', 'uHeat', 'uDross', 'uOx', 'uSkew', 'uRough', 'uGas', 'uTurb', 'uFoc', 'uPow', 'uHaze', 'uBar'];
+const KEYS = [
+  'uRun',
+  'uHot',
+  'uTh',
+  'uW',
+  'uLag',
+  'uQ',
+  'uHeat',
+  'uDross',
+  'uOx',
+  'uSkew',
+  'uRough',
+  'uGas',
+  'uTurb',
+  'uFoc',
+  'uPow',
+  'uHaze',
+  'uBar',
+];
