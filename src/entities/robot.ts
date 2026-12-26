@@ -58,6 +58,8 @@ export class Robot {
     this.tail = node(this.up, 'tail');
     fuse(this.up);
     fuse(this.nap);
+    // клубок лежит на коврике: своя тень не видна, а треугольников в ней десять тысяч
+    this.nap.traverse(o => (o.castShadow = false));
     this.cat.add(this.up, this.nap);
     R.add(this.cat);
     // коврик из старой картонки

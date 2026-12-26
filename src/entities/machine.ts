@@ -79,7 +79,7 @@ export class Machine implements Pick<Entities, 'machine'> {
     this.tool.getWorldPosition(this.off);
     this.toolY = this.tool.position.y - this.off.y;
     this.gantry.position.set(0, RAIL, CAB.z);
-    this.pinions = [node(this.gantry, 'servoL'), node(this.gantry, 'servoR')].map(s => node(s, 'pinion'));
+    this.pinions = [node(this.gantry, 'servoL'), node(this.gantry, 'servoR')].map(dyn);
     fuse(this.gantry, [], 1.6);
     this.lamps = { red: lamp(0xff3b22), yellow: lamp(0xffb81f), green: lamp(0x37d978) };
     // светофор на своей стойке за правым углом кабины: виден и при открытом кожухе
@@ -366,7 +366,8 @@ export class Machine implements Pick<Entities, 'machine'> {
     this.wave = damp(this.wave, Math.min(1, Math.abs(dx) / Math.max(dt, 1e-3)), 4, dt);
     const gx = this.gantry.position.x + 0.1;
     if (Math.abs(gx - this.chainX) > 1e-4 || this.wave > 0.02) {
-      if (Math.abs(gx - this.chainX) < 1) for (const p of this.pinions) p.rotation.y += (gx - this.chainX) / 0.04;
+      // рейки снаружи шестерён, поэтому валы крутятся навстречу
+      this.pinions.forEach((p, i) => (p.rotation.y = ((i ? -1 : 1) * this.gantry.position.x) / 0.03));
       this.chainX = gx;
       this.layChain(gx);
     }

@@ -503,15 +503,15 @@ export class Finish implements Pick<Entities, 'finish'> {
     const g = new THREE.Group(),
       k = new Rough(this.ctx);
     // стена слева между складом и шкафчиками
-    g.position.set(-12.84, 1.28, 1.15);
+    g.position.set(-12.84, 1.28, 1.24);
     g.rotation.y = Math.PI / 2;
-    for (const y of [0, 0.62]) k.box('wood', [2.0, 0.04, 0.24], [0, y, 0]).box('woodDark', [2.0, 0.035, 0.02], [0, y + 0.03, 0.115]);
-    for (const x of [-0.92, 0.92]) k.box('dark', [0.03, 0.72, 0.03], [x, -0.05, -0.1]);
+    for (const y of [0, 0.62]) k.box('wood', [1.64, 0.04, 0.24], [0, y, 0]).box('woodDark', [1.64, 0.035, 0.02], [0, y + 0.03, 0.115]);
+    for (const x of [-0.76, 0.76]) k.box('dark', [0.03, 0.72, 0.03], [x, -0.05, -0.1]);
     g.add(k.build());
     this.ctx.group('storage').add(g);
     this.ctx.taps.add({
       id: 'ent-trophies',
-      obj: tapBox(g, [2.1, 1.3, 0.35], [0, 0.55, 0]),
+      obj: tapBox(g, [1.7, 1.3, 0.35], [0, 0.55, 0]),
       label: 'Полка образцов',
       say: () =>
         this.cups.length
@@ -527,12 +527,12 @@ export class Finish implements Pick<Entities, 'finish'> {
     }
     this.cups = list.slice(-8).map(({ shape, mat }, i) => {
       const b = bbox(shape.outline),
-        s = Math.min(0.42 / b.w, 0.46 / b.h, 1),
+        s = Math.min(0.36 / b.w, 0.46 / b.h, 1),
         m = dyn(new THREE.Mesh(partGeometry(shape, 0.018), this.ctx.mats.sheet(mat)));
       m.castShadow = m.receiveShadow = true;
       m.scale.setScalar(s);
       m.rotation.x = -0.16;
-      m.position.set(-0.72 + (i % 4) * 0.48, (i < 4 ? 0.662 : 0.042) - b.y0 * s, 0.03);
+      m.position.set(-0.6 + (i % 4) * 0.4, (i < 4 ? 0.662 : 0.042) - b.y0 * s, 0.03);
       this.shelf.add(m);
       return m;
     });

@@ -17,6 +17,7 @@ export class Utility implements Pick<Entities, 'utility'> {
   private lever: THREE.Object3D | null;
   private leverA = 0;
   private leverK = 0;
+  private turning = false;
   private tr = new Track();
   private fan: THREE.Object3D | null;
   private fanV = 0;
@@ -54,6 +55,7 @@ export class Utility implements Pick<Entities, 'utility'> {
         a = this.leverK,
         b = on ? 1 : 0;
       if (Math.abs(a - b) < 0.01) return;
+      this.turning = true;
       const pos = v3([AT.cabinet[0], 1.2, AT.cabinet[2]]);
       // тугая рукоять: сопротивляется, потом щёлкает
       await this.tr.run(
@@ -62,7 +64,10 @@ export class Utility implements Pick<Entities, 'utility'> {
         k => (this.leverK = lerp(a, b, k)),
         k => (k < 0.7 ? (k / 0.7) ** 2 * 0.45 : 0.45 + ease.back((k - 0.7) / 0.3) * 0.55),
       );
-      if (live()) this.ctx.audio.play('breaker', { pos });
+      if (!live()) return;
+      this.ctx.audio.play('breaker', { pos });
+      // игра включает питание сразу после ответа, до следующего кадра
+      this.turning = false;
     },
     chiller: on => {
       this.state.chiller = on;
@@ -84,17 +89,19 @@ export class Utility implements Pick<Entities, 'utility'> {
   };
   update(dt: number, t: number) {
     const P = this.ctx.env.power;
-    if (this.lever) this.lever.rotation.z = this.leverA - this.leverK * 1.57;
+    // вне поворота рукоять показывает, есть ли питание; вертикально — включено
+    if (!this.turning) this.leverK = this.ctx.env.powerTo > 0.3 ? 1 : 0;
+    if (this.lever) this.lever.rotation.z = this.leverA - (1 - this.leverK) * 1.57;
     if (this.fan) {
       this.fanV = damp(this.fanV, this.state.chiller && P > 0.3 ? 13 : 0, 1.1, dt);
-      if (this.fanV > 0.02) this.fan.rotation.z += this.fanV * dt;
+      if (this.fanV > 0.02) this.fan.rotation.y += this.fanV * dt;
     }
     this.led.emissiveIntensity = damp(this.led.emissiveIntensity, this.state.source ? P * (1.7 + 0.5 * Math.sin(t * 2.2)) : 0, 6, dt);
     for (const k in this.needles) {
       const n = this.needles[k as keyof typeof this.needles]!;
       n.k = damp(n.k, n.to, 3.5, dt);
       const q = n.k + (n.to > 0 ? Math.sin(t * 17) * 0.006 : 0);
-      n.o.rotation.z = n.a0 - q * 3.9;
+      n.o.rotation.z = n.a0 - q * 4.71;
     }
     for (const v of this.valves) {
       const a = v.to * 2.6;
