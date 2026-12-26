@@ -1,4 +1,11 @@
 node_modules/
+dist/
 .deploy/
+qa/shots/
+qa/tmp/
+qa/*.png
 *.log
-qa/
+.slot*
+*.blend1
+__pycache__/
+torchinductor_*/

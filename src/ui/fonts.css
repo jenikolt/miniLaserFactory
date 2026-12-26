@@ -1,0 +1,70 @@
+@font-face {
+  font-family: 'Sofia Sans Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('@fontsource/sofia-sans-condensed/files/sofia-sans-condensed-cyrillic-600-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+20BD, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('@fontsource/sofia-sans-condensed/files/sofia-sans-condensed-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212;
+}
+@font-face {
+  font-family: 'Sofia Sans Condensed';
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/sofia-sans-condensed/files/sofia-sans-condensed-cyrillic-700-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+20BD, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Condensed';
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/sofia-sans-condensed/files/sofia-sans-condensed-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212;
+}
+@font-face {
+  font-family: 'Sofia Sans Condensed';
+  font-weight: 800;
+  font-display: swap;
+  src: url('@fontsource/sofia-sans-condensed/files/sofia-sans-condensed-cyrillic-800-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+20BD, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Condensed';
+  font-weight: 800;
+  font-display: swap;
+  src: url('@fontsource/sofia-sans-condensed/files/sofia-sans-condensed-latin-800-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212;
+}
+@font-face {
+  font-family: 'Sofia Sans';
+  font-weight: 500;
+  font-display: swap;
+  src: url('@fontsource/sofia-sans/files/sofia-sans-cyrillic-500-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+20BD, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans';
+  font-weight: 500;
+  font-display: swap;
+  src: url('@fontsource/sofia-sans/files/sofia-sans-latin-500-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212;
+}
+@font-face {
+  font-family: 'Sofia Sans';
+  font-weight: 600;
+  font-display: swap;
+  src: url('@fontsource/sofia-sans/files/sofia-sans-cyrillic-600-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+20BD, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans';
+  font-weight: 600;
+  font-display: swap;
+  src: url('@fontsource/sofia-sans/files/sofia-sans-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212;
+}
