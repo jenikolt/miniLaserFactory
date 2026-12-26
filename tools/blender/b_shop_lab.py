@@ -21,6 +21,11 @@ def optics_bench(p):
     for i in range(3): p.cyl('zinc', .014, .012, -.48 + i * .06, 1.56, .324, seg=10, axis='z')
     b_plate(p, 'green', .8, .12, .4, 1.56, .32, t=.006, bolts=1)
     for i in range(9): p.box('dark', .5, .01, .012, 0, 1.751, -.3 + i * .05, r=0)
+    for x in (-.72, .72):   # крышка фильтра и винты навеса
+        p.box('zinc', .1, .012, .03, x, 1.75, -.18, r=.004)
+        for z in (-.33, .16): p.cyl('zinc', .012, .006, x * 1.18, 1.75, z, seg=8, b=0)
+    for s in (-1, 1): p.box('dark', .004, .006, .52, s * .6, 1.7485, -.1, r=0)
+    p.box('dark', 1.2, .006, .004, 0, 1.7485, .16, r=0); p.box('dark', 1.2, .006, .004, 0, 1.7485, -.36, r=0)
     # коврик, лоток, штатив с баллончиком
     p.box('blue', .7, .005, .44, 0, .9025, .04, r=.002)
     p.box('white', .2, .12, .11, .7, .903, -.2, r=.01); p.box('paper', .1, .05, .05, .7, 1.01, -.2, r=.012, rx=14)
@@ -148,7 +153,7 @@ def b_crown(p, items, seed, flat=.88):
     for i, (x, y, z, r, m) in enumerate(items):
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2 if r < .3 else 3, radius=1); o = Vector((seed + i * 3.1, i * 1.7, seed * .3))
         for v in bm.verts: v.co = v.co * (1 + .2 * noise.noise(v.co * 2.6 + o) + .13 * noise.noise(v.co * 6 + o))
-        V = np.array([v.co[:] for v in bm.verts]) * (r, r * flat, r); F = [[v.index for v in f.verts] for f in bm.faces]; bm.free(); p.add(V + (x, y, z), F, m)
+        V = np.array([v.co[:] for v in bm.verts]) * (r, r * flat, r); F = [[v.index for v in f.verts] for f in bm.faces]; bm.free(); p.add(V + (x, y, z), F, m, N=unit(V * (1, 1.15, 1)) + (0, .12, 0))
 
 @model('shop')
 def tree(p):

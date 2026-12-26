@@ -22,10 +22,17 @@ def b_castor(p, x, z, r=.05, y=0, h=None, ry=0, mat='rubber', fork='zinc', brake
         if brake: p.box('vermil', r * .5, r * .16, r * .7, 0, r * 1.5, -r * 1.25, r=.003, rx=-18)
     return p
 
-def b_plate(p, mat, w, h, x, y, z, rx=0, ry=0, rz=0, t=.006, bolts=0, r=.012):
+def b_lines(p, w, h, z, n=2, mat='dark', seed=1, head=None):
+    """«Печать» на бумажке: строчки-полоски в поле w×h лицом к +Z; настоящая надпись игры ложится поверх."""
+    R = random.Random(seed); k = h / (n + .4)
+    for i in range(n):
+        q = w * (.86 if i == 0 else R.uniform(.45, .84)); b = k * (.42 if i == 0 else .3)
+        p.panel(head if head and i == 0 else mat, q, b, -w * .43 + q / 2, h / 2 - k * (i + .7), z)
+def b_plate(p, mat, w, h, x, y, z, rx=0, ry=0, rz=0, t=.006, bolts=0, r=.012, lines=0, head=None):
     """Пластина-табличка лицом к +Z, центр (x, y, z) на задней плоскости: ровное место под надпись."""
     with p.at(x, y, z, rx, ry, rz):
         p.prism(mat, rrect(w, h, r, 1), t, 0, 0, t / 2, axis='z', b=0)
+        if lines: b_lines(p, w * .84, h * .8, t + .0006, lines, seed=int(abs(x * 97 + y * 31) * 10), head=head)
         if bolts:
             for a in (-1, 1):
                 for b in ((-1, 1) if h > .09 else (0,)): p.cyl('zinc', .005, .004, a * (w / 2 - .012), b * (h / 2 - .012), t, seg=6, b=0, axis='z')
@@ -75,7 +82,9 @@ def b_carton(p, w, h, d, x=0, y=0, z=0, ry=0, tape='paper', label=True, mat='car
         p.box(mat, w, h, d, r=.007)
         p.box(tape, w * .999, .002, min(.05, d * .16), 0, h - .0005, 0, r=0)
         for s in (-1, 1): p.box(tape, .002, min(.09, h * .4), min(.05, d * .16), s * w / 2, h - min(.09, h * .4), 0, r=0)
-        if label: p.panel('paper', min(.13, w * .4), min(.09, h * .4), w * .18, h * .45, d / 2 + .0015)
+        if label:
+            a, b = min(.13, w * .4), min(.09, h * .4); p.panel('paper', a, b, w * .18, h * .45, d / 2 + .0015)
+            with p.at(w * .18, h * .45, d / 2 + .0022): b_lines(p, a * .88, b * .85, 0, 3, seed=int(w * 999), head='vermil')
     return p
 
 def b_legs4(p, mat, w, d, h, t=.05, y=0, foot='rubber'):

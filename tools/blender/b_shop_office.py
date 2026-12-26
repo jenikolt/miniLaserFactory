@@ -45,7 +45,7 @@ def chair_office(p):
     s.box('dark', .2, .03, .24, 0, .35, 0, r=.008)
     cushion(s, 'blue', .5, .1, .48, 0, .375, .01)
     s.box('dark', .05, .34, .02, 0, .38, -.27, r=.006, rx=-6)
-    with s.at(0, .6, -.265, rx=-8): cushion(s, 'blue', .46, .44, .08, 0, -.02, 0)
+    with s.at(0, .6, -.265, rx=-8): cushion(s, 'blue', .46, .44, .08, 0, -.02, 0, n=26)
     for q in (-1, 1): s.pipe('dark', [(q * .2, .37, -.02), (q * .3, .38, -.02), (q * .3, .58, -.02)], .014, .04, 6, 2); s.box('dark', .055, .025, .26, q * .3, .575, .02, r=.01)
 
 @model('shop')
@@ -107,9 +107,9 @@ def sofa(p):
         for b in (-1, 1): p.cyl('wood', .025, .1, a * .66, 0, b * .26, r2=.032, seg=8)
         p.box('green', .16, .44, .7, a * .71, .1, .0, r=.05, seg=2); cushion(p, 'green', .19, .09, .7, a * .71, .5, .0)
         cushion(p, 'green', .63, .17, .56, a * .315, .27, .05); 
-        with p.at(a * .315, .42, -.22, rx=-12): cushion(p, 'green', .62, .4, .17, 0, 0, 0)
+        with p.at(a * .315, .42, -.22, rx=-12): cushion(p, 'green', .62, .4, .17, 0, 0, 0, n=24)
     p.box('green', 1.46, .5, .14, 0, .18, -.3, r=.04, seg=2, rx=-6)
-    with p.at(-.46, .44, -.06, rx=-22, ry=14, rz=8): cushion(p, 'yellow', .32, .3, .12, 0, 0, 0)
+    with p.at(-.46, .44, -.06, rx=-22, ry=14, rz=8): cushion(p, 'yellow', .32, .3, .12, 0, 0, 0, n=24)
     p.box('clothRed', .5, .02, .5, .4, .432, .1, r=.008, ry=4); p.box('clothRed', .48, .2, .02, .42, .25, .345, r=.008, ry=4)
 
 @model('shop')
@@ -171,7 +171,7 @@ def lockers(p):
         with p.at(x + .17, 0, .222, ry=(28 if o else 0)):
             p.box('green', .336, 1.68, .018, -.17, .14, .0, r=.006)
             for k in range(4): p.box('dark', .16, .012, .004, -.17, 1.68 + k * .028, .0085, r=0); p.box('dark', .16, .012, .004, -.17, .24 + k * .028, .0085, r=0)
-            b_plate(p, 'ivory', .15, .055, -.17, 1.58, .009, t=.003); p.box('zinc', .02, .09, .02, -.3, .95, .012, r=.004)
+            b_plate(p, 'ivory', .15, .055, -.17, 1.58, .009, t=.003, lines=1); p.box('zinc', .02, .09, .02, -.3, .95, .012, r=.004)
             if not o: p.cyl('brass', .014, .012, -.3, .92, .024, seg=8, axis='z')
         if o: p.box('dark', .33, 1.66, .004, x, .15, .2115, r=0)
     p.box('cardboard', .34, .2, .3, -.5, 1.9, -.02, r=.005) if False else None
@@ -185,7 +185,7 @@ def ppe_board(p):
     for s in (-1, 1): p.box('alu', .025, 1.0, .03, s * .5875, 0, .015, r=.004)
     b_plate(p, 'white', 1.1, .13, 0, .88, .02, t=.004)
     for x in (-.36, 0, .36):
-        for y in (.17, .55): b_plate(p, 'ivory', .2, .05, x, y - .08, .02, t=.003)
+        for y in (.17, .55): b_plate(p, 'ivory', .2, .05, x, y - .08, .02, t=.003, lines=1)
     # каски
     for x, m in ((-.36, 'vermil'), (0, 'white')):
         with p.at(x, .6, .022, rx=0): 

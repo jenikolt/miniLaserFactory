@@ -18,12 +18,9 @@ def rack(p):
         for i, y in enumerate(RACK_Y):
             p.box('blue', 3.04, .05, .06, 0, y - .13, b * .875, r=.006)
             p.box('zinc', 3.0, .02, .05, 0, y - .08, b * .83, r=0)
-            if b > 0: b_plate(p, 'ivory', .42, .1, -1.12, y - .075, .905, bolts=1)
     for i in (0, 1):   # раскосы сзади
         p.rod('zinc', (-1.5 + i * 1.5, .2, -.92), (0 + i * 1.5, 1.88, -.92), .012, seg=5)
         p.rod('zinc', (0 + i * 1.5, .2, -.925), (-1.5 + i * 1.5, 1.88, -.925), .012, seg=5)
-    b_plate(p, 'yellow', .8, .2, .95, 2.17, .87, bolts=1)
-    p.rod('blue', (.6, 2.0, .885), (.6, 2.1, .885), .012, seg=6); p.rod('blue', (1.3, 2.0, .885), (1.3, 2.1, .885), .012, seg=6)
     for i, y in enumerate(RACK_Y):
         c = p.node(f'c{i}', 0, y, 0)
         for b in (-1, 1):
@@ -34,7 +31,7 @@ def rack(p):
         c.box('yellow', .035, .12, 1.56, 1.52, y - .065, 0, r=.008)
         with c.at(1.538, y - .012, 0, ry=90):
             c.handle('zinc', .3, 0, .012, 0, .05, .011)
-            for q in (-.52, .52): b_plate(c, 'white', .26, .07, q, .004, 0)
+            for q in (-.52, .52): b_plate(c, 'white', .26, .07, q, .004, 0, lines=2)
         k = c.node('stack', 0, y, 0); k.keep = 1
         b_sheets(k, RACK_M[i], SHEET_W, SHEET_D, y, (6, 5, 4, 3, 5)[i], (.05 / (6, 5, 4, 3, 5)[i]), i + 1)
 
@@ -77,7 +74,7 @@ def sheet_pallet(p):
         p.box('dark', .035, .003, 1.44, x, .262, 0, r=0)
         for b in (-1, 1): p.box('dark', .035, .1, .003, x, .165, b * .722, r=0)
         p.box('zinc', .05, .012, .05, x, .263, .3, r=.002)
-    b_plate(p, 'paper', .2, .14, .25, .268, .45, rx=-90, ry=8, t=.002)
+    b_plate(p, 'paper', .2, .14, .25, .268, .45, rx=-90, ry=8, t=.002, lines=4)
 
 @model('shop', 1.6, 1.5, .7)
 def offcut_rack(p):
@@ -101,7 +98,7 @@ def offcut_rack(p):
             x = X[i] + .06 + k * .045
             P = [(-d / 2, 0), (d / 2, 0), (d / 2, h * .55), (d / 2 - .1 * R.random(), h * .6), (d * .05, h * .8), (-d * .1, h), (-d / 2, h)]
             with p.at(x, .1, -.02, rz=R.uniform(-3, 3)): p.prism(M[i], P, .008, 0, 0, 0, 'x', 0)
-    for i in range(7): b_plate(p, 'ivory', .15, .07, X[i] + .11, .075, .325, t=.004)
+    for i in range(7): b_plate(p, 'ivory', .15, .07, X[i] + .11, .075, .325, t=.004, lines=2)
     p.box('green', 1.52, .1, .02, 0, .03, .315, r=.004)
 
 @model('shop', 2.6, .86, 1.3)
@@ -140,7 +137,7 @@ def parts_cart(p):
         with p.at(-.28 + .28 * (i % 3), .575 + .014 * (i // 3), -.02, ry=R.uniform(-20, 20)):
             p.prism('steel', [(math.cos(t) * (.1 if j % 2 else .125), math.sin(t) * (.1 if j % 2 else .125)) for j, t in enumerate(np.arange(16) * PI / 8)], .012, axis='y', b=0)
     for i in range(4): p.box('inox', .3, .012, .2, -.2 + i * .01, .2 + i * .013, .02, r=0, ry=R.uniform(-6, 6))
-    b_plate(p, 'ivory', .3, .07, 0, .61, .28)
+    b_plate(p, 'ivory', .3, .07, 0, .61, .28, lines=1)
 
 @model('shop', 1.1, .5, 1.1)
 def crate(p):
@@ -156,7 +153,7 @@ def crate(p):
         for b in (-1, 1): p.box('woodDark', .05, .43, .05, a * .503, .07, b * .503, r=.004)
         p.box('zinc', .1, .06, .003, a * .5, .42, .5515, r=0); p.box('zinc', .1, .06, .003, a * .5, .08, .5515, r=0)
         for y in (.1, .16, .44): p.cyl('iron', .006, .004, a * .5, y, .552, seg=5, b=0, axis='z')
-    b_plate(p, 'paper', .34, .16, 0, .285, .55, t=.003, r=.005)
+    b_plate(p, 'paper', .34, .16, 0, .285, .55, t=.003, r=.005, lines=4, head='vermil')
     p.box('dark', .02, .025, .16, .551, .33, 0, r=0); p.box('dark', .02, .025, .16, -.551, .33, 0, r=0)
 
 @model('shop', 1.2, .62, 1.5)

@@ -74,7 +74,9 @@ def storeman(p):
     b_beanie(h, 'blue')
     f, q = b_arm_of(b, 'R')
     with f.at(q[0] - .01, q[1] - .0, q[2] + .012, rz=-5):
-        f.box('wood', .008, .22, .16, 0, -.06, 0, r=.003); f.box('paper', .003, .19, .14, -.0055, -.05, 0, r=0); f.box('zinc', .012, .02, .06, -.005, .145, 0, r=.003)
+        f.box('wood', .008, .22, .16, 0, -.06, 0, r=.003); f.box('paper', .003, .19, .14, -.0055, -.05, 0, r=0)
+        with f.at(-.0075, .045, 0, ry=-90): b_lines(f, .12, .17, 0, 6)
+        f.box('zinc', .012, .02, .06, -.005, .145, 0, r=.003)
 
 @model('people')
 def packer(p):
@@ -86,7 +88,9 @@ def packer(p):
             return .007 * np.clip(ap(V) / .004, 0, 1).reshape(X.shape)
         c.push(f)
     b, c = b_torso(p, 'cloth', [(ap, 'yellow'), (b_band(.615, .64), 'yellow'), (lambda V: .5 - V[:, 1], 'denim'), (ap, 'yellow')], 1400, 1.08, .035, .03, 1.06, extra=ext, collar='cloth', seed=21, fold=.003)
-    for s in (-1, 1): b.tube('yellow', [(s * .072, .87, c_z(c, s * .072, .87) + .004), (s * .08, .92, c_z(c, s * .08, .915) + .003), (s * .075, .945, -.01), (s * .035, .93, -.07)], .009, 5, flat=.5)
+    for s in (-1, 1):   # лямки фартука через плечи, накрест на спине
+        Q = c.snap(spline([(s * .07, .83, .16), (s * .074, .88, .12), (s * .078, .95, .05), (s * .078, .97, -.02), (s * .06, .93, -.12), (s * .0, .8, -.17), (-s * .06, .64, -.17)], 3), 6)
+        b.tube('yellow', Q + c.normals(Q) * .003, .009, 5, flat=.5)
     b_decal(b, c, 'yellow', 0, .565, .16, .07, .008, nx=6); b_decal(b, c, 'white', .045, .592, .05, .03, .012, ny=1)
     with b.at(0, .628, c_z(c, 0, .628, ) - .27):   # бант фартука сзади
         for s in (-1, 1): b.ball('yellow', .034, s * .034, .0, 0, 1, .55, .4, seg=8, n=5, rz=s * 14); b.tube('yellow', [(s * .008, -.01, 0), (s * .02, -.05, -.008), (s * .028, -.1, -.004)], [.009, .012], 4, .4)
@@ -95,7 +99,7 @@ def packer(p):
     f, q = b_arm_of(b, 'R')
     W = np.array(JNT['wr']) * (-1, 1, 1)
     f.lathe('labelYellow', [(.038, -.014), (.054, -.014), (.054, .014), (.038, .014)], W[0], W[1] + .016, W[2], 14, 'y')
-    h, k = b_head(b, 'skin', 'hair', 'crop', 1100, 1.05, nose=.95, brow=.85, brow_y=-.01, female=True, mouth='clothRed', mouth_w=.036, smile=.017, eye=1.08, cheeks=1.6, hat=.03)
+    h, k = b_head(b, 'skin', 'hair', 'crop', 1500, 1.05, nose=.95, brow=.85, brow_y=-.01, female=True, mouth='clothRed', mouth_w=.036, smile=.017, eye=1.08, cheeks=1.6, hat=.03)
     b_kerchief(h, k)
     for s in (-1, 1): h.ball('brass', .009, *(HC + (s * .158, -.05, -.008)), seg=7, n=5)
 

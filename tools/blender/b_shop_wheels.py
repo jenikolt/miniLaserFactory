@@ -81,7 +81,7 @@ def truck(p):
     # крылья и колёса
     for z in (-1.9, 1.62):
         for s in (-1, 1):
-            A = [(z + .37 * math.cos(a), .3 + .37 * math.sin(a)) for a in np.linspace(12, 168, 9) * D2R]
+            A = [(z + .37 * math.cos(a), min(.3 + .37 * math.sin(a), .6)) for a in np.linspace(12, 168, 11) * D2R]
             surf(p, 'dark', [[(x, y, q) for q, y in A] for x in ((s * .62, s * 1.0) if z > 0 else (s * .7, s * .97))], (s * .8, .2, z)); surf(p, 'dark', [[(x, y, q) for q, y in A] for x in ((s * .62, s * 1.0) if z > 0 else (s * .7, s * .97))], (s * .8, .2, z), False)
     f = p.node('wheelF', 0, .3, -1.9); r = p.node('wheelR', 0, .3, 1.62)
     for s in (-1, 1):
@@ -101,7 +101,8 @@ def forklift(p):
     for i in range(5): p.box('dark', .5, .018, .02, 0, .6 + i * .036, -1.03 + i * .012, r=0)
     b_plate(p, 'dark', .34, .12, 0, .44, -1.045, ry=180)
     for s in (-1, 1):
-        b_plate(p, 'white', .4, .13, s * .4, .68, -.58, ry=s * 90)
+        b_plate(p, 'dark', .4, .1, s * .4, .68, -.58, ry=s * 90)
+        with p.at(s * .4065, .68, -.58, ry=s * 90): p.prism('yellow', [(-.17, -.03), (-.13, -.03), (-.09, .03), (-.13, .03)], .002, axis='z', b=0); p.prism('yellow', [(-.1, -.03), (-.06, -.03), (-.02, .03), (-.06, .03)], .002, axis='z', b=0); p.panel('yellow', .15, .016, .09, .012, .001); p.panel('yellow', .1, .01, .065, -.016, .001)
         p.box('dark', .05, .03, .34, s * .42, .3, .02, r=.006)
         for z in np.linspace(-.9, .2, 5): p.box('dark', .004, .05, .07, s * .4025, .235, z, r=0, rx=0)
     # место водителя
@@ -136,9 +137,9 @@ def forklift(p):
         f.prism('iron', [(.52, .5), (.555, .5), (.555, .075), (1.05, .058), (1.05, .046), (.52, .042)], .1, s * .24, 0, 0, 'x', .006)
     a = p.node('wheelF', 0, .19, .2); b = p.node('wheelR', 0, .16, -.72)
     for s in (-1, 1):
-        b_wheel(a, s * .41, .19, .2, .19, .15, hub='ivory', side=s, seg=16); b_wheel(b, s * .39, .16, -.72, .16, .13, hub='ivory', side=s, seg=14)
+        b_wheel(a, s * .41, .19, .2, .19, .15, hub='ivory', side=s, seg=22); b_wheel(b, s * .39, .16, -.72, .16, .13, hub='ivory', side=s, seg=20)
         for z, r in ((.2, .225), (-.72, .195)):
-            A = [(z + r * math.cos(q), .17 + r * math.sin(q)) for q in np.linspace(8, 172, 8) * D2R]
+            A = [(z + r * math.cos(q), .17 + r * math.sin(q)) for q in np.linspace(8, 172, 12) * D2R]
             for o in (True, False): surf(p, 'dark', [[(x, y, w) for w, y in A] for x in (s * .36, s * .5)], (s * .43, .1, z), o)
 
 @model('shop')
@@ -151,7 +152,7 @@ def pallet_jack(p):
     p.prism('vermil', [(-.22, .15), (.22, .15), (.1, .4), (-.1, .4)], .05, 0, 0, -.36, 'z', .008)
     p.cyl('chrome', .035, .2, 0, .24, -.44, seg=10); p.cyl('vermil', .055, .16, 0, .12, -.44, seg=12)
     for s in (-1, 1): b_wheel(p, s * .055, .085, -.46, .085, .06, hub='ivory', side=s)
-    b_plate(p, 'yellow', .16, .08, 0, .26, -.334)
+    b_plate(p, 'yellow', .16, .08, 0, .26, -.334, lines=2)
     a = p.node('handle', 0, .22, -.48)
     a.tube('dark', [(0, .2, -.47), (0, .5, -.6), (0, 1.0, -.8)], .02, 7)
     a.pipe('dark', [(0, .98, -.79), (-.13, 1.06, -.83), (-.13, 1.18, -.88), (.13, 1.18, -.88), (.13, 1.06, -.83), (0, .98, -.79)], .015, .05, 7, 2)

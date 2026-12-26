@@ -178,7 +178,7 @@ def b_kerchief(h, c0, mat='clothRed', spots='white', tris=700):
         y = 1 - 1.25 * u; r = math.sqrt(max(0, 1 - y * y)); P.append(HC + np.array((.17 * r * math.cos(t), .02 + .158 * y, -.012 + .168 * r * math.sin(t))))
     P = np.array(P)
     c.build(h, mat, tris)
-    P = c.snap(P, 6); N = c.normals(P); K = np.sqrt(((P[:, None] - P[None]) ** 2).sum(2)) + np.eye(len(P))
+    P = c.snap(P, 6); P = P[(P[:, 1] - HC[1] - a[1]) * n[1] + (P[:, 2] - HC[2] - a[2]) * n[2] > .017]; N = c.normals(P); K = np.sqrt(((P[:, None] - P[None]) ** 2).sum(2)) + np.eye(len(P))
     for i, (a, n) in enumerate(zip(P, N)):   # горох
         if K[i].min() < .03 or (a - HC)[2] > .13 and (a - HC)[1] > .05: continue
         h.lathe(spots, [(.0125, -.002), (.0125, .0012), (0, .0022)], seg=8, cap=False, M=Matrix.Translation(Vector(a)) @ Vector((0, 1, 0)).rotation_difference(Vector(n)).to_matrix().to_4x4())
