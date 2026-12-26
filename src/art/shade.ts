@@ -203,7 +203,7 @@ export function patchStandard(tex: (n: string) => THREE.Texture | null, level: n
   s = swap(
     s,
     '#include <opaque_fragment>',
-    `if ( kGLASS > 0.5 ) { /* стекло почти не рассеивает свет; солнечный зайчик на плоской панели ограничен */ totalDiffuse *= 0.85; totalSpecular = 0.6 * totalSpecular / ( 1.0 + totalSpecular ); float k = clamp( max( totalSpecular.r, max( totalSpecular.g, totalSpecular.b ) ), 0.0, 1.0 ), a = diffuseColor.a; diffuseColor.a = a + ( 1.0 - a ) * k;
+    `if ( kGLASS > 0.5 ) { /* стекло почти не рассеивает свет; солнечный зайчик на плоской панели ограничен */ totalDiffuse *= 1.2; totalSpecular = 0.6 * totalSpecular / ( 1.0 + totalSpecular ); float k = clamp( max( totalSpecular.r, max( totalSpecular.g, totalSpecular.b ) ), 0.0, 1.0 ), a = diffuseColor.a; diffuseColor.a = a + ( 1.0 - a ) * k;
       outgoingLight = ( ( totalDiffuse + totalEmissiveRadiance ) * a + totalSpecular ) / max( diffuseColor.a, 1e-3 ); }
   #include <opaque_fragment>`,
   );

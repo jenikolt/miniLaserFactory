@@ -24,7 +24,8 @@ export function createBackdrop(ctx: Ctx) {
         depthWrite: false,
         depthTest: false,
         uniforms,
-        vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1.0 ); }',
+        vertexShader:
+          'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1.0 ); }',
         fragmentShader: `${HEAD}
 varying vec3 d;
 void main() {

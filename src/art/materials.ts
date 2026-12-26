@@ -24,7 +24,7 @@ const paint = (c: number, r = 0.42, o: Partial<Def> = {}): Def => ({
   c,
   r,
   grime: 0.16,
-  peel: 0.09,
+  peel: 0.055,
   wear: 0.75,
   dust: 0.7,
   scratch: 0.25,
@@ -34,7 +34,16 @@ const metal = (c: number, r: number, o: Partial<Def> = {}): Def => ({ c, r, m: 1
 const plastic = (c: number, r = 0.5, o: Partial<Def> = {}): Def => ({ c, r, grime: 0.12, peel: 0.05, peelT: 0.12, dust: 0.4, ...o });
 const wood = (c: number, r = 0.6, o: Partial<Def> = {}): Def => ({ c, r, map: 'wood', t: 0.9, grime: 0.22, scratch: 0.3, dust: 0.3, ...o });
 const paper = (c: number, o: Partial<Def> = {}): Def => ({ c, r: 0.86, fiber: 1, fiberK: 0.1, fiberT: 0.25, ...o });
-const cloth = (c: number, o: Partial<Def> = {}): Def => ({ c, r: 0.92, fiber: 2, fiberK: 0.38, fiberT: 0.3, fuzz: 0.35, grime: 0.12, ...o });
+const cloth = (c: number, o: Partial<Def> = {}): Def => ({
+  c,
+  r: 0.92,
+  fiber: 2,
+  fiberK: 0.38,
+  fiberT: 0.3,
+  fuzz: 0.35,
+  grime: 0.12,
+  ...o,
+});
 const wall = (c: number, o: Partial<Def> = {}): Def => ({ c, r: 0.88, grime: 0.13, peel: 0.12, peelT: 0.7, dust: 0.35, ...o });
 const glow = (c: number, e: number, ei: number, by: 1 | 2 = 1): Def => ({ c, r: 0.32, e, ei, glow: by });
 
@@ -59,7 +68,7 @@ const DEF: Record<MatName, Def> = {
   alu: metal(0xdddfe2, 0.42, { brush: 0.12, brushT: 0.4, grime: 0.14 }),
   inox: metal(0xcbd0d3, 0.26, { brush: 0.2, brushT: 0.5, grime: 0.12 }),
   // резина, пластик, кабели
-  rubber: { c: 0x1e2122, r: 0.82, grime: 0.5, fiber: 3, fiberK: 0.25, fiberT: 0.35, dust: 0.8 },
+  rubber: { c: 0x1e2122, r: 0.82, grime: 0.32, fiber: 3, fiberK: 0.25, fiberT: 0.35, dust: 0.8 },
   plasticBlack: plastic(0x303033, 0.46),
   plasticGrey: plastic(0x959799),
   plasticWhite: plastic(0xe7e7e5, 0.44),
