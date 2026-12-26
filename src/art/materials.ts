@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Ctx, MatName, Mats } from '../core/types';
 import type { MatId } from '../game/schema';
+import { filterGlass } from './hood';
 import { dress, type Look } from './shade';
 
 interface Def extends Look {
@@ -107,7 +108,8 @@ const DEF: Record<MatName, Def> = {
   soil: { c: 0x4b3c30, r: 1, grime: 1, peel: 0.7, peelT: 0.2 },
   // стекло
   glass: { c: 0xe1edf1, r: 0.05, alpha: 0.13, glass: true, two: true, env: 1.3 },
-  glassLaser: { c: 0xff9612, r: 0.1, alpha: 0.2, glass: true, two: true, env: 1.2 },
+  // защитное стекло кожуха — светофильтр, см. hood.ts
+  glassLaser: { c: 0xff9612 },
   glassLens: { c: 0xb9dcf6, r: 0.03, alpha: 0.32, glass: true, two: true, env: 2 },
   glassFrost: { c: 0xe7ecea, r: 0.45, alpha: 0.72, glass: true, two: true, thin: 0.6 },
   frost: { c: 0xf1f7fa, r: 0.8, peel: 0.5, peelT: 0.12, thin: 0.5, fuzz: 0.3 },
@@ -131,7 +133,7 @@ const SHEET: Record<MatId, Def> = {
   copper: { c: 0xee8a58, r: 0.27, m: 0.85, brush: 0.18, brushT: 0.8, aniso: 0.65, env: 1.6 },
 };
 export function createMats(ctx: Ctx): Mats {
-  const cache = new Map<string, THREE.MeshStandardMaterial>(),
+  const cache = new Map<string, THREE.Material>(),
     tex = new Map<string, THREE.Texture | null>(),
     level = ctx.quality.level;
   const texture = (name: string, t: number, color: boolean) => {
@@ -151,7 +153,8 @@ export function createMats(ctx: Ctx): Mats {
     }
     return tex.get(key)!;
   };
-  const make = (name: string, d: Def) => {
+  const make = (name: string, d: Def): THREE.Material => {
+    if (name === 'glassLaser') return filterGlass();
     const o = { name, color: d.c, roughness: d.r ?? 0.8, metalness: d.m ?? 0 },
       m =
         d.aniso && level

@@ -58,6 +58,7 @@ varying vec3 vArtP, vArtN;
 #define aPOOL uArt[ ${A.POOL} ]
 #define aRIM uArt[ ${A.RIM} ]
 #define aRCOL uArt[ ${A.RCOL} ]
+#define aHEAT uArt[ ${A.RCOL} ].w
 #define aWARM uArt[ ${A.WARM} ]
 vec2 artUV( vec3 p, vec3 n ) { vec3 q = abs( n ); return q.y > max( q.x, q.z ) ? p.xz : q.x > q.z ? p.zy + 0.31 : p.xy + 0.63; }
 /* внутри здания: 1; снаружи и в музее: 0 */
@@ -113,6 +114,9 @@ const light = (level: number) => /* glsl */ `
   { vec3 N = ( vec4( normal, 0.0 ) * viewMatrix ).xyz, V = normalize( cameraPosition - aP ), R = reflect( -V, N );
     float NV = clamp( dot( N, V ), 1e-3, 1.0 ), al = max( material.roughness * material.roughness, 0.004 ), hall = artHall( aP );
     vec3 E = vec3( 0.0 ), S = vec3( 0.0 );
+    /* глаз привыкает к дуге: всё прочее в кабине темнеет, шов и искры светятся */
+    float dim = 1.0 - 0.6 * aHEAT * aTINT.w * ( aTINT.w > 0.5 ? artCabin( aP ) : 0.0 );
+    reflectedLight.directDiffuse *= dim; reflectedLight.directSpecular *= dim;
     #ifdef ART_FLOOR
       /* отражение коробки цеха: зелёная панель, светлая стена, над ней небо */
       vec3 r = normalize( R + vec3( 0.0, 1e-3, 0.0 ) ); float tz = r.z < -1e-3 ? ( ${f(HALL.z0)} - aP.z ) / r.z : 99.0, tx = r.x < -1e-3 ? ( ${f(HALL.x0)} - aP.x ) / r.x : 99.0;
@@ -141,14 +145,15 @@ const light = (level: number) => /* glsl */ `
     E += fc * fl; S += fc * fl * artSpec( N, V, aFILL.xyz, al + 0.12, NV ) * 0.6;
     if ( aRIM.w > 0.001 ) { float q = 1.0 - smoothstep( aPOOL.w * 0.6, aPOOL.w * 1.1, length( aP.xz - aPOOL.xz ) );
       float k = aRIM.w * q; E += aRCOL.rgb * k * max( dot( N, aRIM.xyz ), 0.0 ); S += aRCOL.rgb * k * min( artSpec( N, V, aRIM.xyz, al + 0.04, NV ), 9.0 ); }
+    irradiance *= dim; radiance *= dim; E *= dim; S *= dim;
     if ( aARC.w > 0.002 ) {
       vec3 l = aARC.xyz - aP; float d2 = dot( l, l ), d = sqrt( d2 ); l /= d;
       float in0 = aTINT.w > 0.5 ? artCabin( aP ) : 1.0; vec3 col = aTINT.rgb * mix( vec3( 0.42, 0.16, 0.03 ), vec3( 1.0 ), in0 );
-      float k = aARC.w / ( 0.05 + d2 ); vec3 e = col * k;
+      float k = aARC.w * exp( -d * 0.9 ) / ( 0.035 + d2 ); vec3 e = col * k;
       E += e * max( dot( N, l ) * 0.8 + 0.2, 0.0 );
       S += e * min( artSpec( N, V, l, al + 0.03, NV ), 12.0 );
       /* стекло кожуха подсвечено изнутри */
-      totalEmissiveRadiance += diffuseColor.rgb * aTINT.rgb * aARC.w * kGLASS * 0.55 / ( 0.35 + d2 );
+      totalEmissiveRadiance += diffuseColor.rgb * aTINT.rgb * aARC.w * kGLASS * 0.9 / ( 0.6 + d2 );
     }
     E += ( irradiance + E ) * kFUZZ * ( 1.0 - NV ) * ( 1.0 - NV ) + irradiance * kTHIN * 0.5;
     irradiance += E; radiance += S;

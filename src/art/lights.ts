@@ -4,6 +4,7 @@ import type { Ctx } from '../core/types';
 import { AT, EXHIBIT, HALL, MACHINE, POSES, type V3 } from '../core/layout';
 import { A, ART, LAMPS } from './shared';
 import { createEnvs, type EnvName } from './env';
+import { createHoodGlass } from './hood';
 
 /** Настройка света; на съёмке правится через scene.userData.light. */
 export const LOOK = {
@@ -59,6 +60,7 @@ export function createLights(ctx: Ctx): LightRig {
     up = new THREE.Vector3(0, 1, 0);
   const mix = (a: number, b: number, k: number) => c1.set(a).lerp(c2.set(b), k),
     num = (a: number, b: number, k: number) => a + (b - a) * k;
+  const hood = createHoodGlass(ctx);
   let fitted = '',
     envName: EnvName | '' = '',
     first = true,
@@ -150,8 +152,10 @@ export function createLights(ctx: Ctx): LightRig {
       if (first) {
         first = false;
         trim();
+        hood.attach();
         placeLamps();
       }
+      hood.update();
       const n = env.night,
         s = env.studio > 0.5,
         L = LOOK,
@@ -183,7 +187,7 @@ export function createLights(ctx: Ctx): LightRig {
       v.set(...L.rimDir).normalize();
       ART[A.RIM].set(v.x, v.y, v.z, s ? L.rimK : 0);
       c1.set(L.rim);
-      ART[A.RCOL].set(c1.r, c1.g, c1.b, 0);
+      ART[A.RCOL].set(c1.r, c1.g, c1.b, Math.min(1, heat));
       c1.set(L.warm);
       ART[A.WARM].set(c1.r, c1.g, c1.b, s ? 0 : lamps * 5);
       // дуга дышит: быстрая дрожь расплава и редкие провалы
