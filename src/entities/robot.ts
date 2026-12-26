@@ -4,6 +4,7 @@ import { clamp, damp, ease, lerp, rng } from '../core/anim';
 import { tapBox } from '../core/taps';
 import type { Ctx } from '../core/types';
 import { Rough, TAU, dyn, node, take, wrap } from './kit';
+import { fuse } from './fuse';
 import { rough } from './rough';
 type P2 = [number, number];
 const DOCK = { x: 3.25, z: 6.62, ry: Math.PI },
@@ -47,6 +48,7 @@ export class Robot {
     this.b.add(m);
     this.g.add(this.b);
     this.brush = node(m, 'brush');
+    fuse(m);
     R.add(this.g);
     this.g.position.set(DOCK.x, 0, DOCK.z);
     this.g.rotation.y = DOCK.ry;
@@ -54,6 +56,8 @@ export class Robot {
     this.nap = take(ctx, 'cat_sleep', rough(ctx, 'cat_sleep'));
     this.head = node(this.up, 'head');
     this.tail = node(this.up, 'tail');
+    fuse(this.up);
+    fuse(this.nap);
     this.cat.add(this.up, this.nap);
     R.add(this.cat);
     // коврик из старой картонки

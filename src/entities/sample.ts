@@ -113,7 +113,8 @@ export class Sample {
         const a = ring[i],
           b = ring[(i + 1) % ring.length],
           n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.012);
-        for (let j = 0; j < n; j++) if (r() < k * 0.8) at.push([a[0] + ((b[0] - a[0]) * j) / n, -(a[1] + ((b[1] - a[1]) * j) / n), 0.002 + r() * 0.0055 * (0.4 + k)]);
+        for (let j = 0; j < n; j++)
+          if (r() < k * 0.8) at.push([a[0] + ((b[0] - a[0]) * j) / n, -(a[1] + ((b[1] - a[1]) * j) / n), 0.002 + r() * 0.0055 * (0.4 + k)]);
       }
     const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), this.ctx.mats.get('iron'), Math.max(1, at.length)),
       M = new THREE.Matrix4();

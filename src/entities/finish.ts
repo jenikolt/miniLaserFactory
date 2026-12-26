@@ -10,6 +10,7 @@ import type { Batch, Piece } from './batch';
 import { Caliper } from './caliper';
 import { Rough, Track, dyn, node, take, v3 } from './kit';
 import { partGeometry, thick } from './plate';
+import { fuse } from './fuse';
 import { rough } from './rough';
 import { Sample } from './sample';
 import type { Truck } from './truck';
@@ -59,6 +60,7 @@ export class Finish implements Pick<Entities, 'finish'> {
     F.add(this.cartObj);
     this.cartObj.updateMatrixWorld(true);
     this.cartTop = topOf(this.cartObj, 0, 0, 0.8);
+    fuse(this.cartObj);
     this.crate = this.makeCrate();
     this.sample = new Sample(ctx, F);
     this.cal = new Caliper(ctx, F);
@@ -81,13 +83,15 @@ export class Finish implements Pick<Entities, 'finish'> {
   private makeCrate() {
     const g = dyn(take(this.ctx, 'crate', rough(this.ctx, 'crate')));
     this.ctx.group('ship').add(g);
+    fuse(g, ['wood', 'woodDark']);
     g.position.copy(this.crateAt);
     this.ctx.taps.add({
       id: 'ent-crate',
       obj: tapBox(g, [1.1, 0.5, 1.1], [0, 0.25, 0]),
       label: 'Ящик заказа',
       card: 'cost',
-      say: () => (this.batch?.count('crate') ? 'Уложили, пересчитали. Лишних нет, что приятно.' : 'Пока пусто. Пахнет сосной и хорошими намерениями.'),
+      say: () =>
+        this.batch?.count('crate') ? 'Уложили, пересчитали. Лишних нет, что приятно.' : 'Пока пусто. Пахнет сосной и хорошими намерениями.',
     });
     return g;
   }
@@ -361,7 +365,15 @@ export class Finish implements Pick<Entities, 'finish'> {
   }
   private async back(live: () => boolean) {
     await this.tr.run(live, 0.6, () => {}, ease.lin);
-    await this.roll(live, [...CART_WAY].reverse().slice(1).concat([[CART.x, CART.z]]), 1.9, false);
+    await this.roll(
+      live,
+      [...CART_WAY]
+        .reverse()
+        .slice(1)
+        .concat([[CART.x, CART.z]]),
+      1.9,
+      false,
+    );
     if (live()) {
       Object.assign(this.cart, CART);
       this.pusher?.leave();
@@ -414,18 +426,18 @@ export class Finish implements Pick<Entities, 'finish'> {
     at.set(...AT.crate);
     T.home();
     const opened = T.gate(live, 1);
-    void T.doors(live, 1);
     A.loop('conveyor', 0.6);
     const z0 = at.z,
       z1 = T.dockZ,
       y0 = at.y,
-      zEdge = -7.7;
+      zEdge = -7.95;
     await this.tr.run(
       live,
       3.6,
       k => {
         at.z = lerp(z0, z1, k);
         at.y = lerp(y0, T.floorY, clamp((zEdge - at.z) / 0.8, 0, 1));
+        T.brush(at.z);
         this.haul();
       },
       k => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2),
@@ -435,22 +447,23 @@ export class Finish implements Pick<Entities, 'finish'> {
       A.loop('conveyor', 0);
       A.play('clank', { pos: at, gain: 0.6 });
     }
-    await T.doors(live, 0);
-    if (live()) void T.gate(live, 0);
-    // груз едет вместе с кузовом
+    // отъехали от рампы вместе с грузом, закрыли двери; дальше груз не виден
     const cz = at.z;
-    await T.leave(live, dx => {
-      at.set(AT.crate[0] + dx.x, T.floorY, cz + dx.z);
+    await T.pull(live, z => {
+      at.z = cz + z;
       this.haul();
     });
+    await T.doors(live, 0);
     if (!live()) return;
+    this.crate.visible = false;
     if (b) {
       for (const q of b.list) if (q.at === 'crate') q.at = 'gone';
       b.touch();
     }
+    void T.leave(live).then(() => T.arrive(live));
     // новый пустой ящик и следующая машина
     at.set(...AT.crate);
-    void T.arrive(live);
+    this.crate.visible = true;
     A.play('knock', { pos: at, rate: 0.7 });
     await this.tr.run(
       live,
@@ -481,7 +494,10 @@ export class Finish implements Pick<Entities, 'finish'> {
       id: 'ent-trophies',
       obj: tapBox(g, [2.1, 1.3, 0.35], [0, 0.55, 0]),
       label: 'Полка образцов',
-      say: () => (this.cups.length ? 'По одной детали с каждого заказа. Музей, в котором можно трогать.' : 'Сюда встанет первая сданная деталь. Место уже протёрли.'),
+      say: () =>
+        this.cups.length
+          ? 'По одной детали с каждого заказа. Музей, в котором можно трогать.'
+          : 'Сюда встанет первая сданная деталь. Место уже протёрли.',
     });
     return g;
   }

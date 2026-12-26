@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Screen } from '../core/types';
 import { SHEET } from '../core/layout';
 const W = 1024,
-  H = 660,
+  H = 578,
   F = '"Sofia Sans Condensed", "Arial Narrow", sans-serif',
   INK = { bg: '#0d2420', bar: '#173a33', line: '#2d5b50', dim: '#7fae9c', text: '#e4f1ea', hot: '#f0bf3a', ok: '#5cc27a', head: '#ff6a45' };
 export class ConsoleScreen {
@@ -75,8 +75,8 @@ export class ConsoleScreen {
     c.strokeStyle = '#12302a';
     c.lineWidth = 2;
     c.beginPath();
-    for (let x = 32; x < W; x += 64) c.moveTo(x, 92), c.lineTo(x, H);
-    for (let y = 124; y < H; y += 64) c.moveTo(0, y), c.lineTo(W, y);
+    for (let x = 32; x < W; x += 64) (c.moveTo(x, 92), c.lineTo(x, H));
+    for (let y = 124; y < H; y += 64) (c.moveTo(0, y), c.lineTo(W, y));
     c.stroke();
     c.fillStyle = INK.bar;
     c.fillRect(0, 0, W, 92);
@@ -91,7 +91,9 @@ export class ConsoleScreen {
     const foot = s.k !== undefined;
     if ('part' in s) this.nest(s, foot);
     else
-      (s.lines ?? []).forEach((t, i) => this.text(t, 34, 176 + i * 78, i ? 54 : 64, i ? '#bfdccf' : '#ffffff', i ? 600 : 700, 'left', W - 68));
+      (s.lines ?? []).forEach((t, i) =>
+        this.text(t, 34, 176 + i * 78, i ? 54 : 64, i ? '#bfdccf' : '#ffffff', i ? 600 : 700, 'left', W - 68),
+      );
     if (foot) {
       const k = Math.min(1, Math.max(0, s.k!));
       c.fillStyle = '#1f4a40';

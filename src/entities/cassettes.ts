@@ -6,9 +6,10 @@ import { tapBox } from '../core/taps';
 import { MATERIALS } from '../game/data';
 import type { Ctx, SheetSpec } from '../core/types';
 import { Rough, Track, dyn, eachMesh, node, take, v3 } from './kit';
+import { fuse } from './fuse';
 import { rough } from './rough';
 /** Полный вылет кассеты: лист целиком выходит из-под верхних ярусов. */
-export const PULL = 2.86;
+export const PULL = 2.82;
 const N = 5,
   FONT = '"Sofia Sans Condensed", "Arial Narrow", sans-serif',
   DEFAULT: SheetSpec[] = [
@@ -55,6 +56,8 @@ export class Cassettes {
         s.name = 'stack';
         n.add(s);
       }
+      s.userData.solo = true;
+      dyn(s);
       this.stacks.push(s);
       rack.updateMatrixWorld(true);
       this.top.push(box.setFromObject(s, true).max.y);
@@ -76,6 +79,7 @@ export class Cassettes {
         say: () => MATERIALS[this.list[i].mat].fact || 'Каждому листу своя полка: лист с чужим режимом — это брак.',
       });
     }
+    fuse(rack, [], 2.2);
     this.stock(DEFAULT);
   }
   stock(list: SheetSpec[]) {

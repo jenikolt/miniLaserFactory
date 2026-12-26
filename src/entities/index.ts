@@ -1,4 +1,5 @@
 import type { Ctx, Entities, Part } from '../core/types';
+import { wait } from '../core/anim';
 import * as geo from '../game/geo';
 import { getPart } from '../game/parts';
 import { Cassettes } from './cassettes';
@@ -35,7 +36,7 @@ export function createEntities(ctx: Ctx): Part {
     sheet: handling.sheet,
     finish: finish.finish,
   } satisfies Entities;
-  if (ctx.qa) (window as any).__anim = { geo, getPart, machine, crane, rack, truck, finish, handling, people, robot, utility };
+  if (ctx.qa) (window as any).__anim = { geo, wait, getPart, machine, crane, rack, truck, finish, handling, people, robot, utility };
   return {
     update(dt, t) {
       machine.update(dt, t);

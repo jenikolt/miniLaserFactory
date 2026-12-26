@@ -4,7 +4,8 @@ import { AT, MACHINE } from '../core/layout';
 import { clamp, damp, ease, lerp } from '../core/anim';
 import { tapBox } from '../core/taps';
 import type { Ctx, Entities, Screen, Tower } from '../core/types';
-import { Track, dyn, eachMesh, lamp, node, paint, take, v3 } from './kit';
+import { fuse } from './fuse';
+import { Rough, Track, dyn, eachMesh, lamp, node, paint, take, v3 } from './kit';
 import { rough } from './rough';
 import { ConsoleScreen } from './screen';
 const BED = MACHINE.bed,
@@ -33,6 +34,7 @@ export class Machine implements Pick<Entities, 'machine'> {
   private off = new THREE.Vector3();
   private toolY = 0;
   private carZ = 0;
+  private pinions: THREE.Object3D[];
   private lamps: Record<'red' | 'yellow' | 'green', THREE.MeshStandardMaterial>;
   private state: Tower = 'off';
   private chain: THREE.InstancedMesh;
@@ -63,13 +65,9 @@ export class Machine implements Pick<Entities, 'machine'> {
     const cabin = put('cabin', CAB.x, 0, CAB.z);
     put('table_frame', OUT[0], 0, OUT[2]);
     this.hood = dyn(put('hood', CAB.x, CAB.h, CAB.z - CAB.d / 2 + 0.03));
-    eachMesh(this.hood, m => {
-      if ((m.material as THREE.Material).transparent) {
-        m.castShadow = false;
-        m.renderOrder = 5;
-      }
-    });
+    fuse(this.hood);
     this.table = dyn(put('table', BED[0], BED[1] - TEETH, BED[2]));
+    fuse(this.table);
     this.gantry = dyn(put('gantry', 0, RAIL, CAB.z));
     const car = take(ctx, 'head_car', rough(ctx, 'head_car'));
     this.gantry.add(car);
@@ -81,8 +79,16 @@ export class Machine implements Pick<Entities, 'machine'> {
     this.tool.getWorldPosition(this.off);
     this.toolY = this.tool.position.y - this.off.y;
     this.gantry.position.set(0, RAIL, CAB.z);
+    this.pinions = [node(this.gantry, 'servoL'), node(this.gantry, 'servoR')].map(s => node(s, 'pinion'));
+    fuse(this.gantry, [], 1.6);
     this.lamps = { red: lamp(0xff3b22), yellow: lamp(0xffb81f), green: lamp(0x37d978) };
-    const tower = put('tower', CAB.x + CAB.w / 2 - 0.12, CAB.h, CAB.z - CAB.d / 2 + 0.12);
+    // светофор на своей стойке за правым углом кабины: виден и при открытом кожухе
+    const tx = CAB.x + CAB.w / 2 + 0.14,
+      tz = CAB.z - CAB.d / 2 + 0.2,
+      tower = put('tower', tx, 1.25, tz),
+      pole = new Rough(ctx).cyl('zinc', [0.022, 0.022, 1.26, 12], [0, 0, 0]).box('dark', [0.2, 0.05, 0.07], [-0.08, 0.72, 0]).build();
+    pole.position.set(tx, 0, tz);
+    R.add(pole);
     for (const c of ['red', 'yellow', 'green'] as const) paint(node(tower, c), this.lamps[c], n => !n || n.startsWith('glow'));
     this.chain = this.makeChain();
     [this.curtain, this.rays] = this.makeCurtain();
@@ -105,6 +111,7 @@ export class Machine implements Pick<Entities, 'machine'> {
     }
     this.stop = node(desk, 'estop');
     this.stopY = this.stop.position.y;
+    fuse(this.stop);
     this.taps(cabin, desk, tower);
     this.apply();
   }
@@ -359,6 +366,7 @@ export class Machine implements Pick<Entities, 'machine'> {
     this.wave = damp(this.wave, Math.min(1, Math.abs(dx) / Math.max(dt, 1e-3)), 4, dt);
     const gx = this.gantry.position.x + 0.1;
     if (Math.abs(gx - this.chainX) > 1e-4 || this.wave > 0.02) {
+      if (Math.abs(gx - this.chainX) < 1) for (const p of this.pinions) p.rotation.y += (gx - this.chainX) / 0.04;
       this.chainX = gx;
       this.layChain(gx);
     }

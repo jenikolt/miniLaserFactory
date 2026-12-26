@@ -52,7 +52,19 @@ export class Batch {
     this.h = b.h;
     this.cx = (b.x0 + b.x1) / 2;
     this.cy = (b.y0 + b.y1) / 2;
-    this.list = items.map(() => ({ at: 'sheet', slot: -1, x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, up: 0, loose: (r() - 0.5) * 0.02, burr: 1 }));
+    this.list = items.map(() => ({
+      at: 'sheet',
+      slot: -1,
+      x: 0,
+      y: 0,
+      z: 0,
+      pitch: 0,
+      yaw: 0,
+      roll: 0,
+      up: 0,
+      loose: (r() - 0.5) * 0.02,
+      burr: 1,
+    }));
     this.mesh = dyn(new THREE.InstancedMesh(partGeometry(shape, d), mat, items.length));
     this.burr = dyn(new THREE.InstancedMesh(burrGeometry(shape, 0.004 + dross * 0.02), ctx.mats.get('iron'), items.length));
     for (const m of [this.mesh, this.burr]) {

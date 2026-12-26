@@ -56,7 +56,12 @@ export class Utility implements Pick<Entities, 'utility'> {
       if (Math.abs(a - b) < 0.01) return;
       const pos = v3([AT.cabinet[0], 1.2, AT.cabinet[2]]);
       // тугая рукоять: сопротивляется, потом щёлкает
-      await this.tr.run(live, 0.55, k => (this.leverK = lerp(a, b, k)), k => (k < 0.7 ? (k / 0.7) ** 2 * 0.45 : 0.45 + ease.back((k - 0.7) / 0.3) * 0.55));
+      await this.tr.run(
+        live,
+        0.55,
+        k => (this.leverK = lerp(a, b, k)),
+        k => (k < 0.7 ? (k / 0.7) ** 2 * 0.45 : 0.45 + ease.back((k - 0.7) / 0.3) * 0.55),
+      );
       if (live()) this.ctx.audio.play('breaker', { pos });
     },
     chiller: on => {

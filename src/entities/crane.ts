@@ -5,6 +5,7 @@ import { clamp, damp, ease, lerp } from '../core/anim';
 import { tapBox } from '../core/taps';
 import type { Ctx } from '../core/types';
 import { Track, dyn, node, take, wrap } from './kit';
+import { fuse } from './fuse';
 import { rough } from './rough';
 /** Высота, на которой груз едет над стеллажом, людьми и столбиками. */
 export const TRAVEL = 2.42;
@@ -52,11 +53,12 @@ export class Crane {
     this.trolley = node(this.arm, 'trolley');
     this.vac = dyn(put('vacuum'));
     R.add(this.vac);
-    this.vac.traverse(o => /^cup/.test(o.name) && this.cups.push(o));
+    fuse(this.arm);
+    this.vac.traverse(o => /^cup/.test(o.name) && this.cups.push(dyn(o)));
+    fuse(this.vac);
     const rope = new THREE.CylinderGeometry(0.009, 0.009, 1, 6).translate(0, -0.5, 0);
     for (let i = 0; i < 2; i++) {
       const m = dyn(new THREE.Mesh(rope, ctx.mats.get('steel')));
-      m.castShadow = true;
       R.add(m);
       this.ropes.push(m);
     }
@@ -67,7 +69,9 @@ export class Crane {
       const f = (i / 10) * Math.PI * 2;
       pts.push(new THREE.Vector3(Math.cos(f) * 0.055, -i / (turns * 10), Math.sin(f) * 0.055));
     }
-    this.hose = dyn(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 10, 0.012, 5), ctx.mats.get('hoseBlue')));
+    this.hose = dyn(
+      new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 10, 0.012, 5), ctx.mats.get('hoseBlue')),
+    );
     this.hose.castShadow = true;
     R.add(this.hose);
     ctx.taps.add({

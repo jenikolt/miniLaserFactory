@@ -9,7 +9,24 @@ import { rough } from './rough';
 import { fuse } from './fuse';
 export type P2 = [number, number];
 /** Суставы: плечи (вперёд, в сторону), локти, бёдра, колени, корпус, голова, подъём таза. Вперёд — плюс. */
-export const J = { aL: 0, aR: 1, oL: 2, oR: 3, eL: 4, eR: 5, hL: 6, hR: 7, kL: 8, kR: 9, lean: 10, twist: 11, nod: 12, turn: 13, y: 14, tilt: 15 } as const;
+export const J = {
+  aL: 0,
+  aR: 1,
+  oL: 2,
+  oR: 3,
+  eL: 4,
+  eR: 5,
+  hL: 6,
+  hR: 7,
+  kL: 8,
+  kR: 9,
+  lean: 10,
+  twist: 11,
+  nod: 12,
+  turn: 13,
+  y: 14,
+  tilt: 15,
+} as const;
 export type Act = 'idle' | 'work' | 'look' | 'wave' | 'valve' | 'carry' | 'type' | 'sip' | 'push' | 'drive' | 'clip' | 'lean';
 /** Обходы: между стойкой стола и контейнером лома, через дверь конторы. */
 export const VIA: Partial<Record<StationId | 'rest', P2[]>> = {
@@ -59,7 +76,7 @@ export class Person {
     this.root.add(m);
     for (const k of ['body', 'head', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR']) this.n[k] = node(m, k);
     this.hip = this.n.body.position.y || 0.46;
-    fuse(m);
+    fuse(m, [], 1.5);
     parent.add(this.root);
   }
   node(n: string) {

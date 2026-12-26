@@ -4,7 +4,7 @@ import { AT, COUPON, MACHINE, SHEET } from '../core/layout';
 import { clamp, damp, ease, lerp, rng, tween } from '../core/anim';
 import type { Ctx, Entities, SheetSpec } from '../core/types';
 import { Batch } from './batch';
-import type { Cassettes } from './cassettes';
+import { PULL, type Cassettes } from './cassettes';
 import { Crane, TRAVEL } from './crane';
 import type { Finish } from './finish';
 import { Rough, Track, take, v3 } from './kit';
@@ -47,13 +47,11 @@ export class Handling implements Pick<Entities, 'sheet'> {
       r = rng(41),
       mats = ['steel', 'inox', 'alu', 'zinc'] as const;
     for (let i = 0; i < 26; i++)
-      k.box(
-        mats[i % 4],
-        [0.25 + r() * 0.6, 0.008, 0.05 + r() * 0.2],
-        [(r() - 0.5) * 2.1, 0.1 + r() * 0.08, (r() - 0.5) * 0.9],
-        0,
-        [(r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.4],
-      );
+      k.box(mats[i % 4], [0.25 + r() * 0.6, 0.008, 0.05 + r() * 0.2], [(r() - 0.5) * 2.1, 0.1 + r() * 0.08, (r() - 0.5) * 0.9], 0, [
+        (r() - 0.5) * 0.5,
+        r() * 3,
+        (r() - 0.5) * 0.4,
+      ]);
     k.g.position.set(...AT.scrap);
     this.ctx.group('storage').add(k.g);
   }
@@ -175,7 +173,7 @@ export class Handling implements Pick<Entities, 'sheet'> {
     const pulled = R.open(i);
     // кран разворачивается, пока кассета едет
     C.grip = 0;
-    await C.to(live, AT.rack[0] + 2.86, AT.rack[2], TRAVEL);
+    await C.to(live, AT.rack[0] + PULL, AT.rack[2], TRAVEL);
     await pulled;
     if (!live()) return;
     const top = R.spot(i);

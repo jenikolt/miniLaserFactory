@@ -233,7 +233,7 @@ export class Plate {
   private sag(x: number, y: number, k: number) {
     const ax = Math.max(0, Math.abs(x) - 0.95),
       ay = Math.max(0, Math.abs(y) - 0.42);
-    return -k * (ax * ax * 1.5 + ay * ay * 1.1 + 0.012 * (1 - Math.cos(x * 5.7)));
+    return -k * (ax * ax * 0.85 + ay * ay * 0.7 + 0.01 * (1 - Math.cos(x * 5.7)));
   }
   private bent = 0;
   /** Прогиб 0..1. */

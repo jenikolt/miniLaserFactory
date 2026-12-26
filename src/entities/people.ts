@@ -7,6 +7,7 @@ import type { Ctx, Entities } from '../core/types';
 import type { Finish } from './finish';
 import { dyn, node, take } from './kit';
 import { Person, VIA, type Act, type P2 } from './person';
+import { fuse } from './fuse';
 import { rough } from './rough';
 /** Рабочие места. */
 const SEAT = { x: 5.15, z: -5.88, y: 0.02 },
@@ -68,12 +69,14 @@ export class People implements Pick<Entities, 'operator'> {
     this.forks = node(m, 'fork');
     this.wheels = [node(m, 'wheelF'), node(m, 'wheelR')];
     this.forkY = this.forks.position.y;
+    fuse(m, [], 1.5);
     this.fork.position.set(FORK.x, 0, FORK.z);
     this.fork.rotation.y = FORK.yaw;
     finish.pusher = {
       come: () => {
         this.busy = true;
-        if (Math.hypot(this.packer.x - 3.66, this.packer.z - 4.0) > 0.4 && !this.packer.walking) void this.packer.walk([3.66, 3.5], 0, 'con');
+        if (Math.hypot(this.packer.x - 3.66, this.packer.z - 4.0) > 0.4 && !this.packer.walking)
+          void this.packer.walk([3.66, 3.5], 0, 'con');
       },
       push: () => {
         this.busy = this.pushing = true;
@@ -228,15 +231,24 @@ export class People implements Pick<Entities, 'operator'> {
   }
   private board() {
     const s = this.store;
-    void s.follow([[-9.75, 1.75], [FORK.x - 0.35, 2.02]], 0, 1.5).then(() => {
-      if (Math.hypot(s.x - (FORK.x - 0.35), s.z - 2.02) > 0.1) return;
-      this.f.on = true;
-      this.f.goal = FORK.x + FORK.run;
-      this.f.wait = 0;
-      s.do('drive');
-      s.sit = 1;
-      this.ctx.audio.play('forklift', { pos: this.fork.position });
-    });
+    void s
+      .follow(
+        [
+          [-9.75, 1.75],
+          [FORK.x - 0.35, 2.02],
+        ],
+        0,
+        1.5,
+      )
+      .then(() => {
+        if (Math.hypot(s.x - (FORK.x - 0.35), s.z - 2.02) > 0.1) return;
+        this.f.on = true;
+        this.f.goal = FORK.x + FORK.run;
+        this.f.wait = 0;
+        s.do('drive');
+        s.sit = 1;
+        this.ctx.audio.play('forklift', { pos: this.fork.position });
+      });
   }
   private lift(dt: number, t: number) {
     const f = this.f,
