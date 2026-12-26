@@ -58,12 +58,12 @@ function sort(k: Bits, ctx: Ctx) {
     cz = z + 0.25;
   const cart = k.put('parts_cart', [cx, 0, cz], 0.1),
     c = k.at([cx, 0, cz], 0.1),
-    g = gusset(0.009),
+    g = gusset(0.009).scale(0.85, 1, 0.85),
     // нижняя полка: ищем её под верхней
     shelf = top(cart, 0.2, 0, 0.3, 0.45);
   for (const [i, n] of [7, 9].entries())
     for (let j = 0; j < n; j++)
-      c.geo('steel', g, [0.02 + i * 0.25, shelf + 0.001 + j * 0.0105, 0], { rot: [0, (c.rnd() - 0.5) * 0.12, 0], cast: j === n - 1 });
+      c.geo('steel', g, [0.13 + i * 0.19, shelf + 0.001 + j * 0.0105, 0], { rot: [0, (c.rnd() - 0.5) * 0.12, 0], cast: j === n - 1 });
   plate(cart, k, [0.3, 0.07], [0, 0.61, 0.287], 'ШЕСТЕРНИ', { size: 0.8 });
   tag(c, 'КОСЫНКИ', '16 из 24', [0.1, 0.25, front(cart, 0.1, 0.25, 0.3) + 0.006], [0, 0, 0.03], 0.24);
   ctx.taps.add({
