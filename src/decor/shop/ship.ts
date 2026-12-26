@@ -1,7 +1,7 @@
 // Отгрузка: рольганг до ворот, весы, поддоны, рохля, столбики у ворот.
 import type { Ctx } from '../../core/types';
 import { AT, GATE } from '../../core/layout';
-import { Bits, INK, once, rows, sway } from './bits';
+import { Bits, INK, once, rows, sway, tap } from './bits';
 import { stickBox } from './finish';
 
 export function buildShip(ctx: Ctx) {
@@ -11,12 +11,12 @@ export function buildShip(ctx: Ctx) {
   for (let i = 0; i < 7; i++) k.put('conveyor_seg', [x, 0, 1.85 - i * 1.5]);
   k.box('vermil', [1.24, 0.2, 0.07], [x, 0.56, 2.64], { r: 0.02 });
   k.sign(0.8, 0.13, rows([['ВЕС ДО 300 КГ', 0.62, INK.paper]], { bg: INK.vermil }), [x, 0.66, 2.678]);
-  ctx.taps.add({
+  tap(ctx, {
     id: 'conveyor',
     obj: k.hit([1.25, 0.66, 7.6], [x, 0.33, -3.2]),
     label: 'Рольганг',
     say: 'Ролики без мотора: ящик толкают рукой, дальше помогает лёгкий уклон.',
-    onTap: () => ctx.audio.play('slug', { rate: 0.7 }),
+    onTap: play => play('slug', { rate: 0.7 }),
   });
   for (const s of [-1, 1]) k.put('bollard', [GATE.x + s * (GATE.w / 2 + 0.22), 0, GATE.z + 0.75]);
 
@@ -38,14 +38,14 @@ function scale(k: Bits, ctx: Ctx) {
   // коробка на весах
   const c = s.at([0.03, 0.087, 0.03], 0, true);
   stickBox(c, 'box_a', [0, 0, 0], 0.12, 5);
-  ctx.taps.add({
+  tap(ctx, {
     id: 'scale',
     obj: s.hit([1, 1.2, 1.1], [0, 0.6, 0]),
     label: 'Весы',
     card: 'cost',
     say: 'Металл продают по весу, работу — по метрам реза. В счёте есть и то и другое.',
-    onTap: () => {
-      ctx.audio.play('beep');
+    onTap: play => {
+      play('beep');
       void once(c.root, 0.6, q => (c.root.position.y = 0.087 - Math.abs(sway(q, 0.018, 3))));
     },
   });
@@ -54,12 +54,12 @@ function scale(k: Bits, ctx: Ctx) {
 function yard(k: Bits, ctx: Ctx) {
   // стопка пустых поддонов у стены конторы
   for (let i = 0; i < 6; i++) k.put('pallet', [9.86, i * 0.145, -6.55], Math.PI / 2 + (k.rnd() - 0.5) * 0.07);
-  ctx.taps.add({
+  tap(ctx, {
     id: 'pallets',
     obj: k.hit([0.95, 0.95, 1.3], [9.86, 0.45, -6.55]),
     label: 'Пустые поддоны',
     say: 'Тоже ходят по кругу: уезжают с заказом, возвращаются с листом.',
-    onTap: () => ctx.audio.play('knock', { rate: 0.8 }),
+    onTap: play => play('knock', { rate: 0.8 }),
   });
   k.put('pallet_boxes', [9.86, 0, -4.75], Math.PI / 2);
   // рохля и груз у начала рольганга
@@ -67,13 +67,13 @@ function yard(k: Bits, ctx: Ctx) {
   const j = k.put('pallet_jack', [12.3, 0, 4.6], 0.18);
   const h = j.getObjectByName('handle');
   if (h) h.userData.dynamic = true;
-  ctx.taps.add({
+  tap(ctx, {
     id: 'pallet_jack',
     obj: k.hit([0.7, 1.15, 1.5], [12.3, 0.57, 4.6]),
     label: 'Рохля',
     say: 'Две тонны поднимаю одной рукой. Секрет — гидравлика и завтрак.',
-    onTap: () => {
-      ctx.audio.play('gasPuff', { rate: 0.7 });
+    onTap: play => {
+      play('gasPuff', { rate: 0.7 });
       if (h) void once(h, 1.6, q => (h.rotation.x = Math.abs(Math.sin(q * Math.PI * 2)) * 0.5));
     },
   });

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Ctx, V3 } from '../../core/types';
 import { AT } from '../../core/layout';
-import { Bits, INK, front, once, plate, rows, sway } from './bits';
+import { Bits, INK, front, once, plate, rows, sway, tap } from './bits';
 
 /** Бирка марки металла: картонка на проволоке. */
 export function tag(k: Bits, grade: string, size: string, p: V3, rot?: V3, w = 0.3) {
@@ -59,13 +59,13 @@ function pallet(k: Bits, ctx: Ctx) {
     k.box('wood', [0.09, 0.07, 1.1], [-12.42 + (i % 3) * 0.13, 0.07 * Math.floor(i / 3), 0.55 + k.rnd() * 0.06], {
       rot: [0, (k.rnd() - 0.5) * 0.08, 0],
     });
-  ctx.taps.add({
+  tap(ctx, {
     id: 'sheet_pallet',
     obj: b.hit([2.8, 0.5, 1.45], [0, 0.25, 0]),
     label: 'Пачка листа',
     card: 'steel',
     say: 'Свежая сталь с завода, ещё в масле. Один лист весит как мотоцикл.',
-    onTap: () => ctx.audio.play('sheetDown', { gain: 0.5 }),
+    onTap: play => play('sheetDown', { gain: 0.5 }),
   });
 }
 
@@ -78,13 +78,13 @@ function offcuts(k: Bits, ctx: Ctx) {
   tag(k, 'AISI 304', '2 мм', [x - 0.45, 0.98, z + 0.36], [0, 0, 0.06], 0.26);
   tag(k, 'Л63', '2 мм', [x, 0.92, z + 0.36], [0, 0, -0.05], 0.22);
   tag(k, 'М1', '3 мм', [x + 0.45, 1.0, z + 0.36], [0, 0, 0.04], 0.22);
-  ctx.taps.add({
+  tap(ctx, {
     id: 'offcuts',
     obj: k.hit([1.7, 1.5, 0.8], [x, 0.75, z]),
     label: 'Деловые остатки',
     card: 'nesting',
     say: 'Обрезок больше ладони — ещё не лом. Половина проб режется из этих.',
-    onTap: () => ctx.audio.play('clank', { rate: 1.3 }),
+    onTap: play => play('clank', { rate: 1.3 }),
   });
 }
 
@@ -92,13 +92,13 @@ function scrap(k: Bits, ctx: Ctx) {
   const [x, , z] = AT.scrap;
   // контейнер ставит аниматор, он неподвижен: надпись на его табличке
   k.sign(0.84, 0.18, rows([['ЛОМ · СТАЛЬ', 0.7, INK.vermil]], { bg: INK.paper }), [x, 0.33, z + 0.746], [-0.044, 0, 0]);
-  ctx.taps.add({
+  tap(ctx, {
     id: 'scrap',
     obj: k.hit([3.05, 0.6, 1.55], [x, 0.3, z]),
     label: 'Контейнер лома',
     card: 'skeleton',
     say: 'Каркасы едут на переплавку и вернутся листом. Металл бессмертен.',
-    onTap: () => ctx.audio.play('scrap', { gain: 0.6 }),
+    onTap: play => play('scrap', { gain: 0.6 }),
   });
   // цветной лом отдельно: по ведру на металл
   const bins: [string, 'yellow' | 'vermil' | 'blue', 'brass' | 'copper' | 'alu', string][] = [
@@ -120,14 +120,14 @@ function scrap(k: Bits, ctx: Ctx) {
       });
     }
     b.sign(0.24, 0.1, rows([[name, 0.6]], { bg: INK.paper }), [0, 0.22, 0.2], [-0.11, 0, 0]);
-    ctx.taps.add({
+    tap(ctx, {
       id: 'bin_' + metal,
       obj: k.hit([0.5, 0.5, 0.5], [-8.05 + i * 0.56, 0.25, 0.13]),
       label: 'Лом: ' + name.toLowerCase(),
       card: metal,
       say,
-      onTap: () => {
-        ctx.audio.play('slug', { rate: 1.1 + i * 0.12 });
+      onTap: play => {
+        play('slug', { rate: 1.1 + i * 0.12 });
         void once(b.root, 0.7, q => (b.root.rotation.z = sway(q, 0.13, 3)));
       },
     });
@@ -139,12 +139,12 @@ function westWall(k: Bits, ctx: Ctx) {
   const lx = -12.5,
     lz = -3.1;
   k.put('ladder', [lx, 0, lz], Math.PI / 2 - 0.25);
-  ctx.taps.add({
+  tap(ctx, {
     id: 'ladder',
     obj: k.hit([0.8, 1.9, 0.8], [lx, 0.9, lz]),
     label: 'Стремянка',
     say: 'Выше третьей ступени только вдвоём. Кот Шайба правил не читал.',
-    onTap: () => ctx.audio.play('knock'),
+    onTap: play => play('knock'),
   });
   // длинные обрезки у стены под окном
   const mats = ['steel', 'inox', 'steel', 'brass'] as const;
@@ -166,13 +166,13 @@ function strap(k: Bits, ctx: Ctx) {
   for (let i = 0; i < 4; i++) c.ring('steel', 0.16 + i * 0.022, 0.012, [0, 0.022 + i * 0.012, 0], { rot: [Math.PI / 2, 0, 0], seg: 24 });
   c.ring('steel', 0.2, 0.03, [0, 0.032, 0], { rot: [Math.PI / 2, 0, 0], seg: 24 });
   c.ring('steel', 0.2, 0.03, [0, 0.07, 0], { rot: [Math.PI / 2, 0, 0], seg: 24 });
-  ctx.taps.add({
+  tap(ctx, {
     id: 'strap',
     obj: k.hit([1.25, 0.5, 0.85], [x, 0.24, z]),
     label: 'Бухта стальной ленты',
     say: 'Ею стягивают пачки листа. Режу только в очках: лента любит выстрелить.',
-    onTap: () => {
-      ctx.audio.play('clank', { rate: 1.5, gain: 0.7 });
+    onTap: play => {
+      play('clank', { rate: 1.5, gain: 0.7 });
       void once(c.root, 0.9, q => (c.root.rotation.y = sway(q, 0.7, 2)));
     },
   });

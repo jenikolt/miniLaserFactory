@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Ctx } from '../../core/types';
 import { AT, CRANE, MACHINE } from '../../core/layout';
-import { Bits, FONT, INK, hop, once, plate, rows, sway } from './bits';
+import { Bits, FONT, INK, hop, once, plate, rows, sway, tap } from './bits';
 import { gloves, laserSign } from './utility';
 
 export function buildMachine(ctx: Ctx) {
@@ -28,13 +28,13 @@ export function buildMachine(ctx: Ctx) {
   post.box('dark', [0.2, 0.02, 0.2], [0, 0, -0.06], { r: 0.006 });
   post.box('vermil', [0.045, 0.78, 0.03], [0, 0.01, -0.118], { r: 0.008 });
   post.put('extinguisher', [0, 0.12, 0]);
-  ctx.taps.add({
+  tap(ctx, {
     id: 'ext_machine',
     obj: k.hit([0.34, 0.7, 0.34], [3.38, 0.35, -0.1]),
     label: 'Огнетушитель',
     card: 'fire',
     say: 'Углекислотный. За всю историю цеха им остудили один арбуз.',
-    onTap: () => ctx.audio.play('extinguisher', { gain: 0.6 }),
+    onTap: play => play('extinguisher', { gain: 0.6 }),
   });
 }
 
@@ -46,26 +46,26 @@ function cart(k: Bits, ctx: Ctx) {
   // перчатки на борту тележки
   const g = k.at([x + 0.26, 0.885, z + 0.235], ry, true);
   gloves(g, 'yellow');
-  ctx.taps.add({
+  tap(ctx, {
     id: 'tool_cart',
     obj: k.hit([0.85, 1.4, 0.55], [x, 0.7, z]),
     label: 'Инструмент наладчика',
     card: 'nozzle',
     say: 'Сопла по размеру: 1, 1,5, 2 и 3 миллиметра. Терять нельзя, ронять тоже.',
-    onTap: () => {
-      ctx.audio.play('nozzle');
+    onTap: play => {
+      play('nozzle');
       void once(g.root, 1, q => (g.root.rotation.x = -Math.abs(sway(q, 0.5, 2))));
     },
   });
   const b = k.at([x - 0.68, 0, z + 0.1], -0.25, true);
   plate(b.put('toolbox', [0, 0, 0]), k, [0.13, 0.05], [0, 0.09, 0.113], 'НАЛАДКА', { size: 0.8 });
-  ctx.taps.add({
+  tap(ctx, {
     id: 'toolbox',
     obj: k.hit([0.56, 0.34, 0.34], [x - 0.68, 0.15, z + 0.1]),
     label: 'Ящик с ключами',
     say: 'Ключ на десять опять ушёл в отпуск. Остальные на месте.',
-    onTap: () => {
-      ctx.audio.play('clank', { rate: 1.4 });
+    onTap: play => {
+      play('clank', { rate: 1.4 });
       void once(b.root, 0.6, q => (b.root.position.y = hop(q, 0.08)));
     },
   });
@@ -124,13 +124,13 @@ function board(k: Bits, ctx: Ctx) {
   b.box('deep', [0.9, 0.025, 0.06], [0, 0.735, 0.045], { r: 0.006 });
   for (const [i, m] of (['vermil', 'blue', 'dark'] as const).entries())
     b.cyl(m, [0.009, 0.009, 0.1, 8], [-0.2 + i * 0.14, 0.77, 0.05], { axis: 'x' });
-  ctx.taps.add({
+  tap(ctx, {
     id: 'shift_board',
     obj: b.hit([1.2, 1.55, 0.3], [0, 0.78, 0]),
     label: 'Доска смены',
     card: 'shift',
     say: 'Утром пять минут у доски — днём час без беготни.',
-    onTap: () => ctx.audio.play('pencil'),
+    onTap: play => play('pencil'),
   });
 }
 function shiftBoard(x: CanvasRenderingContext2D, w: number, h: number) {

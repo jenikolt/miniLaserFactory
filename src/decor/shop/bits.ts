@@ -1,6 +1,6 @@
 // Набор обстановщика поверх Kit архитектора: модели по имени (с заместителем верного размера), местные системы, подписи-бирки, живые узлы.
 import * as THREE from 'three';
-import type { AreaId, Ctx, V3 } from '../../core/types';
+import type { AreaId, Ctx, Tap, V3 } from '../../core/types';
 import { bake } from '../../core/bake';
 import { rng, tween, ease } from '../../core/anim';
 import { FONT, INK, Kit, atlas, type Draw, type Mat, type PieceOpts } from '../../world/kit';
@@ -93,6 +93,13 @@ export class Bits extends Kit {
     b.box('grey', SIZE[name] ?? [0.4, 0.4, 0.4], [0, 0, 0], { r: 0.04 });
     return b.root as THREE.Group;
   }
+}
+
+type Play = Ctx['audio']['play'];
+/** Живой предмет: play звучит из середины его тап-зоны, а не по центру сцены. */
+export function tap(ctx: Ctx, { onTap, ...t }: Omit<Tap, 'onTap'> & { onTap?: (play: Play) => void }) {
+  const play: Play = (n, o) => ctx.audio.play(n, { pos: t.obj.getWorldPosition(new THREE.Vector3()), ...o });
+  ctx.taps.add({ ...t, onTap: onTap && (() => onTap(play)) });
 }
 
 /** Надпись на пустой табличке модели: центр (x, y), размер и z поверхности — из docs/MODELS.md. */

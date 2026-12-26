@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Ctx } from '../../core/types';
 import { AT } from '../../core/layout';
-import { Bits, INK, front, hop, moving, once, plate, rows, sway } from './bits';
+import { Bits, INK, front, hop, moving, once, plate, rows, sway, tap } from './bits';
 
 export type Devices = Record<'source' | 'chiller' | 'cabinet' | 'filter' | 'oxygen' | 'nitrogen' | 'compressor', THREE.Group>;
 
@@ -31,12 +31,12 @@ export function buildUtility(ctx: Ctx): Devices {
     label: string,
     card: string,
     say: string,
-    sound?: () => void,
-  ) => ctx.taps.add({ id, obj: k.hit(size, [at[0], size[1] / 2, at[2]]), label, card, say, onTap: sound });
+    sound?: ReturnType<typeof hum>,
+  ) => tap(ctx, { id, obj: k.hit(size, [at[0], size[1] / 2, at[2]]), label, card, say, onTap: sound });
   const hum =
-    (n: 'relay' | 'valve' | 'gasPuff' | 'clank' | 'beep', at: readonly number[], rate = 1) =>
-    () =>
-      ctx.audio.play(n, { pos: k.root.localToWorld(vec(at)), rate });
+    (n: 'relay' | 'valve' | 'gasPuff' | 'clank' | 'beep', rate = 1) =>
+    (play: Ctx['audio']['play']) =>
+      play(n, { rate });
   box(
     'filter',
     [1.6, 2.3, 1.4],
@@ -44,7 +44,7 @@ export function buildUtility(ctx: Ctx): Devices {
     'Вытяжка',
     'filter',
     'Весь дым из-под стола уходит сюда. На выходе воздух чище, чем на улице.',
-    hum('gasPuff', AT.filter, 0.6),
+    hum('gasPuff', 0.6),
   );
   box(
     'compressor',
@@ -53,7 +53,7 @@ export function buildUtility(ctx: Ctx): Devices {
     'Компрессор',
     'compressor',
     'Сушит и сжимает воздух до 14 бар. Тонкий лист можно резать прямо им.',
-    hum('gasPuff', AT.compressor, 0.8),
+    hum('gasPuff', 0.8),
   );
   box(
     'oxygen',
@@ -62,7 +62,7 @@ export function buildUtility(ctx: Ctx): Devices {
     'Кислород',
     'oxygen',
     'Сталь в кислороде горит, и половину работы за луч делает она сама.',
-    hum('valve', AT.oxygen),
+    hum('valve'),
   );
   box(
     'nitrogen',
@@ -71,7 +71,7 @@ export function buildUtility(ctx: Ctx): Devices {
     'Азот',
     'nitrogen',
     'Внутри жидкий азот, минус 196. Кромка с ним блестит, как новая ложка.',
-    hum('gasPuff', AT.nitrogen, 1.2),
+    hum('gasPuff', 1.2),
   );
   box(
     'source',
@@ -80,7 +80,7 @@ export function buildUtility(ctx: Ctx): Devices {
     'Лазерный источник',
     'source',
     'Шесть киловатт света в волокне тоньше волоса. Внутри ни одного зеркала.',
-    hum('beep', AT.source),
+    hum('beep'),
   );
   box(
     'chiller',
@@ -89,14 +89,12 @@ export function buildUtility(ctx: Ctx): Devices {
     'Чиллер',
     'chiller',
     'Гоняет воду через источник и голову. Летом ему завидует весь цех.',
-    hum('relay', AT.chiller),
+    hum('relay'),
   );
 
   details(k, ctx, dev);
   return dev;
 }
-
-const vec = (a: readonly number[]) => new THREE.Vector3(a[0], 1, a[2]);
 
 /** Канистра 0.2×0.3×0.13 с ручкой и крышкой. */
 export function canister(k: Bits, mat: 'plasticWhite' | 'blue' | 'vermil', text: string, cap: 'blue' | 'vermil' | 'dark' = 'dark') {
@@ -193,13 +191,13 @@ function details(k: Bits, ctx: Ctx, dev: Devices) {
   {
     const g = k.at([AT.oxygen[0] - 0.36, 0.7, AT.oxygen[2] + 0.245], [0.05, 0.1, 0.06], true);
     gloves(g);
-    ctx.taps.add({
+    tap(ctx, {
       id: 'gloves',
       obj: k.hit([0.34, 0.4, 0.24], [AT.oxygen[0] - 0.36, 0.55, AT.oxygen[2] + 0.3]),
       label: 'Перчатки',
       say: 'Чистые, без масла: к кислороду подходят только в таких.',
-      onTap: () => {
-        ctx.audio.play('step', { rate: 1.6 });
+      onTap: play => {
+        play('step', { rate: 1.6 });
         void once(g.root, 0.9, q => (g.root.rotation.z = 0.06 + sway(q, 0.5, 2)));
       },
     });
@@ -210,14 +208,14 @@ function details(k: Bits, ctx: Ctx, dev: Devices) {
       z = AT.compressor[2] + 0.45,
       c = k.at([x, 0, z], 0.4, true);
     canister(c, 'plasticWhite', 'КОНДЕНСАТ', 'vermil');
-    ctx.taps.add({
+    tap(ctx, {
       id: 'condensate',
       obj: k.hit([0.34, 0.42, 0.3], [x, 0.2, z]),
       label: 'Конденсат',
       card: 'compressor',
       say: 'Литр воды за смену, и всё из воздуха. Попадёт в рез — испортит стекло.',
-      onTap: () => {
-        ctx.audio.play('knock', { rate: 1.3 });
+      onTap: play => {
+        play('knock', { rate: 1.3 });
         void once(c.root, 0.8, q => (c.root.rotation.z = sway(q, 0.16, 3)));
       },
     });
@@ -240,13 +238,13 @@ function details(k: Bits, ctx: Ctx, dev: Devices) {
       ),
       [0, 0.4, 0],
     );
-    ctx.taps.add({
+    tap(ctx, {
       id: 'dust',
       obj: k.hit([0.55, 0.75, 0.55], [x, 0.36, z]),
       label: 'Бочка с пылью',
       card: 'fume',
       say: 'Оксид железа мельче муки. Сухим веником его не метут: полетит.',
-      onTap: () => ctx.audio.play('knock', { rate: 0.7 }),
+      onTap: play => play('knock', { rate: 0.7 }),
     });
   }
   // диэлектрический коврик у шкафа, бирка на рубильнике
@@ -268,7 +266,7 @@ function details(k: Bits, ctx: Ctx, dev: Devices) {
       [x - 0.33, 0.86, z + front(dev.cabinet, -0.33, 0.86) + 0.006],
       [0, 0, 0.09],
     );
-    ctx.taps.add({
+    tap(ctx, {
       id: 'mat',
       obj: k.hit([1.2, 0.08, 0.4], [x, 0.04, z + 0.52]),
       label: 'Диэлектрический коврик',
@@ -301,26 +299,26 @@ function details(k: Bits, ctx: Ctx, dev: Devices) {
     const b = k.at([px + 0.27, 0, z + 0.36], -0.5, true);
     canister(b, 'blue', 'ВОДА ДИСТ.', 'dark');
     k.cyl('vermil', [0.075, 0.012, 0.09, 16], [px, 0.3, z + 0.3]);
-    ctx.taps.add({
+    tap(ctx, {
       id: 'water',
       obj: k.hit([0.66, 0.45, 0.32], [px + 0.13, 0.22, z + 0.33]),
       label: 'Дистиллированная вода',
       card: 'chiller',
       say: 'Из-под крана нельзя: накипь в каналах тоньше спички убьёт источник.',
-      onTap: () => {
-        ctx.audio.play('mug', { rate: 0.8 });
+      onTap: play => {
+        play('mug', { rate: 0.8 });
         void once(b.root, 0.7, q => (b.root.position.y = hop(q, 0.12)));
       },
     });
   }
   // метла под аптечкой
   k.put('broom', [-4.42, 0, -7.46], 0.02);
-  ctx.taps.add({
+  tap(ctx, {
     id: 'broom',
     obj: k.hit([0.44, 1.2, 0.35], [-4.42, 0.6, -7.35]),
     label: 'Метла',
     say: 'Пылинка обижается, когда я её беру. Поэтому только в её выходной.',
-    onTap: () => ctx.audio.play('robot', { gain: 0.5 }),
+    onTap: play => play('robot', { gain: 0.5 }),
   });
   fireCorner(k, ctx);
 }
@@ -331,13 +329,13 @@ function fireCorner(k: Bits, ctx: Ctx) {
   const s = k.put('fire_shield', [-12.98, 0, -4.55], Math.PI / 2);
   plate(s, k, [0.8, 0.12], [0, 1.26, 0.036], 'ПОЖАРНЫЙ ЩИТ № 1', { bg: INK.vermil, fg: INK.paper });
   plate(s, k, [0.3, 0.12], [-0.3, 0.18, 0.366], 'ПЕСОК');
-  ctx.taps.add({
+  tap(ctx, {
     id: 'fire_shield',
     obj: k.hit([0.4, 1.3, 1.3], [-12.85, 0.75, -4.55]),
     label: 'Пожарный щит',
     card: 'fire',
     say: 'Багор, лопата, ведро. Ведро, как положено, круглое снизу: чтобы не унесли.',
-    onTap: () => ctx.audio.play('clank', { gain: 0.6 }),
+    onTap: play => play('clank', { gain: 0.6 }),
   });
   k.put('extinguisher', [2.3, 0.3, z + 0.11]);
   k.put('extinguisher', [3.14, 0.2, z + 0.11]);
@@ -355,21 +353,21 @@ function fireCorner(k: Bits, ctx: Ctx) {
     [-Math.PI / 2, 0, 0],
   );
   k.put('hose_reel', [3.12, 0.95, z + 0.13]);
-  ctx.taps.add({
+  tap(ctx, {
     id: 'fire_corner',
     obj: k.hit([1.2, 0.8, 0.6], [2.74, 0.4, z + 0.3]),
     label: 'Огнетушители',
     card: 'fire',
     say: 'Электрику тушим углекислотой, пену к источнику не подносим.',
-    onTap: () => ctx.audio.play('extinguisher'),
+    onTap: play => play('extinguisher'),
   });
-  ctx.taps.add({
+  tap(ctx, {
     id: 'hose_reel',
     obj: k.hit([0.56, 0.6, 0.35], [3.12, 1.25, z + 0.17]),
     label: 'Катушка со шлангом',
     card: 'air-cut',
     say: 'Сдуть пыль со стола — пожалуйста. С себя — нельзя, только щёткой.',
-    onTap: () => ctx.audio.play('gasPuff', { rate: 1.4 }),
+    onTap: play => play('gasPuff', { rate: 1.4 }),
   });
   // аптечка на стене у шкафа
   const a = k.at([-4.42, 1.35, z + 0.07]);
@@ -386,11 +384,11 @@ function fireCorner(k: Bits, ctx: Ctx) {
     },
     [0, 0.15, 0.067],
   );
-  ctx.taps.add({
+  tap(ctx, {
     id: 'aid',
     obj: a.hit([0.44, 0.4, 0.24], [0, 0.15, 0]),
     label: 'Аптечка',
     say: 'Чаще всего просят пластырь: кромка листа режет не хуже лазера.',
-    onTap: () => ctx.audio.play('click'),
+    onTap: play => play('click'),
   });
 }

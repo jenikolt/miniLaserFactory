@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Ctx, V3 } from '../../core/types';
 import { AT } from '../../core/layout';
 import { ORDERS } from '../../game/orders';
-import { Bits, INK, front, hop, once, plate, rows, sway, top } from './bits';
+import { Bits, INK, front, hop, once, plate, rows, sway, top, tap } from './bits';
 import { gloves } from './utility';
 import { chalk, tag } from './storage';
 
@@ -35,14 +35,14 @@ function sort(k: Bits, ctx: Ctx) {
   const m = k.at([x + 1.05, ty + 0.04, z + 0.42], 2.5, true);
   m.cyl('wood', [0.015, 0.019, 0.34, 10], [-0.17, 0, 0], { axis: 'x' });
   m.cyl('rubber', [0.045, 0.045, 0.14, 18], [0.17, 0, -0.07], { axis: 'z', r: 0.008 });
-  ctx.taps.add({
+  tap(ctx, {
     id: 'mallet',
     obj: k.hit([0.5, 0.2, 0.4], [x + 1.05, ty + 0.08, z + 0.42]),
     label: 'Киянка',
     card: 'joints',
     say: 'Один точный удар — и перемычка лопнула. Два удара — уже нервы.',
-    onTap: () => {
-      ctx.audio.play('knock');
+    onTap: play => {
+      play('knock');
       void once(m.root, 0.6, q => {
         m.root.rotation.z = q < 0.45 ? Math.sin((q / 0.45) * Math.PI) * 0.7 : 0;
         m.root.position.y = ty + 0.04 + hop(q, 0.1);
@@ -66,25 +66,25 @@ function sort(k: Bits, ctx: Ctx) {
       c.geo('steel', g, [0.13 + i * 0.19, shelf + 0.001 + j * 0.0105, 0], { rot: [0, (c.rnd() - 0.5) * 0.12, 0], cast: j === n - 1 });
   plate(cart, k, [0.3, 0.07], [0, 0.61, 0.287], 'ШЕСТЕРНИ', { size: 0.8 });
   tag(c, 'КОСЫНКИ', '16 из 24', [0.1, 0.25, front(cart, 0.1, 0.25, 0.3) + 0.006], [0, 0, 0.03], 0.24);
-  ctx.taps.add({
+  tap(ctx, {
     id: 'parts_cart',
     obj: k.hit([0.95, 1, 0.7], [cx, 0.5, cz]),
     label: 'Готовые косынки',
     card: 'cost',
     say: 'Шестнадцать косынок из двадцати четырёх. Остальные ещё спорят с ОТК.',
-    onTap: () => ctx.audio.play('partDrop'),
+    onTap: play => play('partDrop'),
   });
   // ведро для высечек
   const bx = x + 1.74,
     bz = z + 0.32;
   plate(k.put('bin_waste', [bx, 0, bz]), k, [0.22, 0.13], [0, 0.4, 0.2], 'ВЫСЕЧКА');
-  ctx.taps.add({
+  tap(ctx, {
     id: 'slugs',
     obj: k.hit([0.5, 0.8, 0.5], [bx, 0.4, bz]),
     label: 'Высечка',
     card: 'skeleton',
     say: 'Кружочки от отверстий. Из них выходят отличные шашки.',
-    onTap: () => ctx.audio.play('slug'),
+    onTap: play => play('slug'),
   });
 }
 
@@ -118,14 +118,14 @@ function deburr(k: Bits, ctx: Ctx) {
     ),
     [sx, 1.215, sz + 0.016],
   );
-  ctx.taps.add({
+  tap(ctx, {
     id: 'belts',
     obj: k.hit([0.6, 1.25, 0.4], [sx, 0.65, sz]),
     label: 'Шлифовальные ленты',
     card: 'deburr',
     say: 'Крупная снимает грат, мелкая наводит красоту. Как наждак для великана.',
-    onTap: () => {
-      ctx.audio.play('paper');
+    onTap: play => {
+      play('paper');
       void once(belts.root, 1.1, q => (belts.root.rotation.x = sway(q, 0.3, 3)));
     },
   });
@@ -135,13 +135,13 @@ function deburr(k: Bits, ctx: Ctx) {
     fan = k.put('fan_floor', [fx, 0, fz], Math.PI - 0.25),
     bl = fan.getObjectByName('blades');
   if (bl) bl.userData.dynamic = true;
-  ctx.taps.add({
+  tap(ctx, {
     id: 'fan_floor',
     obj: k.hit([0.7, 0.8, 0.6], [fx, 0.4, fz]),
     label: 'Вентилятор',
     say: 'Сдувает жару с упаковки. Чертежи, увы, тоже.',
-    onTap: () => {
-      ctx.audio.play('whoosh');
+    onTap: play => {
+      play('whoosh');
       fanK = 1;
     },
   });
@@ -184,13 +184,13 @@ function pack(k: Bits, ctx: Ctx) {
   const roll = k.at([x - 0.62, ty, z + 0.27], 0, true);
   roll.cyl('paper', [0.06, 0.06, 0.07, 20], [0, 0, 0]);
   roll.cyl('cardboard', [0.025, 0.025, 0.074, 12], [0, 0, 0]);
-  ctx.taps.add({
+  tap(ctx, {
     id: 'pack_table',
     obj: k.hit([1.7, 1.15, 0.9], [x, 0.58, z]),
     label: 'Упаковка',
     say: 'Плёнка, картон, наклейка. Деталь без царапин стоит дороже детали с ними.',
-    onTap: () => {
-      ctx.audio.play('tape');
+    onTap: play => {
+      play('tape');
       void once(roll.root, 0.9, q => {
         roll.root.position.y = ty + hop(q, 0.14);
         roll.root.rotation.y = q * Math.PI * 4;
@@ -219,12 +219,12 @@ function south(k: Bits, ctx: Ctx) {
     spots.slice(0, n ? 3 : 4).forEach(([a, c], i) => stickBox(b, 'box_a', [a, 0, c], (b.rnd() - 0.5) * 0.1, n * 3 + i));
     stickBox(b, 'box_b', [n ? -0.25 : 0.05, 0.343, 0.02], 0.2 - n * 0.35, n * 3 + 4);
   });
-  ctx.taps.add({
+  tap(ctx, {
     id: 'boxes',
     obj: k.hit([1.4, 0.95, 1], [7.15, 0.47, 7.02]),
     label: 'Заказы на завтра',
     say: 'Снежинки, коты, шестерни. В одной коробке точно лежит чей-то праздник.',
-    onTap: () => ctx.audio.play('boxClose'),
+    onTap: play => play('boxClose'),
   });
   // бочка с маслом и канистры, метла, конусы
   const oil = rows(
@@ -238,12 +238,12 @@ function south(k: Bits, ctx: Ctx) {
   k.curved(0.28, 0.19, 0.2845, oil, [-5.7, 0.4, 6.6], -0.1);
   k.put('barrel', [-6.35, 0, 6.45], 0.4);
   k.put('barrel', [-5.7, 0, 6.6], -0.1);
-  ctx.taps.add({
+  tap(ctx, {
     id: 'oil',
     obj: k.hit([1.4, 0.95, 0.8], [-6, 0.47, 6.5]),
     label: 'Масло',
     say: 'Одна бочка для крана, вторая для разговоров с механиком.',
-    onTap: () => ctx.audio.play('knock', { rate: 0.6 }),
+    onTap: play => play('knock', { rate: 0.6 }),
   });
   // база робота: к ней он возвращается носом к стене (путь — src/entities/robot.ts)
   const dock = k.put('sweeper_dock', [3.25, 0, 6.86], Math.PI);
