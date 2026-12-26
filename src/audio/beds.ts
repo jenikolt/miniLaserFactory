@@ -5,7 +5,7 @@ export const BEDS = {
   // ——— фон цеха
   air: {
     sec: 9,
-    lv: -40,
+    lv: -46,
     sr: LOW,
     wrap: true,
     *make(s) {
@@ -16,7 +16,7 @@ export const BEDS = {
   },
   hum: {
     sec: 7,
-    lv: -40,
+    lv: -46,
     sr: LOW,
     wrap: true,
     *make(s) {
@@ -100,14 +100,14 @@ export const BEDS = {
   /** Ровный рез: «рвущийся шёлк» — плотное шипение с мелкой шероховатостью и частым тонким треском. */
   silk: {
     sec: 6,
-    lv: -24,
+    lv: -26,
     wrap: true,
     *make(s) {
       const slow = wob(s.r, 3, 6),
         rip = wob(s.r, 330, 6),
         rip2 = wob(s.r, 140, 6);
-      yield* bed(s, { g: 0.3, f: 4700, q: 0.5, mod: t => (1 + 0.07 * slow(t)) * (0.8 + 0.42 * rip(t)) });
-      yield* bed(s, { g: 0.11, f: 8200, q: 0.8, mod: t => 0.85 + 0.35 * rip(t + 1) });
+      yield* bed(s, { g: 0.3, f: 3900, q: 0.5, mod: t => (1 + 0.07 * slow(t)) * (0.8 + 0.42 * rip(t)) });
+      yield* bed(s, { g: 0.08, f: 7600, q: 0.8, mod: t => 0.85 + 0.35 * rip(t + 1) });
       yield* bed(s, { g: 0.13, f: 1500, q: 0.6, mod: t => 0.6 + 0.6 * Math.abs(rip2(t)) });
       yield* bed(s, { g: 0.05, f: 420, q: 0.6 });
       crackle(s, { dur: 6, rate: 130, g: 0.62, f: [2600, 9500], len: [0.0004, 0.0016], pow: 4 });
@@ -116,7 +116,7 @@ export const BEDS = {
   /** Рваный рез: струя захлёбывается, расплав хлопает и плюётся. */
   rough: {
     sec: 6,
-    lv: -23,
+    lv: -26,
     wrap: true,
     *make(s) {
       const chop = wob(s.r, 17, 6),
@@ -137,7 +137,7 @@ export const BEDS = {
   },
   gas: {
     sec: 6,
-    lv: -28,
+    lv: -31,
     wrap: true,
     *make(s) {
       const w = wob(s.r, 7, 6);
@@ -149,7 +149,7 @@ export const BEDS = {
   // ——— механика
   servo: {
     sec: 4,
-    lv: -32,
+    lv: -36,
     wrap: true,
     *make(s) {
       const w = wob(s.r, 8, 4);

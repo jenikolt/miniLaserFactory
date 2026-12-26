@@ -172,8 +172,9 @@ export class Sound implements AudioApi {
       b = this.bank.shot(e.ac, name),
       wide = STEADY.has(name) ? 0.004 : 0.045;
     if (!b) return;
-    // у экспоната музея — рядом с нами, а не за стеной
-    const to = bus ?? (UI_SOUNDS.has(name) && !pos ? 'ui' : !pos || pos.y < -20 ? 'near' : 'shop');
+    // в музее звук экспоната — рядом с нами, а не за стеной
+    const to =
+      bus ?? (UI_SOUNDS.has(name) && !pos ? 'ui' : pos ? (pos.y < -20 ? 'near' : 'shop') : this.ctx.env.studio > 0.5 ? 'near' : 'shop');
     e.shot(b, { bus: to, pos, gain: gain * db(span(-1.4, 0.6)), rate: Math.min(4, Math.max(0.25, rate * span(1 - wide, 1 + wide))) });
   }
   /** Звук на событие с задержкой: уступает, если игра озвучила его сама. */

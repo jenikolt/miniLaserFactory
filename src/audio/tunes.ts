@@ -313,9 +313,13 @@ export function* play(st: Station, seed: number, key: number): Generator<void, P
   // ровная сила прохода и мягкий перегруз маленького динамика
   let e = 0;
   for (let i = 0; i < k.d.length; i++) e += k.d[i] * k.d[i];
+  yield;
   const g = 0.16 / Math.sqrt(e / k.d.length + 1e-9),
     n = k.d.length,
     z = Math.round(RSR * 0.05);
-  for (let i = 0; i < n; i++) k.d[i] = Math.tanh(k.d[i] * g * 1.4) * 0.72 * Math.min(1, i / 60, (n - 1 - i) / z);
+  for (let i = 0; i < n; i++) {
+    if (i % 100000 === 99999) yield;
+    k.d[i] = Math.tanh(k.d[i] * g * 1.4) * 0.72 * Math.min(1, i / 60, (n - 1 - i) / z);
+  }
   return { d: k.d, sec: s.sec };
 }

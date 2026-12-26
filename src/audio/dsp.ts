@@ -328,7 +328,7 @@ export function loud(d: Float32Array, sr: number, whole = false) {
   return 10 * Math.log10(best + 1e-12);
 }
 /** Чистовая обработка: постоянная составляющая долой, громкость к lv, мягкий потолок, края в ноль. */
-export function finish(s: Take, lv: number) {
+export function* finish(s: Take, lv: number): Generator<void> {
   const { d, sr, wrap } = s,
     n = d.length,
     h = Math.exp((-TAU * 26) / sr);
@@ -345,10 +345,13 @@ export function finish(s: Take, lv: number) {
     px = x;
     d[i] = y;
   }
+  yield;
   const g = db(lv - loud(d, sr, wrap)),
     a = wrap ? 0 : Math.min(n, Math.round(sr * 0.0004)),
     z = wrap ? 0 : Math.min(n, Math.round(sr * 0.014));
+  yield;
   for (let i = 0; i < n; i++) {
+    if (i % PART === PART - 1) yield;
     let v = d[i] * g;
     v = v / Math.sqrt(Math.sqrt(1 + (v / 0.92) ** 4));
     if (i < a) v *= i / a;
@@ -372,6 +375,6 @@ export function* cook(o: Recipe, seed: number, i: number): Generator<void, Take>
     g = o.make(s, i);
   if (g) yield* g;
   yield;
-  finish(s, o.lv);
+  yield* finish(s, o.lv);
   return s;
 }

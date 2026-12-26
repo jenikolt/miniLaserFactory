@@ -2,12 +2,15 @@
 import { bar, crackle, hiss, jit, modes, plate, span, tone, type Mode, type Recipe, type Take } from './dsp';
 /** Маримба: деревянный брусок с настроенным обертоном; тёплая замена «пищалкам». */
 export function mallet(s: Take, f: number, g: number, at = 0, t = 0.5) {
+  // живая рука: строй и яркость чуть гуляют
+  f = jit(s.r, f, 0.002);
+  const k = span(s.r, 0.7, 1.35);
   modes(
     s,
     [
       [f, t, 1],
-      [f * 3.93, t * 0.28, 0.22],
-      [f * 9.4, t * 0.1, 0.07],
+      [f * 3.93, t * 0.28, 0.22 * k],
+      [f * 9.4, t * 0.1, 0.07 * k],
     ],
     g,
     at,
@@ -120,7 +123,7 @@ export const SMALL = {
   // ——— бумага, контора
   stamp: {
     sec: 0.36,
-    lv: -25,
+    lv: -28,
     n: 2,
     make(s) {
       wood(s, jit(s.r, 112, 0.04), 0.9, 0, 0.14, 1.2);
@@ -168,7 +171,7 @@ export const SMALL = {
   },
   paper: {
     sec: 0.62,
-    lv: -34,
+    lv: -37,
     n: 3,
     make(s) {
       const two = (k: number) => Math.max(Math.exp(-(((k - 0.2) * 7) ** 2)), 0.8 * Math.exp(-(((k - 0.68) * 6) ** 2)));
@@ -189,7 +192,7 @@ export const SMALL = {
   },
   pencil: {
     sec: 0.46,
-    lv: -38,
+    lv: -41,
     n: 3,
     make(s) {
       let at = 0;
@@ -202,7 +205,7 @@ export const SMALL = {
   },
   tape: {
     sec: 0.98,
-    lv: -29,
+    lv: -33,
     n: 2,
     make(s) {
       const f = span(s.r, 88, 104),
@@ -229,7 +232,7 @@ export const SMALL = {
   // ——— инструмент
   glassWipe: {
     sec: 1.0,
-    lv: -35,
+    lv: -37,
     n: 2,
     make(s) {
       for (const [at, l, f] of [
@@ -314,7 +317,7 @@ export const SMALL = {
   },
   phone: {
     sec: 1.75,
-    lv: -31,
+    lv: -34,
     make(s) {
       for (const b of [0, 0.62])
         for (let i = 0; i < 9; i++) {
@@ -362,7 +365,7 @@ export const SMALL = {
   // ——— быт
   mug: {
     sec: 0.4,
-    lv: -32,
+    lv: -35,
     n: 3,
     make(s) {
       const k = jit(s.r, 1, 0.06),
@@ -387,7 +390,7 @@ export const SMALL = {
   },
   whoosh: {
     sec: 0.6,
-    lv: -36,
+    lv: -39,
     n: 3,
     make(s) {
       hiss(s, { a: 0.2, dur: 0.3, rel: 0.1, g: 0.2, f: 320, to: 900, q: 0.8 });

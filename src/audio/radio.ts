@@ -5,8 +5,8 @@ import type { Bank } from './bank';
 import { Spot, at3, hear, type Engine, type Heard } from './engine';
 import { RSR, STATIONS, play, type Pass } from './tunes';
 const HERE = at3(AT.coffee);
-/** Громкость у приёмника: музыка — фон, а не концерт. */
-const LEVEL = 0.075;
+/** Громкость у приёмника: музыка — фон, а не концерт. С расстоянием слабеет вдвое медленнее прочего, иначе из общего вида её нет. */
+const LEVEL = 0.031;
 export class Radio {
   on = false;
   station = -1;
@@ -83,7 +83,7 @@ export class Radio {
     }
     if (!this.spot) return;
     hear(cam, HERE.x, HERE.y + 1, HERE.z, this.w);
-    this.spot.gain.to(this.src ? this.w.gain * LEVEL * (1 - 0.45 * duck) : 0, now, 0.25);
+    this.spot.gain.to(this.src ? Math.sqrt(this.w.gain) * LEVEL * (1 - 0.45 * duck) : 0, now, 0.25);
     this.spot.pan.to(this.w.pan, now, 0.1);
     this.spot.lp.to(Math.min(4200, this.w.lp), now, 0.1);
   }

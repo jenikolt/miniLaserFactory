@@ -55,7 +55,7 @@ export const SHOP = {
   },
   valve: {
     sec: 1.15,
-    lv: -31,
+    lv: -34,
     n: 2,
     make(s) {
       for (let i = 0; i < 3; i++) {
@@ -79,7 +79,7 @@ export const SHOP = {
   },
   extinguisher: {
     sec: 2.0,
-    lv: -25,
+    lv: -28,
     make(s) {
       const w = wob(s.r, 24, 2);
       strike(s, plate(s.r, 460, 8, 0.1), 0.35, 0);
@@ -91,7 +91,7 @@ export const SHOP = {
   // ——— станок
   hood: {
     sec: 1.5,
-    lv: -27,
+    lv: -29,
     n: 2,
     make(s) {
       strike(s, plate(s.r, 380, 9, 0.12), 0.32, 0, { ms: 0.12 });
@@ -105,13 +105,13 @@ export const SHOP = {
   },
   tableMove: {
     sec: 2.7,
-    lv: -28,
+    lv: -31,
     n: 2,
     make(s) {
       const v = (t: number) => Math.min(1, t / 0.6, Math.max(0, (2.6 - t) / 0.7)),
         w = wob(s.r, 9, 2.7);
       tone(s, { dur: 2.6, f: t => 74 + 92 * v(t), h: [0.7, 1, 0.3, 0.42, 0.12, 0.2, 0, 0.1], g: 0.07, a: 0.12, rel: 0.3 });
-      hiss(s, { a: 0.3, dur: 2.6, rel: 0.4, g: 0.24, f: 190, t: 'lp', mod: t => v(t) * (0.8 + 0.4 * w(t)) });
+      hiss(s, { a: 0.3, dur: 2.6, rel: 0.4, g: 0.13, f: 190, t: 'lp', mod: t => v(t) * (0.8 + 0.4 * w(t)) });
       hiss(s, { a: 0.3, dur: 2.6, rel: 0.4, g: 0.04, f: 1500, q: 0.8, mod: t => v(t) * (0.8 + 0.5 * w(t)) });
       for (let x = 0, t = 0.2; t < 2.35; t += 0.03) {
         x += v(t) * 0.03;
@@ -134,7 +134,7 @@ export const SHOP = {
   },
   vacuum: {
     sec: 0.95,
-    lv: -29,
+    lv: -32,
     n: 2,
     make(s) {
       hiss(s, { a: 0.12, dur: 0.56, rel: 0.05, g: 0.2, f: 620, to: 2300, q: 1.1 });
@@ -161,12 +161,12 @@ export const SHOP = {
   // ——— металл
   sheetDown: {
     sec: 1.7,
-    lv: -22,
+    lv: -23,
     n: 2,
     make(s) {
       hiss(s, { a: 0.1, dur: 0.17, g: 0.1, f: 260, to: 700, q: 0.6 });
       const at = 0.14,
-        big = plate(s.r, 46, 34, 1.25, { ab: 1.86, damp: 1100, tilt: 0.25 });
+        big = plate(s.r, 46, 36, 1.5, { ab: 1.86, damp: 1900, tilt: 0.2 });
       thud(s, 58, 0.55, at, 0.26);
       modes(s, big, 0.34, at, 0.24);
       hiss(s, { at, a: 0.002, d: 0.02, g: 0.3, f: 1300, q: 0.5 });
@@ -179,7 +179,7 @@ export const SHOP = {
     lv: -26,
     n: 4,
     make(s) {
-      const m = plate(s.r, jit(s.r, 395, 0.12), 18, 0.75);
+      const m = plate(s.r, jit(s.r, 395, 0.12), 20, 1.15, { damp: 3600 });
       strike(s, m, 0.5, 0);
       strike(
         s,
@@ -207,14 +207,14 @@ export const SHOP = {
     lv: -25,
     n: 4,
     make(s) {
-      const m = plate(s.r, jit(s.r, 560, 0.16), 14, 0.5);
+      const m = plate(s.r, jit(s.r, 560, 0.16), 15, 0.75);
       thud(s, 108, 0.4, 0, 0.13);
       bounce(5, jit(s.r, 0.13, 0.12), 0.58, (at, g) => strike(s, m, 0.42 * g, at));
     },
   },
   knock: {
     sec: 0.55,
-    lv: -24,
+    lv: -27,
     n: 5,
     make(s) {
       thud(s, jit(s.r, 142, 0.05), 0.75, 0, 0.1);
@@ -224,7 +224,7 @@ export const SHOP = {
   },
   scrap: {
     sec: 2.3,
-    lv: -20,
+    lv: -22,
     n: 2,
     *make(s) {
       thud(s, 54, 0.8, 0, 0.3);
@@ -280,13 +280,13 @@ export const SHOP = {
   // ——— транспорт
   gate: {
     sec: 2.7,
-    lv: -27,
+    lv: -31,
     make(s) {
       const v = (t: number) => Math.min(1, t / 0.35, Math.max(0, (2.35 - t) / 0.3));
       tone(s, { dur: 2.35, f: t => 58 + 26 * v(t), h: [0.6, 1, 0.5, 0.35, 0.2, 0.2], g: 0.06, a: 0.1, rel: 0.2 });
-      hiss(s, { a: 0.2, dur: 2.35, rel: 0.25, g: 0.1, f: 340, q: 0.7, mod: t => v(t) });
+      hiss(s, { a: 0.2, dur: 2.35, rel: 0.25, g: 0.045, f: 340, q: 0.7, mod: t => v(t) });
       for (let t = 0.12; t < 2.25; t += jit(s.r, 0.062, 0.16))
-        strike(s, plate(s.r, span(s.r, 330, 520), 7, 0.09, { damp: 1800 }), span(s.r, 0.07, 0.17) * v(t), t, {
+        strike(s, plate(s.r, span(s.r, 330, 520), 7, 0.09, { damp: 1800 }), span(s.r, 0.12, 0.26) * v(t), t, {
           ms: 0.12,
           snap: 0.5,
           f: 2600,
@@ -297,7 +297,7 @@ export const SHOP = {
   },
   truck: {
     sec: 5,
-    lv: -26,
+    lv: -29,
     sr: 32000,
     *make(s) {
       puff(s, 0, 0.13, 0.12, 2600);
@@ -333,7 +333,7 @@ export const SHOP = {
   },
   forklift: {
     sec: 2.5,
-    lv: -30,
+    lv: -33,
     n: 2,
     make(s) {
       const v = (t: number) => Math.min(1, t / 0.8, Math.max(0, (2.3 - t) / 0.8)),
