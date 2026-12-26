@@ -181,9 +181,10 @@ export function headStep(g: Game): StepView {
   };
   const draw = () => {
     foot = btn('', () => {
-      if (!all()) ui.say('Ну, посмотрим на пробе, что выйдет.');
+      const fine = all();
       g.persist();
       g.open(g.run.loaded ? 'trial' : 'load');
+      if (!fine) ui.say('Ну, посмотрим на пробе, что выйдет.');
     });
     ui.panel({
       title: 'Режущая голова',

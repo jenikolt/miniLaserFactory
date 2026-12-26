@@ -261,6 +261,9 @@ dl div:last-child {
 dt {
   color: var(--dim);
 }
+#body dd {
+  white-space: nowrap;
+}
 dd {
   margin: 0;
   font-weight: 600;

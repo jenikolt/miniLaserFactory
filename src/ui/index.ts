@@ -33,6 +33,8 @@ export interface UIRoot extends UI {
     steps(): void;
     ticket(): void;
   };
+  /** Реплика прошлого шага быстро гаснет. */
+  hush(): void;
   loading(k: number): void;
   ready(): void;
   start(): void;
@@ -146,6 +148,9 @@ export function createUI(ctx: Ctx, stage: Stage): UIRoot {
       if (card) bubble.append(btn('Подробнее', () => ui.card(card), 'more'));
       bubble.classList.add('show');
       bubT = sec + (card ? 2 : 0);
+    },
+    hush() {
+      bubT = Math.min(bubT, 0.6);
     },
     card(id) {
       openCard(ctx, ui, id);

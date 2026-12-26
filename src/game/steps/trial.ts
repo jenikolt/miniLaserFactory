@@ -28,8 +28,9 @@ export function trialStep(g: Game): StepView {
     main = btn('', () => (run.trial?.through && same() ? toCut() : void trial())),
     again = btn('Ещё проба', () => void trial(), 'ghost');
   const toCut = () => {
-    if (run.trial!.score < order.edge) ui.say('Заказчик просил кромку получше. Но хозяин барин.');
+    const poor = run.trial!.score < order.edge;
     g.open('cut');
+    if (poor) ui.say('Заказчик просил кромку получше. Но хозяин барин.');
   };
   const trial = async () => {
     const ok = await g.busy(async () => {

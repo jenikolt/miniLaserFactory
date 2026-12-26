@@ -255,12 +255,12 @@ try {
     await p.keyboard.press('Escape');
     await click('Свой эскиз');
     const c = await p.locator('.pad').boundingBox();
-    await p.mouse.move(c.x + c.width * 0.3, c.y + c.height * 0.2);
+    await p.mouse.move(c.x + c.width * 0.3, c.y + c.height * 0.5);
     await p.mouse.down();
     for (let i = 0; i <= 40; i++)
       await p.mouse.move(
         c.x + c.width * (0.5 - 0.2 * Math.cos((i / 40) * 6.2)),
-        c.y + c.height * (0.5 - 0.3 * Math.sin((i / 40) * 6.2 + 0.4)),
+        c.y + c.height * (0.5 - 0.3 * Math.sin((i / 40) * 6.2)),
       );
     await p.mouse.up();
     await look('s0');

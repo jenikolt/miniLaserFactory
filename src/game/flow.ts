@@ -90,6 +90,7 @@ export class Game {
   /** Уйти с шага, не открывая новый (экскурсия, разрезы). */
   pause() {
     this.turn++;
+    this.ui.hush();
     this.view?.leave?.();
     this.view = null;
     this.cutter.stop();
