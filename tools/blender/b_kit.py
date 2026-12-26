@@ -1,0 +1,91 @@
+# b_kit.py — мелкие узлы наборов shop и people: колёса, таблички, лотки, листы, поддоны. Исполняется раньше остальных b_*.py.
+
+def b_wheel(p, x, y, z, r, w, mat='rubber', hub='zinc', seg=14, axis='x', side=0):
+    """Колесо с осью x (или z), центр (x, y, z); side — с какой стороны колпак (0 — с обеих)."""
+    with p.at(x, y, z, ry=0 if axis == 'x' else 90):
+        b = min(w * .22, r * .16)
+        p.lathe(mat, [(r * .62, -w / 2), (r - b, -w / 2), (r, -w / 2 + b), (r, w / 2 - b), (r - b, w / 2), (r * .62, w / 2)], seg=seg,
+            axis='x', cap=False)
+        for s in (-1, 1):
+            if side and s != side: continue
+            p.lathe(hub, [(r * .64, w * .5), (r * .56, w * .38), (r * .26, w * .4), (r * .2, w * .56), (0, w * .56)], seg=max(8, seg - 4),
+                M=rot(rz=-90 * s), cap=False)
+    return p
+
+def b_castor(p, x, z, r=.05, y=0, h=None, ry=0, mat='rubber', fork='zinc', brake=False):
+    """Поворотное колёсико; h — высота до площадки."""
+    h = h or r * 2.5
+    with p.at(x, y, z, ry=ry):
+        p.lathe(mat, [(r * .9, -r * .28), (r, -r * .16), (r, r * .16), (r * .9, r * .28)], 0, r, -r * .3, 10, 'x')
+        for s in (-1, 1): p.prism(fork, [(-r * .55, r * .8), (0, r * .75), (r * .75, h - r * .16), (-r * .35, h - r * .16)], r * .1, s * r * .38, 0, 0, 'x', 0)
+        p.box(fork, r * 1.3, r * .18, r * 1.3, 0, h - r * .18, 0, r=0)
+        if brake: p.box('vermil', r * .5, r * .16, r * .7, 0, r * 1.5, -r * 1.25, r=.003, rx=-18)
+    return p
+
+def b_plate(p, mat, w, h, x, y, z, rx=0, ry=0, rz=0, t=.006, bolts=0, r=.012):
+    """Пластина-табличка лицом к +Z, центр (x, y, z) на задней плоскости: ровное место под надпись."""
+    with p.at(x, y, z, rx, ry, rz):
+        p.prism(mat, rrect(w, h, r, 1), t, 0, 0, t / 2, axis='z', b=0)
+        if bolts:
+            for a in (-1, 1):
+                for b in ((-1, 1) if h > .09 else (0,)): p.cyl('zinc', .005, .004, a * (w / 2 - .012), b * (h / 2 - .012), t, seg=6, b=0, axis='z')
+    return p
+
+def b_tray(p, mat, w, h, d, x=0, y=0, z=0, t=.012, r=.03, flare=0.0, seg=2, inner=None):
+    """Лоток с открытым верхом: наружу и внутрь одной сеткой; flare — расширение кверху."""
+    S = [(0, w - flare, d - flare, r), (h, w, d, r), (h, w - 2 * t, d - 2 * t, max(r - t, .004)),
+        (t, w - flare - 2 * t, d - flare - 2 * t, max(r - t, .004))]
+    if inner:
+        with p.at(x, y, z):
+            rrings(p, mat, S[:3], seg, caps=(True, False))
+            rrings(p, inner, S[2:], seg, caps=(False, False)) if False else None
+            surf(p, inner, [[(a, q[0], -b) for a, b in [*rrect(q[1], q[2], q[3], seg), rrect(q[1], q[2], q[3], seg)[0]]] for q in S[2:]],
+                (0, h / 2, 0), False)
+            a = S[3]
+            p.add([(u, a[0], -v) for u, v in rrect(a[1], a[2], a[3], seg)], [list(range(4 * seg + 4))], inner)
+        return p
+    with p.at(x, y, z): rrings(p, mat, S, seg)
+    return p
+
+def b_sheets(p, mat, w, d, y, n, t=.006, seed=1, x=0, z=0, off=.012, gap=.0):
+    """Стопка листов с лёгким разнобоем краёв."""
+    R = random.Random(seed)
+    for i in range(n):
+        p.box(mat, w, t - gap, d, x + R.uniform(-off, off), y + i * t, z + R.uniform(-off, off), r=0, ry=R.uniform(-.25, .25))
+    return p
+
+def b_pallet(p, x=0, y=0, z=0, w=1.2, d=.8, h=.14, mat='wood', seed=3, lite=True):
+    """Поддон: доски вдоль X, бруски вдоль X сквозные под вилы с торца Z."""
+    R = random.Random(seed)
+    with p.at(x, y, z):
+        k = 5 if d < .9 else 7
+        bw = d / (k + (k - 1) * .32)
+        for i in range(k):
+            a = -d / 2 + bw / 2 + i * (d - bw) / (k - 1)
+            p.box(mat, w + R.uniform(-.008, .008), .022, bw, 0, h - .022, a, r=0, ry=R.uniform(-.35, .35))
+        for a in (-1, 0, 1):
+            p.box(mat, .11, .022, d, a * (w / 2 - .06), h - .044, 0, r=0)
+            for b in (-1, 0, 1): p.box('woodDark', .12, h - .066, .1, a * (w / 2 - .062), .022, b * (d / 2 - .055), r=0)
+        for b in (-1, 0, 1): p.box(mat, w, .022, .09, 0, 0, b * (d / 2 - .05), r=0)
+    return p
+
+def b_carton(p, w, h, d, x=0, y=0, z=0, ry=0, tape='paper', label=True, mat='cardboard'):
+    """Заклеенная коробка: клапаны, лента, ярлык."""
+    with p.at(x, y, z, ry=ry):
+        p.box(mat, w, h, d, r=.007)
+        p.box(tape, w * .999, .002, min(.05, d * .16), 0, h - .0005, 0, r=0)
+        for s in (-1, 1): p.box(tape, .002, min(.09, h * .4), min(.05, d * .16), s * w / 2, h - min(.09, h * .4), 0, r=0)
+        if label: p.panel('paper', min(.13, w * .4), min(.09, h * .4), w * .18, h * .45, d / 2 + .0015)
+    return p
+
+def b_legs4(p, mat, w, d, h, t=.05, y=0, foot='rubber'):
+    """Четыре квадратные ноги с опорами."""
+    for a in (-1, 1):
+        for b in (-1, 1):
+            p.box(mat, t, h, t, a * w / 2, y, b * d / 2, r=.006)
+            if foot: p.cyl(foot, t * .55, .02, a * w / 2, y - .02 if y > 0 else 0, b * d / 2, seg=8, b=0)
+    return p
+
+def b_mirror(f):
+    """Вызвать f(s) для обеих сторон."""
+    for s in (-1, 1): f(s)
