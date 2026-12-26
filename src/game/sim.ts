@@ -78,7 +78,7 @@ export function evaluate(m: MatId, t: number, s: CutSet, head: HeadState = CLEAN
   // --- прорезает ли вообще
   const scrape = off > h.d * 0.45,
     starve = o2 ? q < 0.35 : q < 0.3,
-    cold = m !== 'steel' && FUSION[m].leak * t >= p * 0.92,
+    cold = m !== 'steel' && FUSION[m].leak * t >= p * 0.9,
     through = !scrape && !starve && !cold && r * (1 + 0.05 * fe * fe) <= 1.35;
   if (!through) {
     const why: [string, string, string] = scrape
@@ -86,7 +86,13 @@ export function evaluate(m: MatId, t: number, s: CutSet, head: HeadState = CLEAN
       : starve
         ? ['Газа почти нет: расплав остался в щели и застыл.', `Поднимите давление примерно до ${num(b.bar)} бар.`, 'dross']
         : cold
-          ? ['Тепло утекает в лист быстрее, чем приходит. Шов только оплавлен.', 'Добавьте мощность, скорость тут не поможет.', 'power']
+          ? [
+              'Тепло утекает в лист быстрее, чем приходит. Шов только оплавлен.',
+              FUSION[m].leak * t >= LIMITS.p[1] * 0.9
+                ? 'Шести киловатт мало для такого листа. Возьмите тоньше.'
+                : 'Добавьте мощность, скорость тут не поможет.',
+              'power',
+            ]
           : af > 1.8 && r <= 1.35
             ? ['Луч размыт и не дошёл до низа листа.', fixFocus(fe, b.f), 'focus']
             : h.glass > 0.45 && s.v / goodSpeed(m, t, s.p, s.g) <= 1.3
