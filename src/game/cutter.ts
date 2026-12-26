@@ -13,6 +13,8 @@ interface Job {
   oy: number;
   d: number;
   result: CutResult;
+  /** Давление газа: азот шипит громче и выше кислорода. */
+  bar: number;
   stops: { at: number; run(): Promise<void> }[];
   progress?(k: number, parts: number, left: number): void;
   ok(): void;
@@ -81,7 +83,7 @@ export class Cutter {
     process.cutting({ on, pos: this.pos, pierce: s.k === 'pierce', d: j.d, result: j.result });
     const rough = 1 - j.result.score / 100;
     audio.loop('laser', on ? 1 : 0, rough);
-    audio.loop('gas', on ? 0.7 : 0.25, 0.5);
+    audio.loop('gas', on ? 0.7 : 0.25, j.bar);
     audio.loop('servo', on ? 0.25 : 0.8, on ? 0.3 : 0.9);
     for (const ev of e.sheet.advance(this.t, dt))
       if (ev === 'part') {

@@ -52,7 +52,7 @@ export function trialStep(g: Game): StepView {
         lines: [g.matName, `${fmt(set.p, 1)} кВт, ${fmt(set.v, 1)} м/мин`, `Фокус ${fmt(set.f, 1)} мм`],
       });
       g.cutter.speed = 1.4;
-      await g.cutter.start({ plan: p, d: g.thick(order.t), result: r });
+      await g.cutter.start({ plan: p, d: g.thick(order.t), result: r, bar: set.bar });
       machine.tower('ready');
       run.trial = r;
       run.tested = JSON.stringify(set);
