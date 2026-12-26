@@ -18,7 +18,6 @@ export function unloadStep(g: Game): StepView {
     };
   const take = async (i: number) => {
     flying++;
-    ctx.audio.play('knock');
     operator.act('work', 0.5);
     const p = sheet.take(i);
     draw();
@@ -89,9 +88,7 @@ export function unloadStep(g: Game): StepView {
   void g
     .busy(async () => {
       void g.go('loading');
-      ctx.audio.play('tableMove');
       await machine.table('out');
-      ctx.audio.play('tableStop');
       await operator.go('loading');
     })
     .then(ok => ok && (sheet.left() ? ready() : scrap()));

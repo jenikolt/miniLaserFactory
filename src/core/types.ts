@@ -244,7 +244,7 @@ export interface Entities {
 /** Процесс и музей разрезов: лазер, расплав, искры. Делает инженер процесса. */
 export interface Process {
   /** Рез в цехе: искры под листом и над ним, дым к вытяжке, свет. pos — мировая точка на верхней грани листа. */
-  cutting(o: { on: boolean; pos?: THREE.Vector3; pierce?: boolean; d?: number; result?: CutResult }): void;
+  cutting(o: { on: boolean; pos?: THREE.Vector3; pierce?: boolean; d?: number; result?: CutResult; gas?: GasId }): void;
   exhibits: {
     /** Источник: ток накачки 0..1 — светятся диоды, волокно, бежит луч. stage 0..4 выделяет узел: диоды, сумматор, активное волокно с решётками, выход, кабель; null — всё. */
     source(o: { k: number; stage: number | null }): void;

@@ -55,7 +55,10 @@ export function orderStep(g: Game): StepView {
         text(STEP_TEXT.order.lead, 'dim'),
         el('div', 'orders', ...rows, own),
         soon &&
-          text(`Ещё через ${left} ${plural(left, 'сданный заказ', 'сданных заказа', 'сданных заказов')} придёт заказчик: ${soon.who}.`, 'dim'),
+          text(
+            `Ещё через ${left} ${plural(left, 'сданный заказ', 'сданных заказа', 'сданных заказов')} придёт заказчик: ${soon.who}.`,
+            'dim',
+          ),
       ],
     });
   };

@@ -36,11 +36,7 @@ export function checkStep(g: Game): StepView {
               .busy(async () => {
                 void g.go('deburr');
                 await operator.go('deburr');
-                ctx.audio.loop('grinder', 1);
-                ctx.audio.loop('conveyor', 1);
                 await finish.deburr();
-                ctx.audio.loop('grinder', 0);
-                ctx.audio.loop('conveyor', 0);
                 if (run.dross > 0.35) g.spend('Лишняя шлифовка', Math.round(run.dross * 60) * 10);
                 run.dross = 0;
                 run.accepted = true;

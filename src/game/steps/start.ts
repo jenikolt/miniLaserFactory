@@ -19,7 +19,6 @@ export function startStep(g: Game): StepView {
   const doing: Record<string, () => Promise<void> | void> = {
     breaker: async () => {
       e.operator.act('work', 1);
-      ctx.audio.play('breaker');
       await e.utility.breaker(true);
       ctx.env.powerTo = 1;
       ctx.events.emit('shop', { what: 'power' });

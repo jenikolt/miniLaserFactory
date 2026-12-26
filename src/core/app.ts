@@ -8,6 +8,7 @@ import { Hotspots } from './hotspots';
 import { Taps } from './taps';
 import { Assets } from './assets';
 import { bake } from './bake';
+import { tidy } from './tidy';
 import { bindInput } from './input';
 import { active, tick } from './anim';
 import { createUI } from '../ui';
@@ -155,6 +156,7 @@ export async function boot(canvas: HTMLCanvasElement) {
     HALL_AREAS.map(a => stage.group(a)),
   );
   bake(stage.group('exhibit'));
+  tidy(stage.scene);
   const post = createPost(ctx);
   stage.onResize = (w, h, pr) => post.resize(w, h, pr);
   stage.resize();
@@ -187,9 +189,11 @@ export async function boot(canvas: HTMLCanvasElement) {
   // мировые матрицы считаем один раз за кадр и только для видимых областей
   ctx.scene.updateMatrixWorld();
   ctx.scene.matrixWorldAutoUpdate = false;
+  let skip = 0;
   const draw = (dt: number) => {
     for (const o of ctx.scene.children) if (o.visible) o.updateMatrixWorld();
-    if (shadows > 0) {
+    // на телефоне тень обновляется в каждом третьем кадре: это треть всех вызовов отрисовки
+    if (shadows > 0 && (qa || quality.level > 1 || ++skip % 3 === 0)) {
       stage.renderer.shadowMap.needsUpdate = true;
       shadows--;
     }

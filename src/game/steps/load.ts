@@ -38,7 +38,6 @@ export function loadStep(g: Game): StepView {
     void g
       .busy(async () => {
         open = i;
-        ctx.audio.play('tableMove');
         await sheet.cassette(i);
       })
       .then(ok => ok && draw());
@@ -60,9 +59,7 @@ export function loadStep(g: Game): StepView {
         await sheet.fetch(spec);
         await sheet.cassette(null);
         void g.go('machine');
-        ctx.audio.play('tableMove');
         await machine.table('in');
-        ctx.audio.play('tableStop');
         g.run.loaded = true;
         g.persist();
       })

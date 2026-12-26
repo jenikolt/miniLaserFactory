@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Ctx } from '../core/types';
 import { MACHINE } from '../core/layout';
 import { damp } from '../core/anim';
-import type { CutResult, Plan } from './schema';
+import type { CutResult, GasId, Plan } from './schema';
 import { sample } from './geo';
 /** Толщина листа в сцене: преувеличена, чтобы 1 мм и 10 мм различались на глаз. */
 export const thick = (t: number) => 0.01 + t * 0.0042;
@@ -15,6 +15,7 @@ interface Job {
   result: CutResult;
   /** Давление газа: азот шипит громче и выше кислорода. */
   bar: number;
+  gas: GasId;
   stops: { at: number; run(): Promise<void> }[];
   progress?(k: number, parts: number, left: number): void;
   ok(): void;
@@ -80,7 +81,7 @@ export class Cutter {
     e.machine.head(x, y, this.h);
     this.head = [x, y];
     this.pos.set(MACHINE.bed[0] + x, MACHINE.bed[1] + j.d, MACHINE.bed[2] - y);
-    process.cutting({ on, pos: this.pos, pierce: s.k === 'pierce', d: j.d, result: j.result });
+    process.cutting({ on, pos: this.pos, pierce: s.k === 'pierce', d: j.d, result: j.result, gas: j.gas });
     const rough = 1 - j.result.score / 100;
     audio.loop('laser', on ? 1 : 0, rough);
     audio.loop('gas', on ? 0.7 : 0.25, j.bar);

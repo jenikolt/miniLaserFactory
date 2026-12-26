@@ -147,6 +147,7 @@ export function cutStep(g: Game): StepView {
       d: g.thick(order.t),
       result: res,
       bar: run.set.bar,
+      gas: run.set.g,
       stops: list.map(i => ({ at: i.at, run: () => ask(i) })),
       progress(k, parts, sec) {
         progress.set(k);

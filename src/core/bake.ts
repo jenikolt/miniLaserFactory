@@ -74,6 +74,30 @@ export function bake(root: THREE.Group, cell = 0, zone?: (box: THREE.Box3) => st
       m.layers.disableAll();
     }
   }
+  // тени всей неподвижной обстановки — одна сетка из одних вершин: в проходе тени материал не важен
+  const cast = [...bins.values()].filter(
+    b => b.cast && b.mat.side === THREE.FrontSide && !b.mat.alphaTest && !(b.mat as THREE.MeshStandardMaterial).alphaMap,
+  );
+  if (cast.length > 1) {
+    const all = cast.flatMap(b => b.geo),
+      pos = new Float32Array(all.reduce((n, g) => n + g.attributes.position.array.length, 0));
+    let at = 0;
+    for (const g of all) {
+      pos.set(g.attributes.position.array as Float32Array, at);
+      at += g.attributes.position.array.length;
+    }
+    const g = new THREE.BufferGeometry(),
+      m = new THREE.Mesh(g, EMPTY);
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    m.name = 'baked:тень';
+    m.castShadow = true;
+    m.matrixAutoUpdate = false;
+    // на экран не попадает: рисуется только в карту теней
+    m.onBeforeShadow = () => g.setDrawRange(0, Infinity);
+    m.onBeforeRender = () => g.setDrawRange(0, 0);
+    root.add(m);
+    for (const b of cast) b.cast = false;
+  }
   for (const b of bins.values()) {
     const g = b.geo.length > 1 ? mergeGeometries(b.geo) : b.geo[0];
     if (!g) {

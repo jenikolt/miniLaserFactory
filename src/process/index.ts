@@ -1,7 +1,6 @@
 // Инженер процесса: искры и дым реза в цехе, живые экспонаты музея разрезов. Заполняет ctx.process.
 import * as THREE from 'three';
 import type { Ctx, Part } from '../core/types';
-import type { GasId } from '../game/schema';
 import { EXHIBIT_AT, type ExhibitId } from '../core/layout';
 import { CutZone } from './cut/zone';
 import { SourceExhibit } from './source';
@@ -26,16 +25,8 @@ export function createProcess(ctx: Ctx): Part {
       return { e, top, ball: new THREE.Sphere(new THREE.Vector3(p[0], p[1] + 1.3, p[2]), 2.5) };
     });
   ctx.group('machine').add(shop.root);
-  // какой газ идёт, цех уже знает: вентиль открывает игра
-  const util = ctx.entities.utility,
-    valve = util.gas;
-  let gas: GasId = 'n2';
-  util.gas = (g, bar) => {
-    if (g) gas = g;
-    valve.call(util, g, bar);
-  };
   ctx.process = {
-    cutting: o => shop.set(o, gas),
+    cutting: o => shop.set(o),
     exhibits: { source: o => x.source.set(o), head: o => x.head.set(o), cut: o => x.cut.set(o), motion: o => x.motion.set(o) },
   };
   const fr = new THREE.Frustum(),

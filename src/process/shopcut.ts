@@ -1,12 +1,11 @@
 // Рез в цехе: сноп искр под листом, брызги над ним, вспышка прожига, дым в вытяжку, раскалённый след. Пишет ctx.env.arc.
 import * as THREE from 'three';
 import type { Ctx, Process } from '../core/types';
-import type { GasId } from '../game/schema';
 import { clamp, damp } from '../core/anim';
 import { glow, puffs, streaks } from './fx';
 import { additive, HEAT, NOISE, OUT, type U } from './glsl';
 
-type Opts = Parameters<Process['cutting']>[0] & { gas?: GasId };
+type Opts = Parameters<Process['cutting']>[0];
 const TRAIL = 72,
   /** Сколько секунд остывает след. */
   COOL = 2.4,
@@ -152,8 +151,7 @@ export class ShopCut {
       ORDER - 1,
     );
   }
-  /** gas — подсказка снаружи: газ последнего режима. */
-  set(o: Opts, gas: GasId) {
+  set(o: Opts) {
     this.on = o.on && !!o.pos;
     if (o.pierce && this.on && !this.pierce) this.flash = 1;
     this.pierce = !!o.pierce && this.on;
@@ -161,7 +159,7 @@ export class ShopCut {
     this.sleep = false;
     const p = this.u.uP.value as THREE.Vector3,
       r = o.result,
-      g = o.gas ?? gas;
+      g = o.gas ?? 'n2';
     p.copy(o.pos!);
     if (o.d) this.u.uD.value = clamp(o.d, 0.002, 0.1);
     this.to.gas = g === 'o2' ? 1 : g === 'air' ? 0.35 : 0;
