@@ -20,7 +20,7 @@ import { createEntities } from '../entities';
 import { createProcess } from '../process';
 import { createAudio } from '../audio';
 import { createGame } from '../game';
-import { bestNozzle, ideal } from '../game/sim';
+import { bestNozzle, evaluate, ideal } from '../game/sim';
 declare const __TEXTURES__: string[];
 const KEY = 'mlf:';
 function storage() {
@@ -238,7 +238,7 @@ export async function boot(canvas: HTMLCanvasElement) {
     rig,
     THREE,
     perf,
-    sim: { ideal, bestNozzle },
+    sim: { ideal, bestNozzle, evaluate },
     get frames() {
       return frames;
     },

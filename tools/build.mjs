@@ -19,6 +19,17 @@ for (const f of textures()) cpSync(path.join(A, 'textures', f), path.join(site, 
 put('app.js', js);
 put('app.css', css);
 put('.nojekyll', '');
+// код и шрифты под чужими лицензиями: их тексты едут вместе с игрой
+put(
+  'licenses.txt',
+  [
+    ['three.js', 'three'],
+    ['Sofia Sans', '@fontsource/sofia-sans'],
+    ['Sofia Sans Condensed', '@fontsource/sofia-sans-condensed'],
+  ]
+    .map(([n, d]) => `${n}\n\n${readFileSync(path.join(ROOT, 'node_modules', d, 'LICENSE'), 'utf8')}`)
+    .join('\n\n'),
+);
 put(
   'manifest.webmanifest',
   JSON.stringify(
