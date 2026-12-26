@@ -1,0 +1,160 @@
+// Кассетный стеллаж: пять выдвижных ярусов с листами и бирками.
+import * as THREE from 'three';
+import { AT, SHEET } from '../core/layout';
+import { damp, ease, lerp } from '../core/anim';
+import { tapBox } from '../core/taps';
+import { MATERIALS } from '../game/data';
+import type { Ctx, SheetSpec } from '../core/types';
+import { Rough, Track, dyn, eachMesh, node, take, v3 } from './kit';
+import { rough } from './rough';
+/** Полный вылет кассеты: лист целиком выходит из-под верхних ярусов. */
+export const PULL = 2.86;
+const N = 5,
+  FONT = '"Sofia Sans Condensed", "Arial Narrow", sans-serif',
+  DEFAULT: SheetSpec[] = [
+    { mat: 'steel', t: 6 },
+    { mat: 'inox', t: 2 },
+    { mat: 'alu', t: 3 },
+    { mat: 'brass', t: 2 },
+    { mat: 'copper', t: 2 },
+  ];
+export class Cassettes {
+  list: SheetSpec[] = DEFAULT;
+  /** Выдвинутая кассета. */
+  out: number | null = null;
+  readonly pull = [0, 0, 0, 0, 0];
+  private track = new Track();
+  private nodes: THREE.Object3D[] = [];
+  private home: number[] = [];
+  private stacks: THREE.Object3D[] = [];
+  private top: number[] = [];
+  private boxes: THREE.Mesh[] = [];
+  private canvas = document.createElement('canvas');
+  private tex: THREE.CanvasTexture;
+  private glow: THREE.MeshBasicMaterial[] = [];
+  /** Игрок выбирает кассету: бирка под курсором ярче. */
+  hot = -1;
+  onMove: ((level: number, open: boolean) => void) | null = null;
+  constructor(private ctx: Ctx) {
+    const rack = take(ctx, 'rack', rough(ctx, 'rack'));
+    rack.position.set(...AT.rack);
+    ctx.group('storage').add(rack);
+    this.canvas.width = 512;
+    this.canvas.height = 128 * N;
+    this.tex = new THREE.CanvasTexture(this.canvas);
+    this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.tex.anisotropy = 4;
+    const box = new THREE.Box3();
+    for (let i = 0; i < N; i++) {
+      const n = node(rack, 'c' + i);
+      this.nodes.push(n);
+      this.home.push(n.position.x);
+      let s = n.getObjectByName('stack');
+      if (!s) {
+        s = new Rough(ctx).box('steel', [SHEET.w, 0.05, SHEET.h], [0, 0.06, 0], 0.002).build();
+        s.name = 'stack';
+        n.add(s);
+      }
+      this.stacks.push(s);
+      rack.updateMatrixWorld(true);
+      this.top.push(box.setFromObject(s, true).max.y);
+      this.boxes.push(tapBox(n, [3.1, 0.4, 1.66], [0.05, 0.12, 0]));
+      // бирка на торце, лицом к зрителю: металл и толщина
+      const g = new THREE.PlaneGeometry(0.62, 0.155),
+        uv = g.attributes.uv;
+      for (let k = 0; k < 4; k++) uv.setY(k, (N - 1 - i + uv.getY(k)) / N);
+      const m = new THREE.MeshBasicMaterial({ map: this.tex, name: 'rack-label' }),
+        tag = dyn(new THREE.Mesh(g, m));
+      tag.position.set(0.95, -0.005, 0.838);
+      n.add(tag);
+      this.glow.push(m);
+      ctx.taps.add({
+        id: 'ent-cassette' + i,
+        obj: this.boxes[i],
+        label: () => `${MATERIALS[this.list[i].mat].name}, ${this.list[i].t} мм`,
+        card: 'rack',
+        say: () => MATERIALS[this.list[i].mat].fact || 'Каждому листу своя полка: лист с чужим режимом — это брак.',
+      });
+    }
+    this.stock(DEFAULT);
+  }
+  stock(list: SheetSpec[]) {
+    this.list = Array.from({ length: N }, (_, i) => list[i] ?? list[i % Math.max(1, list.length)] ?? DEFAULT[i]);
+    this.list.forEach((s, i) => eachMesh(this.stacks[i], m => (m.material = this.ctx.mats.sheet(s.mat))));
+    this.draw();
+  }
+  private draw() {
+    const x = this.canvas.getContext('2d')!;
+    this.list.forEach((s, i) => {
+      const y = i * 128;
+      x.fillStyle = '#f3ecd9';
+      x.fillRect(0, y, 512, 128);
+      x.fillStyle = '#' + MATERIALS[s.mat].color.toString(16).padStart(6, '0');
+      x.fillRect(0, y, 74, 128);
+      x.fillStyle = '#2b2f30';
+      x.fillRect(74, y, 5, 128);
+      x.font = `800 74px ${FONT}`;
+      x.textAlign = 'left';
+      x.fillText(MATERIALS[s.mat].name, 98, y + 88, 250);
+      x.fillStyle = '#c23c25';
+      x.textAlign = 'right';
+      x.fillText(s.t + ' мм', 494, y + 88, 150);
+    });
+    this.tex.needsUpdate = true;
+  }
+  /** Уровень, где лежит такой лист. */
+  find(s: SheetSpec) {
+    const exact = this.list.findIndex(q => q.mat === s.mat && q.t === s.t),
+      near = this.list.findIndex(q => q.mat === s.mat);
+    return exact >= 0 ? exact : near >= 0 ? near : 0;
+  }
+  /** Мировая точка верхнего листа. */
+  spot(i: number, o = new THREE.Vector3()) {
+    return o.set(AT.rack[0] + this.pull[i] * PULL, this.top[i], AT.rack[2]);
+  }
+  private set(i: number, k: number) {
+    this.pull[i] = k;
+    this.nodes[i].position.x = this.home[i] + k * PULL;
+  }
+  async open(i: number | null): Promise<void> {
+    const from = [...this.pull],
+      live = this.track.begin(),
+      busy = from.some((k, j) => (j === i ? k < 0.999 : k > 0.001));
+    this.out = i;
+    if (!busy) return;
+    const shut = from.some((k, j) => j !== i && k > 0.001),
+      pos = v3(AT.rack);
+    this.ctx.audio.play('tableMove', { pos, rate: 1.25, gain: 0.7 });
+    if (shut) {
+      from.forEach((k, j) => j !== i && k > 0.001 && this.onMove?.(j, false));
+      await this.track.run(live, 1.2, k => from.forEach((f, j) => j !== i && f > 0 && this.set(j, lerp(f, 0, k))));
+      if (live()) this.ctx.audio.play('tableStop', { pos, gain: 0.5 });
+    }
+    if (i !== null && live()) {
+      const a = this.pull[i];
+      this.onMove?.(i, true);
+      // тяжёлая кассета: трогается с усилием, у упора чуть отыгрывает назад
+      await this.track.run(live, 1.7, k => this.set(i, lerp(a, 1, k) - Math.sin(Math.max(0, k - 0.9) * 31.4) * 0.006), ease.io);
+      if (live()) this.ctx.audio.play('tableStop', { pos, gain: 0.6 });
+    }
+  }
+  pick(ray: THREE.Raycaster): number | null {
+    let best: number | null = null,
+      d = Infinity;
+    this.boxes.forEach((b, i) => {
+      const h = ray.intersectObject(b, false)[0];
+      if (h && h.distance < d) {
+        d = h.distance;
+        best = i;
+      }
+    });
+    this.hot = best ?? -1;
+    return best;
+  }
+  update(dt: number) {
+    this.glow.forEach((m, i) => {
+      const k = damp(m.color.r, this.hot === i ? 1.15 : 0.82, 10, dt);
+      m.color.setRGB(k, k, k);
+    });
+  }
+}
