@@ -90,7 +90,7 @@ function hallImpulse(ac: BaseAudioContext, sec: number) {
   return b;
 }
 export type Bus = 'ui' | 'near' | 'shop' | 'far';
-interface Voice {
+export interface Voice {
   src: AudioBufferSourceNode;
   g: GainNode;
   nodes: AudioNode[];
@@ -181,7 +181,10 @@ export class Engine {
     this.radio.connect(this.volRadio).connect(wall);
   }
   volume(kind: 'all' | 'radio', v: number) {
-    (kind === 'all' ? this.vol : this.volRadio).gain.setTargetAtTime(clamp(v, 0, 1) ** 1.6, this.ac.currentTime, 0.03);
+    // у радио середина ползунка — «в уровень с фоном цеха»
+    const g = clamp(v, 0, 1) ** 1.6;
+    if (kind === 'all') this.vol.gain.setTargetAtTime(g, this.ac.currentTime, 0.03);
+    else this.volRadio.gain.setTargetAtTime(g * 3.03, this.ac.currentTime, 0.03);
   }
   /** Общий кран: выключение за сотую секунды, без щелчка. */
   open(on: boolean) {
@@ -207,7 +210,7 @@ export class Engine {
       hear(this.cam, o.pos.x, o.pos.y, o.pos.z, w);
       level *= w.gain;
     }
-    if (level < 0.004) return;
+    if (level < 0.004) return null;
     if (this.voices.size + this.held >= this.max) this.steal();
     const src = ac.createBufferSource(),
       g = ac.createGain(),
@@ -235,6 +238,7 @@ export class Engine {
       for (const n of nodes) n.disconnect();
     };
     src.start(at);
+    return v;
   }
   /** Место новому: уходит тот, кому осталось меньше всего звучать и кто тише. */
   private steal() {
@@ -248,10 +252,14 @@ export class Engine {
         worst = v;
       }
     }
-    if (!worst) return;
-    this.voices.delete(worst);
-    worst.g.gain.setTargetAtTime(0, now, 0.006);
-    worst.src.stop(now + 0.04);
+    if (worst) this.hush(worst);
+  }
+  /** Оборвать голос без щелчка. */
+  hush(v: Voice) {
+    if (!this.voices.delete(v)) return;
+    const now = this.ac.currentTime;
+    v.g.gain.setTargetAtTime(0, now, 0.006);
+    v.src.stop(now + 0.04);
   }
 }
 export const at3 = (a: V3) => ({ x: a[0], y: a[1], z: a[2] });

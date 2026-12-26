@@ -374,3 +374,18 @@ test('радио: каждый раз следующая станция, про�
   await go(55);
   assert.ok(ac().playing >= 3, 'музыка не продолжилась');
 });
+test('радио выключили при выключенном звуке — после включения тишина', async () => {
+  const { s, go, ac } = scene();
+  s.unlock();
+  s.loop('hall', 0);
+  s.next = { far: 1e9, bird: 1e9, cricket: 1e9, jet: 1e9 };
+  s.radio(true);
+  await go(3);
+  s.mute(true);
+  await go(0.5);
+  s.radio(false);
+  s.mute(false);
+  await go(3);
+  assert.equal(ac().playing, 0);
+  assert.equal(s.engine.held, 0);
+});

@@ -2,7 +2,7 @@
 import type * as THREE from 'three';
 import { AT } from '../core/layout';
 import type { Bank } from './bank';
-import { Spot, at3, hear, type Engine, type Heard } from './engine';
+import { Spot, at3, hear, type Engine, type Heard, type Voice } from './engine';
 import { RSR, STATIONS, play, type Pass } from './tunes';
 const HERE = at3(AT.coffee);
 /** Громкость у приёмника: музыка — фон, а не концерт. С расстоянием слабеет вдвое медленнее прочего, иначе из общего вида её нет. */
@@ -21,6 +21,8 @@ export class Radio {
   private tail: AudioNode[] = [];
   private w: Heard = { gain: 1, pan: 0, lp: 17000 };
   private quiet = 0;
+  /** Шорох эфира: обрывается вместе с выключением. */
+  private hiss: Voice | null = null;
   constructor(private bank: Bank) {}
   set(on: boolean, e: Engine | null) {
     if (on === this.on) return;
@@ -38,7 +40,7 @@ export class Radio {
   }
   private noise(e: Engine) {
     const b = this.bank.shot(e.ac, 'tuning');
-    if (b) e.shot(b, { bus: 'shop', gain: 1, rate: 1, pos: HERE });
+    if (b) this.hiss = e.shot(b, { bus: 'shop', gain: 1, rate: 1, pos: HERE });
     this.next = e.ac.currentTime + 0.95;
   }
   /** duck 0..1 — работает станок, музыка уступает. */
@@ -49,7 +51,7 @@ export class Radio {
     }
     if (!this.next) this.noise(e);
     if (this.job) {
-      const end = performance.now() + (this.src ? 1.2 : 5);
+      const end = performance.now() + (this.src ? 1 : 3);
       do {
         const r = this.job.next();
         if (r.done) {
@@ -108,6 +110,8 @@ export class Radio {
   private stop(e: Engine | null) {
     this.job = null;
     this.ready = null;
+    if (e && this.hiss) e.hush(this.hiss);
+    this.hiss = null;
     if (!e || !this.spot) return;
     const now = e.ac.currentTime;
     this.spot.gain.to(0, now, 0.03);

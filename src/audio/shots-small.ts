@@ -106,8 +106,9 @@ export const SMALL = {
     n: 2,
     make(s) {
       mallet(s, 233.1, 0.5, 0, 0.26);
-      mallet(s, 185, 0.55, 0.15, 0.36);
-      wood(s, 120, 0.2, 0.15);
+      const at = jit(s.r, 0.15, 0.06);
+      mallet(s, 185, 0.55, at, 0.36);
+      wood(s, 120, 0.2, at);
     },
   },
   win: {
@@ -378,7 +379,7 @@ export const SMALL = {
   },
   step: {
     sec: 0.27,
-    lv: -37,
+    lv: -32,
     n: 5,
     make(s) {
       const toe = jit(s.r, 0.085, 0.15);

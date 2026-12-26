@@ -67,7 +67,7 @@ export class Sound implements AudioApi {
   private engine: Engine | null = null;
   private live: AudioContext | null = null;
   private muted = false;
-  private vol = { all: 1, radio: 1 };
+  private vol = { all: 1, radio: 0.5 };
   private time = 0;
   /** Сколько ещё дать громкости угаснуть, прежде чем остановить контекст. */
   private fade = 0;
@@ -156,7 +156,7 @@ export class Sound implements AudioApi {
     this.loops.set(n, k, tone);
   }
   radio(on: boolean) {
-    this.tuner.set(on, this.awake ? this.engine : null);
+    this.tuner.set(on, !on || this.awake ? this.engine : null);
   }
   get radioOn() {
     return this.tuner.on;
