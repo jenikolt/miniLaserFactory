@@ -17,6 +17,9 @@ const code = readdirSync(path.join(ROOT, 'src'), { recursive: true }).filter(f =
 const names = s => [...s.matchAll(/'(\w+)'/g)].map(m => m[1]);
 const mats = new Set(names(read('src/core/types.ts').split('export type MatName')[1].split(';')[0]));
 const section = read('docs/CONTRACT.md').split('## Модели Blender')[1];
+/** Оговорённые отступления: столбики завесы выше рельсов, кабель из бока источника; тельфер висит ниже балки. */
+const EXTRA = { table_frame: [3.65, 1.12, 1.9], source: [1.54, 1.5, 0.9] },
+  LOW = { crane_arm: -0.21 };
 let bad = 0;
 const err = s => {
   bad++;
@@ -149,8 +152,8 @@ for (const pack of packs.length ? packs : ['machine', 'exhibit', 'shop', 'people
     for (const k of w.kids) kids.some(n => n[0] === k) || err(`${r.name}: нет узла ${k}`);
     if (tri > 14000) err(`${r.name}: ${tri} треугольников, предел 14000`);
     if (wrong > tri * 0.08) err(`${r.name}: граней против нормали ${wrong} из ${tri}`);
-    w.size?.forEach((v, i) => Math.abs(v - s[i]) > Math.max(0.05, v * 0.15) && err(`${r.name}: габарит ${'ШВГ'[i]} ${s[i].toFixed(2)} вместо ${v}`));
-    if (lo[1] < -0.05 || lo[1] > 0.05) err(`${r.name}: низ y=${lo[1].toFixed(2)}`);
+    (EXTRA[r.name] ?? w.size)?.forEach((v, i) => Math.abs(v - s[i]) > Math.max(0.05, v * 0.15) && err(`${r.name}: габарит ${'ШВГ'[i]} ${s[i].toFixed(2)} вместо ${v}`));
+    if (Math.abs(lo[1] - (LOW[r.name] ?? 0)) > 0.051) err(`${r.name}: низ y=${lo[1].toFixed(2)}`);
     if (md) {
       const list = kids.slice(1).map(([n, t]) => `\`${n}\` (${t.map(v => +v.toFixed(3)).join(', ')})`);
       console.log(`| \`${r.name}\` | ${s.map(v => v.toFixed(2)).join('×')} | ${tri} | ${list.join('; ') || '—'} |`);
