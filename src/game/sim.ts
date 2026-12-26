@@ -321,10 +321,10 @@ export function camReport(shape: Shape, items: Item[], cam: Cam, m: MatId, t: nu
   // мелкая вырезанная деталь проваливается углом между ламелями; тонкую ещё и сдувает газом
   const loose = clamp(0.08 + 0.75 * small + (t <= 1 ? 0.1 : 0) + (cam.order === 'spread' ? 0.08 : 0)),
     tip = loose * [1, 0.3, 0.12][cam.joints];
-  // тепло копится, если соседние детали режут подряд; толще лист и уже перемычка — хуже
-  const thick = clamp(0.35 + t * 0.055 + (m === 'inox' ? 0.12 : 0)),
+  // тепло копится, если соседние детали режут подряд; хуже всего толстый лист, горящий кислород и узкая полоска между деталями
+  const thick = clamp(0.35 + t * 0.055 + (m === 'inox' ? 0.12 : bestGas(m, t) === 'o2' ? 0.2 : 0)),
     tight = clamp((minGap - cam.gap) / minGap),
-    hot = clamp({ row: 0.6, snake: 0.5, spread: 0.12 }[cam.order] * thick + tight * 0.6);
+    hot = clamp({ row: 0.68, snake: 0.5, spread: 0.12 }[cam.order] * thick + tight * 0.6);
   if (cam.gap < minGap)
     notes.push({
       bad: tight > 0.4 ? 2 : 1,
