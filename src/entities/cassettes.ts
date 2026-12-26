@@ -12,6 +12,8 @@ import { rough } from './rough';
 /** Полный вылет кассеты: лист целиком выходит из-под верхних ярусов. */
 export const PULL = 2.82;
 const N = 5,
+  /** Вершин бирок на ярус: сбоку и две на торце. */
+  QUAD = 12,
   FONT = '"Sofia Sans Condensed", "Arial Narrow", sans-serif',
   DEFAULT: SheetSpec[] = [
     { mat: 'steel', t: 6 },
@@ -20,6 +22,11 @@ const N = 5,
     { mat: 'brass', t: 2 },
     { mat: 'copper', t: 2 },
   ];
+/** Факты, которые в облачко целиком не помещаются. */
+const SHORT: Partial<Record<SheetSpec['mat'], string>> = {
+  inox: 'Нержавейку режут азотом: плёнка хрома цела, и кромка остаётся светлой.',
+  brass: 'Медь с цинком. Холодная отражает почти весь луч, а цинк закипает первым.',
+};
 export class Cassettes {
   list: SheetSpec[] = DEFAULT;
   /** Выдвинутая кассета. */
@@ -44,7 +51,7 @@ export class Cassettes {
     rack.position.set(...AT.rack);
     ctx.group('storage').add(rack);
     this.canvas.width = 512;
-    this.canvas.height = 128 * N;
+    this.canvas.height = 128 * N + 5 * 138;
     this.tex = new THREE.CanvasTexture(this.canvas);
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.anisotropy = 4;
@@ -69,18 +76,27 @@ export class Cassettes {
       // бирка на торце, лицом к зрителю: металл и толщина
       const g = new THREE.PlaneGeometry(0.62, 0.155).translate(0.95, n.position.y - 0.005, 0.838),
         uv = g.attributes.uv;
-      for (let k = 0; k < 4; k++) uv.setY(k, (N - 1 - i + uv.getY(k)) / N);
+      for (let k = 0; k < 4; k++) uv.setY(k, 1 - ((i + 1 - uv.getY(k)) * 128) / this.canvas.height);
       g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12).fill(0.82), 3));
       cards.push(g);
+      // таблички на торце кассеты: номер яруса и предел нагрузки
+      for (const z of [-0.52, 0.52]) {
+        const e = new THREE.PlaneGeometry(0.256, 0.069).rotateY(Math.PI / 2).translate(1.5475, n.position.y - 0.008, z),
+          t = e.attributes.uv;
+        for (let k = 0; k < 4; k++) t.setY(k, 1 - (128 * N + (i + 1 - t.getY(k)) * 138) / this.canvas.height);
+        e.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12).fill(0.82), 3));
+        cards.push(e);
+      }
       ctx.taps.add({
         id: 'ent-cassette' + i,
         obj: this.boxes[i],
         label: () => `${MATERIALS[this.list[i].mat].name}, ${this.list[i].t} мм`,
         card: 'rack',
-        say: () => MATERIALS[this.list[i].mat].fact || 'Каждому листу своя полка: лист с чужим режимом — это брак.',
+        say: () =>
+          SHORT[this.list[i].mat] ?? MATERIALS[this.list[i].mat].fact ?? 'Каждому листу своя полка: лист с чужим режимом — это брак.',
       });
     }
-    // бирки одной сеткой: четыре вершины на ярус, ездят вместе с кассетой
+    // бирки одной сеткой: ездят вместе с кассетой
     const tags = dyn(
       new THREE.Mesh(mergeGeometries(cards), new THREE.MeshBasicMaterial({ map: this.tex, vertexColors: true, name: 'rack-label' })),
     );
@@ -113,6 +129,16 @@ export class Cassettes {
       x.fillStyle = '#c23c25';
       x.textAlign = 'right';
       x.fillText(s.t + ' мм', 494, y + 88, 150);
+      const e = 128 * N + i * 138;
+      x.fillStyle = '#f3ecd9';
+      x.fillRect(0, e, 512, 138);
+      x.fillStyle = '#2b2f30';
+      x.font = `800 112px ${FONT}`;
+      x.textAlign = 'left';
+      x.fillText('№ ' + (i + 1), 34, e + 108, 200);
+      x.font = `600 74px ${FONT}`;
+      x.textAlign = 'right';
+      x.fillText('до 3 т', 484, e + 96, 220);
     });
     this.tex.needsUpdate = true;
   }
@@ -130,7 +156,7 @@ export class Cassettes {
     this.pull[i] = k;
     this.nodes[i].position.x = this.home[i] + k * PULL;
     const p = this.cards.attributes.position;
-    for (let v = i * 4; v < i * 4 + 4; v++) p.setX(v, this.cardX[v * 3] + k * PULL);
+    for (let v = i * QUAD; v < (i + 1) * QUAD; v++) p.setX(v, this.cardX[v * 3] + k * PULL);
     p.needsUpdate = true;
   }
   async open(i: number | null): Promise<void> {
@@ -174,7 +200,7 @@ export class Cassettes {
       const to = this.hot === i ? 1.15 : 0.82;
       if (Math.abs(this.glow[i] - to) < 0.004) continue;
       const k = (this.glow[i] = damp(this.glow[i], to, 10, dt));
-      for (let v = i * 4; v < i * 4 + 4; v++) c.setXYZ(v, k, k, k);
+      for (let v = i * QUAD; v < (i + 1) * QUAD; v++) c.setXYZ(v, k, k, k);
       c.needsUpdate = true;
     }
   }

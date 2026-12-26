@@ -11,6 +11,7 @@ import { Caliper } from './caliper';
 import { Rough, Track, dyn, eachMesh, node, take, v3 } from './kit';
 import { partGeometry, thick } from './plate';
 import { fuse } from './fuse';
+import { label } from './label';
 import { rough } from './rough';
 import { Sample } from './sample';
 import type { Truck } from './truck';
@@ -36,6 +37,7 @@ export class Finish implements Pick<Entities, 'finish'> {
   private cartTop = 0.8;
   private crate: THREE.Group;
   private crateAt = v3(AT.crate);
+  private tag = label(0.336, 0.156, '#f3ecd9', '#2b2f30');
   private belt: THREE.Object3D;
   private beltY = 0.9;
   private tr = new Track();
@@ -90,6 +92,9 @@ export class Finish implements Pick<Entities, 'finish'> {
     const g = dyn(take(this.ctx, 'crate', rough(this.ctx, 'crate')));
     this.ctx.group('ship').add(g);
     fuse(g, ['wood']);
+    this.tag.mesh.position.set(0, 0.285, 0.5555);
+    g.add(this.tag.mesh);
+    this.tag.set('СВОБОДЕН');
     g.position.copy(this.crateAt);
     this.ctx.taps.add({
       id: 'ent-crate',
@@ -100,6 +105,11 @@ export class Finish implements Pick<Entities, 'finish'> {
         this.batch?.count('crate') ? 'Уложили, пересчитали. Лишних нет, что приятно.' : 'Пока пусто. Пахнет сосной и хорошими намерениями.',
     });
     return g;
+  }
+  /** Имя заказчика на ящике: заказ берём из сохранения игры. */
+  private address() {
+    const who = this.ctx.save.get<{ run?: { order?: { who?: string } } } | null>('game', null)?.run?.order?.who;
+    this.tag.set(who || 'ЗАКАЗ', 'лазер · 1 место');
   }
   /* ---------- раскладка ---------- */
   private cols(b: Batch) {
@@ -182,6 +192,7 @@ export class Finish implements Pick<Entities, 'finish'> {
   }
   /** Подогнать партию к нужной стадии, если игра перескочила шаги (перезагрузка страницы). */
   private catchUp(to: 'sort' | 'cart' | 'crate') {
+    if (to !== 'sort') this.address();
     const b = this.batch;
     if (!b) return;
     let n = 0;
@@ -469,6 +480,7 @@ export class Finish implements Pick<Entities, 'finish'> {
     }
     void T.leave(live).then(() => T.arrive(live));
     // новый пустой ящик и следующая машина
+    this.tag.set('СВОБОДЕН');
     at.set(...AT.crate);
     this.crate.visible = true;
     A.play('knock', { pos: at, rate: 0.7 });

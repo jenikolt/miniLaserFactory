@@ -8,6 +8,7 @@ import type { Finish } from './finish';
 import { dyn, node, take } from './kit';
 import { Person, VIA, type Act, type P2 } from './person';
 import { fuse } from './fuse';
+import { label } from './label';
 import { rough } from './rough';
 /** Куда отойти оператору, когда камера смотрит на его рабочее место в упор. */
 const ASIDE: Partial<Record<StationId | 'rest', { p: P2; face: number; pose: string[] }>> = {
@@ -140,6 +141,14 @@ export class People implements Pick<Entities, 'operator'> {
       'Водитель: «Довезу хоть котельную, хоть снежинки. Снежинки бережнее».',
       'Водитель: «Груз крепим ремнями. Честное слово не держит».',
     ]);
+    // шильдик с обоих бортов
+    for (const s of [-1, 1]) {
+      const l = label(0.4, 0.1, '#23282a', '#f2b52c');
+      l.set('ВОЛ-15 · 1,5 т');
+      l.mesh.position.set(s * 0.409, 0.68, -0.58);
+      l.mesh.rotation.y = (s * Math.PI) / 2;
+      fork.add(l.mesh);
+    }
     T.add({
       id: 'ent-forklift',
       obj: tapBox(fork, [1, 1.7, 2.1], [0, 0.85, 0]),

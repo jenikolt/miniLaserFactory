@@ -223,7 +223,7 @@ export class Person {
       const n = Math.floor(p / PI);
       if (n !== this.steps) {
         this.steps = n;
-        if (this.stepSound) this.ctx.audio.play('step', { pos: this.over(TMP, 0), gain: 0.35 });
+        if (this.stepSound) this.ctx.audio.play('step', { pos: this.over(TMP, 0), gain: 0.65 });
       }
       return;
     }
