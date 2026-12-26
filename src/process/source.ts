@@ -2,84 +2,59 @@
 import * as THREE from 'three';
 import type { Ctx } from '../core/types';
 import { damp, lerp } from '../core/anim';
-import { exhibit, Poly, spline, swap } from './model';
+import { exhibit, Poly, spline } from './model';
 import { dim, dimTree, LASER, PUMP, type Dim, type U } from './glsl';
 import { fibers, pathTexture, photons, type Line } from './paths';
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-/** Главная линия волокна в модели x_source (docs/MODELS.md, раздел А). */
-const FY = 0.46,
-  FZ = 0.4;
+/** Места узлов модели x_source: те же числа — SRC в tools/blender/a_exh_source.py, менять вместе. */
+const SRC = { y0: 0.44, y1: 0.8, z: 0.6, comb: -0.82, fbgA: -0.2, coil: 0.55, R: 0.6, turns: 5, fbgB: 1.32, out: 1.74 };
+const { y0, y1, z: FZ, comb, fbgA, fbgB, out: OUTX } = SRC;
 /** Модули накачки: низ корпуса. */
-const DIODES = Array.from({ length: 6 }, (_, i) => v(-1.86 + (i % 2) * 0.46, 0.142 + (i % 2 ? 0 : 0.12), -0.5 + (i >> 1) * 0.4));
-/** Волокно накачки i: от корпуса до сплавленного конуса. */
+const DIODES = [-1.9, -1.36].flatMap(x => [-0.52, -0.06, 0.4].map(z => v(x, 0.18, z)));
+/** Волокно накачки i: от линзы корпуса к широкому торцу сумматора, дальше конус сплавляет их в одно. */
 function pumpLine(i: number) {
   const { x, y, z } = DIODES[i],
-    yy = FY + 0.034 * Math.sin((i * Math.PI) / 3),
-    zz = FZ + 0.034 * Math.cos((i * Math.PI) / 3);
+    a = (i * Math.PI) / 3,
+    far = i < 3,
+    dy = Math.sin(a) * 0.05,
+    dz = Math.cos(a) * 0.05;
   return new Poly([
     ...spline(
       [
-        [x + 0.24, y + 0.08, z + 0.05],
-        [Math.max(x + 0.34, -1.12), y + 0.16, z + 0.08],
-        [-1, lerp(y + 0.14, FY, 0.6), lerp(z + 0.05, FZ, 0.55)],
-        [-0.93, FY + (yy - FY) * 1.6, FZ + (zz - FZ) * 1.6],
-        [-0.84, yy, zz],
+        [x + 0.25, y + 0.095, z + 0.05],
+        [x + 0.33, y + 0.13 + (far ? 0.09 : 0.02), z + 0.05],
+        ...(far ? ([[-1.42, y + 0.3, lerp(z, FZ, 0.25) + 0.05]] as [number, number, number][]) : []),
+        [comb - 0.36, y0 + dy * 1.5 + 0.02, FZ + dz * 1.5 - 0.03],
+        [comb - 0.24, y0 + dy, FZ + dz],
       ],
-      8,
+      10,
     ),
-    v(-0.7, lerp(yy, FY, 0.3), lerp(zz, FZ, 0.3)),
-    v(-0.5, FY, FZ),
+    v(comb + 0.1, y0 + dy * 0.3, FZ + dz * 0.3),
+    v(comb + 0.24, y0, FZ),
   ]);
 }
-/** Активное волокно от глухой решётки через 5.5 витка до выходной: резонатор. */
+/** Активное волокно от глухой решётки через пять витков на барабане до выходной: резонатор. */
 function cavity() {
-  const t = (62 * Math.PI) / 180,
-    pts: THREE.Vector3[] = [v(-0.24, FY, FZ), v(-0.06, FY, FZ)],
-    turn: THREE.Vector3[] = [];
-  for (let i = 0; i <= 330; i++) {
-    const r = lerp(0.63, 0.3, i / 330),
-      a = -Math.PI * 0.62 + (Math.PI * 2 * 5.5 * i) / 330;
-    turn.push(
-      v(
-        0.42 + r * Math.cos(a),
-        0.92 + r * Math.sin(a) * Math.sin(t) + 0.045 * Math.cos(t),
-        -0.22 - r * Math.sin(a) * Math.cos(t) + 0.045 * Math.sin(t),
-      ),
-    );
+  const pts = [v(fbgA, y0, FZ)],
+    n = 320;
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2 * SRC.turns;
+    pts.push(v(SRC.coil + Math.sin(a) * SRC.R, lerp(y0, y1, i / n), FZ - SRC.R + Math.cos(a) * SRC.R));
   }
-  const a0 = turn[0],
-    e = turn[330];
-  pts.push(...spline([[-0.06, FY, FZ], [0.02, FY, FZ], [0.1, FY - 0.02, 0.36], a0.toArray()], 6).slice(1), ...turn);
-  pts.push(
-    ...spline(
-      [
-        e.toArray(),
-        [e.x + 0.05, e.y - 0.04 + 0.05 * Math.cos(t), e.z + 0.05 * Math.sin(t)],
-        [e.x + 0.25, e.y - 0.12, e.z + 0.25],
-        [1.06, 0.62, 0.34],
-        [1.18, FY, FZ],
-      ],
-      8,
-    ).slice(1),
-    v(1.36, FY, FZ),
-  );
+  pts.push(v(fbgB, y1, FZ));
   return new Poly(pts);
 }
 const cable = () =>
   spline(
     [
-      [1.98, FY, 0.4],
-      [2.1, FY + 0.03, 0.38],
-      [2.14, 0.7, 0.2],
-      [2.08, 0.98, -0.1],
-      [1.9, 1.05, -0.38],
-      [1.62, 0.96, -0.5],
-      [1.42, 0.76, -0.42],
-      [1.38, 0.62, -0.2],
-      [1.42, 0.56, -0.02],
+      [OUTX + 0.1, y1, FZ],
+      [1.98, y1 - 0.01, FZ],
+      [2.17, y1 - 0.16, FZ],
+      [2.24, 0.42, FZ - 0.02],
+      [2.26, 0.06, FZ - 0.04],
     ],
-    10,
+    12,
   );
 
 export class SourceExhibit {
@@ -92,12 +67,6 @@ export class SourceExhibit {
   constructor(ctx: Ctx) {
     const m = exhibit(ctx, 'x_source'),
       root = (this.root = m.root);
-    // насечка решёток и кристаллы диодов: сам материал тёмный, светит наш слой
-    const mark = ctx.mats.get('chrome');
-    swap(root, 'glowBlue', mark);
-    swap(root, 'glowRed', mark);
-    // волокно без света — сероватое стекло: на белом цвет луча вымывается
-    swap(root, 'glassFrost', new THREE.MeshStandardMaterial({ name: 'fiber', color: 0x4c5a60, roughness: 0.25, metalness: 0 }));
     for (const [n, i] of [
       ['diodes', 0],
       ['combiner', 1],
@@ -111,15 +80,16 @@ export class SourceExhibit {
       dimTree(m.node(n), this.dims[i]);
     const S = cable(),
       cav = cavity(),
-      pre = new Poly([v(-0.5, FY, FZ), v(-0.24, FY, FZ)]),
-      out = new Poly([v(1.36, FY, FZ), v(1.98, FY, FZ)]),
-      pumps = DIODES.map((_, i) => pumpLine(i)),
-      full = new Poly([v(1.36, FY, FZ), v(1.6, FY, FZ), v(1.8, FY, FZ), ...S, v(1.42, 0.56, 0.2)]);
+      pre = new Poly([v(comb + 0.22, y0, FZ), v(fbgA, y0, FZ)]),
+      out = new Poly([v(fbgB, y1, FZ), v(OUTX + 0.1, y1, FZ)]),
+      pumps = DIODES.map((_, i) => pumpLine(i));
     const lines: Line[] = [
-      ...pumps.map(curve => ({ curve, r: 0.017, kind: 0, n: 44 })),
+      ...pumps.map(curve => ({ curve, r: 0.016, kind: 0, n: 48 })),
       { curve: pre, r: 0.02, kind: 1, n: 4 },
-      { curve: cav, r: 0.0265, kind: 2, n: 420 },
-      { curve: out, r: 0.024, kind: 3, n: 4 },
+      { curve: cav, r: 0.021, kind: 2, n: 420 },
+      { curve: out, r: 0.022, kind: 3, n: 4 },
+      // жила видна в просветах между кольцами брони
+      { curve: new Poly(S), r: 0.03, kind: 4, n: 40 },
     ];
     this.u = {
       uT: { value: 0 },
@@ -127,9 +97,9 @@ export class SourceExhibit {
       uD: { value: [1, 1, 1, 1, 1] },
       uPump: { value: PUMP },
       uLaser: { value: LASER },
-      uPath: { value: pathTexture([...pumps, pre, cav, full]) },
+      uPath: { value: pathTexture([...pumps, pre, cav, new Poly([v(fbgB, y1, FZ), v(1.58, y1, FZ), ...S])]) },
       uDio: { value: DIODES.map(p => v(p.x, p.y + 0.08, p.z)) },
-      uFb: { value: [v(-0.24, FY, FZ), v(1.36, FY, FZ), v(1.76, FY, FZ), v(-0.6, FY, FZ), v(1.42, 0.56, 0.22)] },
+      uFb: { value: [v(fbgA, y0, FZ), v(fbgB, y1, FZ), v(OUTX, y1, FZ), v(comb + 0.1, y0, FZ), S[S.length - 1]] },
     };
     const head = /* glsl */ `uniform float uT,uK,uD[5]; uniform vec3 uPump,uLaser;
       float lase(){ return smoothstep(.13,.9,uK); }`;
@@ -142,11 +112,7 @@ export class SourceExhibit {
             return (glass+uPump*uK*ab*.85+uLaser*(uK*.12*(1.-ab)+lase()*(.35+.75*s)*sh))*uD[2]; }
           if(kind<3.5) return glass*uD[3]+(uLaser*1.25+vec3(.25,.12,.05))*lase()*uD[3];
           return glass*uD[4]+(uLaser*1.35+vec3(.3,.14,.06))*lase()*(.92+.08*sin(s*40.-uT*18.))*uD[4]; }`;
-    // жила в бронерукаве видна «рентгеном», сквозь оболочку
-    const xray = fibers([{ curve: new Poly([...S, v(1.42, 0.56, 0.16)]), r: 0.02, kind: 4, n: 60 }], this.u, light);
-    (xray.material as THREE.ShaderMaterial).depthTest = false;
     root.add(
-      xray,
       fibers(lines, this.u, light),
       photons(
         500,
@@ -154,7 +120,7 @@ export class SourceExhibit {
         /* glsl */ `${head} uniform vec3 uDio[6],uFb[5];
         void dot4(vec4 s,float i,out vec3 p,out float size,out vec3 col){
           size=0.; p=vec3(0.); col=vec3(0.);
-          if(i<18.){ int d=int(mod(i,6.)); int c=int(i/6.); p=uDio[d]+vec3(-.14+float(c)*.12,-.01+float(c)*.024,-.04); size=.05+.03*uK; col=uPump*uK*1.5*uD[0]*(.92+.08*sin(uT*30.+i)); return; }
+          if(i<18.){ int d=int(mod(i,6.)); int c=int(i/6.); p=uDio[d]+vec3(-.14+float(c)*.116,-.005+float(c)*.024,-.06); size=.045+.03*uK; col=uPump*uK*1.5*uD[0]*(.92+.08*sin(uT*30.+i)); return; }
           if(i<23.){ int f=int(i-18.); p=uFb[f]; float on=f==3?uK*.6:lase(); size=(f==2?.17:f==4?.22:.15)*(.4+.6*on); col=(f==3?uPump:uLaser)*on*.5*(f<2?uD[2]:f==2?uD[3]:f==4?uD[4]:uD[1]); return; }
           if(i<150.){ float r=floor(s.x*5.999), k=fract(s.y+uT*(.42+.12*s.z)); if(s.w>.15+.85*uK) return; p=along(r,k)+(vec3(h1(s.z,1.),h1(s.z,2.),h1(s.z,3.))-.5)*.03; size=.022; col=uPump*(.5+.9*uK)*1.4*mix(uD[0],uD[1],smoothstep(.75,.9,k)); return; }
           if(i<180.){ float k=fract(s.y+uT*.55); if(s.w>.15+.85*uK) return; if(k<.25) p=along(6.,k*4.); else p=along(7.,(k-.25)*.45); size=.022*(1.-smoothstep(.5,1.,k)); col=uPump*1.6*uK*mix(uD[1],uD[2],step(.25,k)); return; }

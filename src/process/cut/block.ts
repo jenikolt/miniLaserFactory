@@ -97,7 +97,7 @@ export function makeBlock(st: CutState) {
           if(part==3) T*=exp(-max(0.,vL.x-XB-uLag)/.45);
           float hz=exp(-dx/(.07+.12*uHeat)); if(part==0) col=mix(col,col*temper(clamp(1.2-dx*7.,0.,1.))*1.5,.45*hz*uHeat);
         } else if(part==5||part==6){
-          float zz=vL.z*38.; col*=.90+.16*vn(vec2(mx*3.,vL.z*260.)); rough=.3;
+          float zz=vL.z*38.; col*=.90+.16*vn(vec2(mx*3.,vL.z*260.)); rough=.46; metal=.25;
           float w=B.g*.25*1.12, cut=step(XB,vL.x), e=max(0.,-vL.z-w-A.g*.08), er=vL.x<XB?length(vec2(vL.x-XB,vL.z))-w:e;
           float band=.02+.34*A.g+.05*A.a; float k=er/band; if(vL.x>XB-.3) col=mix(col,col*temper(clamp(1.-k,0.,1.))*1.7,smoothstep(1.,.35,k)*clamp(A.g*1.6+A.a*.35,0.,1.)*(vL.x<XB?smoothstep(XB-.3,XB-.05,vL.x)*.6:1.));
           T=.55*exp(-max(0.,er)/(.025+.09*uHeat))*exp(-max(0.,vL.x-XB)/(.10+.45*uHeat));
@@ -162,7 +162,7 @@ export function makeDross(st: CutState) {
   );
   g.instanceCount = n;
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2);
-  const mat = patched(new THREE.MeshStandardMaterial({ color: 0x4a4340, roughness: 0.42, metalness: 0.55 }), 'mlf-cut-dross', st.u, s => {
+  const mat = patched(new THREE.MeshStandardMaterial({ color: 0x3b3735, roughness: 0.5, metalness: 0.45 }), 'mlf-cut-dross', st.u, s => {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec4 seed; varying float vT;\n${NOISE}${CUT}`)
       .replace(
@@ -171,7 +171,7 @@ export function makeDross(st: CutState) {
         float grow=smoothstep(xf-.02,xf+.16,x)*smoothstep(XR,XR-.05,x), big=step(.72,seed.y);
         float sz=A.b*(.016+.045*seed.z*seed.z+.03*big)*grow*opened(B.b); sz*=step(seed.w*.55,A.b+.02);
         float w=halfW(A,B,1.,x-uX); vec3 sc=vec3(.85+.4*seed.w,1.1+1.5*big*A.b+.5*seed.y,.95)*sz;
-        vec3 transformed=position*sc; transformed.xz*=1.-.45*smoothstep(0.,-1.,position.y)*big;
+        vec3 transformed=position*sc*(.72+.5*vn(position.xy*1.7+seed.xy*31.)+.14*vn(position.zy*3.7+seed.zw*17.)); transformed.xz*=1.-.45*smoothstep(0.,-1.,position.y)*big;
         transformed+=vec3(x,TOP-uTh-sc.y*.55,-w-.004+sc.z*.25);
         vT=uHot*exp(-max(0.,x-xf)/.22);`,
       );

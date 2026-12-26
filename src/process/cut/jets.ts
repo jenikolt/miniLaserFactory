@@ -62,7 +62,7 @@ export function makeGas(st: CutState) {
         float k=min(1.,p/L1), d=max(0.,(p-L1)/uTh); vec3 e=vec3(XB+uW*(.1+1.3*r2)+uOff.x*.5,0.,(r1-.55)*uW*1.5+uOff.y*.35);
         vec3 b=vec3(o.x+q.x*R,0.,o.z+q.y*R); vec3 x=mix(b,e,k*k); x.y=gd(s)-min(p,L1);
         if(d>0.){ float dd=min(d,uQ); x.x+=uLag*lagc(dd/uQ)*1.05+uTurb*.10*d; x.y-=dd*uTh; x.xz+=w*.075*min(1.,d*1.5);
-          if(d>uQ){ float t=(d-uQ)*uTh; if(uQ<.96){ x.x+=t*(.9+r3); x.y+=t*(1.1+r1); x.z+=t*(r2*.5); } else { x.y-=t; x.x+=(r2-.3+uTurb*(r3-.3))*t*.5+uLag*t*.8; x.z+=(r1-.4)*t*(.4+uTurb); } } }
+          if(d>uQ){ float t=(d-uQ)*uTh; if(uQ<.96){ t=.55*(1.-exp(-t*1.8)); x.x+=t*(.5+r3); x.y+=t*(1.3+r1); x.z+=t*(r2*.8); } else { x.y-=t; x.x+=(r2-.3+uTurb*(r3-.3))*t*.5+uLag*t*.8; x.z+=(r1-.4)*t*(.4+uTurb); } } }
         else x.xz+=w*.03*k;
         return x; }
       float k=min(1.,p/L1), t=max(0.,p-L1); vec3 x=vec3(o.x+q.x*R*(1.+.4*k*k),gd(s)-min(p,L1)+.018,o.z+q.y*R*(1.+.4*k*k));
@@ -75,7 +75,7 @@ export function makeGas(st: CutState) {
 /** Капли расплава: вниз из реза; при недорезе — фонтан вверх. */
 export function makeDrops(st: CutState) {
   return streaks({
-    n: 320,
+    n: 460,
     seed: 11,
     uniforms: st.u,
     tail: 0.034,
@@ -86,14 +86,14 @@ export function makeDrops(st: CutState) {
     float blind(){ return 1.-opened(uQ); }
     float up(vec4 s,float c){ return step(h1(s.w,c+11.),blind()*1.02-.01); }
     vec3 at(vec4 s,float c,float a){
-      float r1=h1(s.x,c)-.5,r2=h1(s.z,c+3.)-.5,r3=h1(s.y,c+7.), wild=.10+.55*uRough+.35*uHeat+.22*uGas;
+      float r1=h1(s.x,c)-.5,r2=h1(s.z,c+3.)-.5,r3=h1(s.y,c+7.), wild=.10+.55*uRough+.35*uHeat+.5*uGas;
       if(up(s,c)>.5){ vec3 v=vec3(.25+1.5*r3*r3+.5*r1,1.5+1.9*h1(s.y,c+1.),r2*1.5+.18); return vec3(frontX(0.)+uW*1.2,TOP-.02,-uW*.3)+v*a+vec3(0.,-4.2*a*a,0.); }
       float ex=frontX(1.)+uW*.7; vec3 p=vec3(ex+r1*uW*1.1,TOP-uTh+.02,-uW*(.45+r2*.7));
       vec3 v=vec3(uLag*1.7+r1*wild*2.,-(1.5+1.4*r3)*(.7+.4*uBar),r2*wild*2.); p+=v*a+vec3(0.,-2.2*a*a,0.);
       if(p.y<FLOOR+.015){ float o=FLOOR+.015-p.y; p.y=FLOOR+.015+min(.10,o*.35)*(.3+r3); p.xz+=normalize(vec2(r1+.05,r2))*o*.5; } return p; }
     vec4 look(vec4 s,float c,float k){
-      float dens=mix(.42,.95,uGas)*(.75+.5*uRough+.2*uHeat); if(blind()>.5) dens=1.; float on=step(s.w,dens);
-      vec3 col=heatRamp(clamp((uGas>.75?.88:1.)-k*(uGas>.75?.42:.62),0.,1.)); if(uGas<.25) col=mix(col,vec3(1.3,1.25,1.15),.35*(1.-k));
+      float dens=mix(.26,.95,uGas)*(.8+.5*uRough+.2*uHeat); if(blind()>.5) dens=1.; float on=step(s.w,dens);
+      vec3 col=heatRamp(clamp((uGas>.75?.74:1.)-k*(uGas>.75?.30:.62),0.,1.)); if(uGas<.25) col=mix(col,vec3(1.25,1.3,1.35),.6*(1.-k));
       float big=step(.86,s.z)*(.35+uDross+uHeat+blind()); return vec4(col*(1.-k*k)*uHot,on*(.0042+.0045*s.y+.009*big)); }`,
   });
 }
