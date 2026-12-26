@@ -4,6 +4,7 @@ import { MATERIALS, THICK } from '../data';
 import { bbox } from '../geo';
 import { getPart, setSketch } from '../parts';
 import type { MatId, Order, Pt, Shape } from '../schema';
+import { fairPay } from '../economy';
 import { newRun } from '../state';
 import { STEP_TEXT } from '../texts';
 import { btn, el, fmt, html, plural } from '../../ui/dom';
@@ -102,14 +103,22 @@ export function orderStep(g: Game): StepView {
           mat,
           t,
           n: 8,
-          pay: 1500 + Math.round(t * MATERIALS[mat].price * 0.8),
+          pay: fairPay('sketch', mat, t, 8),
           tol: 0.3,
           edge: 40,
           cards: ['drawing'],
           from: 0,
         });
       });
-    ok.disabled = !draft.shape;
+    /** Толстую медь станок не берёт: тепло утекает быстрее, чем приходит. */
+    const able = () => !(draft.mat === 'copper' && draft.t >= 10),
+      check = () => {
+        ok.disabled = !draft.shape || !able();
+        msg.textContent = able()
+          ? draft.msg
+          : 'Медь 10 мм этому станку не по силам: тепло уходит в лист быстрее, чем его приносит луч. Возьмите тоньше.';
+      };
+    check();
     ui.panel({
       title: 'Свой эскиз',
       step: g.index('order'),
@@ -117,8 +126,7 @@ export function orderStep(g: Game): StepView {
         text('Обведите фигуру одной линией, не отрывая палец.', 'dim'),
         sketchPad(draft.raw, r => {
           Object.assign(draft, r);
-          msg.textContent = r.msg;
-          ok.disabled = !r.shape;
+          check();
           if (r.shape) g.screens.drawPart?.(r.shape, 'Свой эскиз');
           ctx.audio.play(r.shape ? 'pencil' : 'bad');
         }),
@@ -127,13 +135,19 @@ export function orderStep(g: Game): StepView {
           'Металл',
           Object.entries(MATERIALS).map(([k, m]) => [k as MatId, m.name] as [MatId, string]),
           draft.mat,
-          v => (draft.mat = v),
+          v => {
+            draft.mat = v;
+            check();
+          },
         ).el,
         seg(
           'Толщина',
           THICK.map(t => [t, t + ' мм'] as [number, string]),
           draft.t,
-          v => (draft.t = v),
+          v => {
+            draft.t = v;
+            check();
+          },
         ).el,
       ],
       foot: [btn('Назад', list, 'ghost'), ok],

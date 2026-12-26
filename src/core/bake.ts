@@ -22,7 +22,8 @@ export function bake(root: THREE.Group, cell = 0, zone?: (box: THREE.Box3) => st
       m.renderOrder === 0
     ) {
       const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
+      const keep = ['position', 'normal', 'uv', ...(m.material.vertexColors ? ['color'] : [])];
+      for (const k of Object.keys(g.attributes)) if (!keep.includes(k)) g.deleteAttribute(k);
       if (!g.attributes.normal) g.computeVertexNormals();
       if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
       for (const k of Object.keys(g.attributes)) {
@@ -52,15 +53,10 @@ export function bake(root: THREE.Group, cell = 0, zone?: (box: THREE.Box3) => st
           .sort()
           .map(k => k + g.attributes[k].itemSize)
           .join(),
-        key = [
-          m.material.uuid,
-          m.castShadow,
-          m.receiveShadow,
-          sig,
-          z,
-          cell ? Math.floor(p[12] / cell) + ',' + Math.floor(p[14] / cell) : '',
-        ].join('|');
+        key = [m.material.uuid, m.castShadow, sig, z, cell ? Math.floor(p[12] / cell) + ',' + Math.floor(p[14] / cell) : ''].join('|');
       const b = bins.get(key);
+      // тень на соседях по материалу почти бесплатна, лишний вызов отрисовки дороже
+      if (b) b.recv ||= m.receiveShadow;
       b ? b.geo.push(g) : bins.set(key, { mat: m.material, geo: [g], cast: m.castShadow, recv: m.receiveShadow, zone: z });
       dead.push(m);
     }

@@ -44,7 +44,7 @@ export function unloadStep(g: Game): StepView {
       step: g.index('unload'),
       body: [
         text(`Каркас весит около ${fmt(kg)} кг. Металл сортируют и сдают на переплавку: он вернётся новым листом.`),
-        btn('Куда уходят обрезки', () => ui.card('scrap'), 'link'),
+        btn('Куда уходят обрезки', () => ui.card('skeleton'), 'link'),
       ],
       foot: [
         btn(
