@@ -70,11 +70,14 @@ export function createGame(ctx: Ctx): Part {
     if (away) return resume();
     look = false;
     void ctx.rig.go(work);
+    // станок работает: снова ведём голову
+    if (g.cutter.running) ctx.rig.follow(() => ctx.entities.machine.tip());
   };
   hooks.nav.home = () => {
     if (away) hooks.back();
-    look = ctx.rig.pose !== 'home';
-    void ctx.rig.go(look ? 'home' : work);
+    if (ctx.rig.pose === 'home' && work !== 'home') return hooks.back();
+    look = true;
+    void ctx.rig.go('home');
   };
   hooks.nav.xray = () => {
     if (away && !endTour) return resume();

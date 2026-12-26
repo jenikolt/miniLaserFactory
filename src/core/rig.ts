@@ -143,7 +143,7 @@ export class Rig implements IRig {
     c.el = damp(c.el, g.el, s, dt);
     c.d = damp(c.d, g.d, s, dt);
     this.followK = damp(this.followK, this.target ? 1 : 0, 2.5, dt);
-    if (this.target) this.followAt.copy(this.target()).sub(g.t).multiplyScalar(0.6);
+    if (this.target) this.followAt.copy(this.target()).sub(g.t).multiplyScalar(0.8);
     this.jolt *= Math.exp(-dt * 5);
     if (this.waiters.length && !this.moving) this.release();
     this.sync();

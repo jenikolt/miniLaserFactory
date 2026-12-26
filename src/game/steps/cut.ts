@@ -4,6 +4,11 @@ import type { Incident } from '../schema';
 import { STEP_TEXT } from '../texts';
 import { btn, el, fmt } from '../../ui/dom';
 import { bar, seg, text } from '../../ui/kit';
+const shuffle = <T>(l: T[]) =>
+  l
+    .map(v => [Math.random(), v] as const)
+    .sort((a, b) => a[0] - b[0])
+    .map(q => q[1]);
 /** Рез листа: наблюдение, скорость показа, пауза, происшествия. */
 export function cutStep(g: Game): StepView {
   const { ctx, ui, run, order } = g,
@@ -23,6 +28,11 @@ export function cutStep(g: Game): StepView {
       ],
       foot: [btn('Вернуться к пробе', () => g.open('trial'), 'ghost'), btn('Пуск', () => void start())],
     });
+  /** Камера у стола ведёт голову; go() сбрасывает слежение, поэтому оно включается после. */
+  const look = () => {
+    void g.go('bed');
+    ctx.rig.follow(() => machine.tip());
+  };
   const ask = (i: Incident) =>
     new Promise<void>(ok => {
       ctx.audio.play('alarm');
@@ -30,8 +40,7 @@ export function cutStep(g: Game): StepView {
       machine.tower('alarm');
       const loose = Math.max(0, g.cutter.parts - 1);
       if (i.id === 'tip') sheet.tip(loose, true);
-      ctx.rig.follow(null);
-      void g.go('bed');
+      look();
       ui.panel({
         title: 'Станок остановлен',
         step: g.index('cut'),
@@ -41,7 +50,7 @@ export function cutStep(g: Game): StepView {
           el(
             'div',
             'choices',
-            ...i.choices.map(c =>
+            ...shuffle(i.choices).map(c =>
               btn(
                 c.text,
                 () => {
@@ -116,8 +125,7 @@ export function cutStep(g: Game): StepView {
         stop,
       ],
     });
-    ctx.rig.follow(() => machine.tip());
-    void g.go('bed');
+    look();
   };
   const start = async () => {
     const turn = g.turn;
