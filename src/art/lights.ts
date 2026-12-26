@@ -7,7 +7,7 @@ import { createEnvs, type EnvName } from './env';
 
 /** Настройка света; на съёмке правится через scene.userData.light. */
 export const LOOK = {
-  day: { sun: 0xffe9c8, sunK: 3.3, sky: 0xf2f6f4, ground: 0x9a937c, hemi: 0.95, fill: 0xfdf6ea, fillK: 1.5, env: 0.62 },
+  day: { sun: 0xffe6c4, sunK: 2.3, sky: 0xe6eff2, ground: 0x8d8a78, hemi: 0.8, fill: 0xfbf4ea, fillK: 1.0, env: 0.5 },
   night: { sun: 0x86a8f0, sunK: 0.42, sky: 0x44608f, ground: 0x2a2622, hemi: 0.3, fill: 0x5f7fb8, fillK: 0.16, env: 0.42 },
   studio: { sun: 0xfff0da, sunK: 4.6, sky: 0x4a5a66, ground: 0x1c1a18, hemi: 0.32, fill: 0xaecbe6, fillK: 0.55, env: 0.95 },
   /** Направления НА источник. */
