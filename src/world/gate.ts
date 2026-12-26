@@ -16,7 +16,7 @@ export interface GateApi {
   push(k: number): void;
 }
 export function buildGate(ctx: Ctx) {
-  const k = new Kit(ctx, ctx.group('ship')),
+  const k = new Kit(ctx, ctx.group('hall')),
     { x, w, h, z } = GATE,
     half = w / 2;
   // рама закрывает слои стены в проёме

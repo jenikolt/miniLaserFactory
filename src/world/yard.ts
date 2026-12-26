@@ -9,7 +9,7 @@ import { tread, zebra } from './surfaces';
 export const LAWN = { x0: 6.4, x1: 8.75, z0: -14.6, z1: -7.85 } as const;
 const FLAT: V3 = [-Math.PI / 2, 0, 0];
 export function buildYard(ctx: Ctx) {
-  const k = new Kit(ctx, ctx.group('outside')),
+  const k = new Kit(ctx, ctx.group('hall')),
     { x0, x1, z0, z1 } = YARD,
     L = LAWN,
     cz = (z0 + z1) / 2,

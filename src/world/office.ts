@@ -1,5 +1,7 @@
 // Контора технолога: деревянный пол, стеклянные перегородки в тонких рамах, сдвижная дверь, полка кабель-канала.
 // Когда камера заходит внутрь, передняя стенка опускается, как у кукольного домика: рамы не перекрывают стол.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bake } from '../core/bake';
 import { damp } from '../core/anim';
 import { OFFICE, type V3 } from '../core/layout';
@@ -7,7 +9,7 @@ import type { Ctx } from '../core/types';
 import { INK, Kit } from './kit';
 
 export function buildOffice(ctx: Ctx) {
-  const root = ctx.group('office'),
+  const root = ctx.group('hall'),
     k = new Kit(ctx, root),
     { x0, x1, z0, z1, h, door } = OFFICE,
     w = x1 - x0,
@@ -25,7 +27,7 @@ export function buildOffice(ctx: Ctx) {
       [x0, cut],
       [cut, x1],
     ])
-      k.box(i % 4 === 1 ? 'plywood' : 'wood', [b - a - 0.008, 0.014, rw - 0.008], [(a + b) / 2, y - 0.0005, z], { cast: false });
+      k.box('wood', [b - a - 0.008, 0.014, rw - 0.008], [(a + b) / 2, y - 0.0005, z], { cast: false });
   }
   k.box('dark', [w, 0.014, d], [cx, 0, cz], { cast: false });
   k.box('brass', [w + 0.08, 0.022, 0.06], [cx, 0, z1], { cast: false }); // порог
@@ -70,7 +72,7 @@ export function buildOffice(ctx: Ctx) {
   wall(f, [x1, 0, z1], d, Math.PI / 2, [0.03, d / 2, d - 0.03]);
   // дверь сдвинута влево по рельсу
   const dx = a - 0.5;
-  fr.box('zinc', [2.0, 0.05, 0.03], [a + 0.05, 2.16, 0.055]);
+  fr.box('deep', [2.0, 0.05, 0.03], [a + 0.05, 2.16, 0.055]);
   const leaf = new Kit(ctx, fr.group([dx, 0.02, 0.075]));
   for (const s of [-1, 1]) leaf.box('vermil', [0.07, 2.1, 0.035], [s * 0.42, 0, 0], { r: 0.01 });
   for (const [y, hh] of [
@@ -80,8 +82,8 @@ export function buildOffice(ctx: Ctx) {
   ])
     leaf.box('vermil', [0.8, hh, 0.034], [0, y, 0], { r: 0.008 });
   leaf.plane('glass', 0.78, 1.9, [0, 1.08, 0]).renderOrder = 2;
-  leaf.cyl('brass', [0.014, 0.014, 0.34, 10], [0.42, 0.85, 0.045]);
-  for (const s of [-0.3, 0.3]) leaf.cyl('dark', [0.04, 0.04, 0.02, 14], [s, 2.16, 0.012], { axis: 'z' });
+  leaf.cyl('deep', [0.014, 0.014, 0.34, 10], [0.42, 0.85, 0.045]);
+  for (const s of [-0.3, 0.3]) leaf.cyl('deep', [0.04, 0.04, 0.02, 14], [s, 2.16, 0.012], { axis: 'z' });
   // надпись над дверью и матовая полоса
   fr.box('deep', [1.5, 0.26, 0.05], [door - x0 - 0.5, h, 0], { r: 0.015 });
   fr.sign(1.42, 0.2, ['ТЕХНОЛОГ', { bg: INK.deep, fg: INK.paper, size: 0.9 }], [door - x0 - 0.5, h + 0.13, 0.026]);
@@ -92,7 +94,7 @@ export function buildOffice(ctx: Ctx) {
       x.fillStyle = 'rgba(245,241,230,1)';
       for (let i = 0; i < 36; i++) {
         x.beginPath();
-        x.arc(((i + 0.5) * W) / 36, H / 2, H * (i % 3 ? 0.18 : 0.36), 0, 7);
+        x.arc(((i + 0.5) * W) / 36, H / 2, H * (i % 3 ? 0.13 : 0.24), 0, 7);
         x.fill();
       }
     },
@@ -101,6 +103,8 @@ export function buildOffice(ctx: Ctx) {
     { cut: true },
   );
   bake(front);
+  joinGlass(k.root);
+  joinGlass(front);
 
   ctx.taps.add({
     id: 'w:office',
@@ -118,4 +122,21 @@ export function buildOffice(ctx: Ctx) {
     front.visible = low < 0.97;
     ctx.shadowsDirty();
   };
+}
+/** Прозрачное ядро не склеивает: стёкла одной группы соединяем сами. */
+function joinGlass(root: THREE.Object3D) {
+  const list: THREE.Mesh[] = [];
+  root.updateWorldMatrix(true, true);
+  const inv = root.matrixWorld.clone().invert(),
+    walk = (o: THREE.Object3D) => {
+      if (o.renderOrder === 2) list.push(o as THREE.Mesh);
+      for (const c of o.children) if (!c.userData.dynamic) walk(c);
+    };
+  walk(root);
+  const g = mergeGeometries(list.map(m => m.geometry.applyMatrix4(inv.clone().multiply(m.matrixWorld)))),
+    all = new THREE.Mesh(g, list[0].material);
+  all.renderOrder = 2;
+  all.receiveShadow = true;
+  list.forEach(m => m.removeFromParent());
+  root.add(all);
 }

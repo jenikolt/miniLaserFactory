@@ -20,6 +20,7 @@ export function createWorld(ctx: Ctx): Part {
     office = buildOffice(ctx),
     lines = buildLines(ctx);
   buildYard(ctx);
+  settle(ctx.group('hall'));
   const museum = buildMuseum(ctx);
   return {
     update(dt, t) {
@@ -32,4 +33,17 @@ export function createWorld(ctx: Ctx): Part {
       lines(dt, t);
     },
   };
+}
+/** Кто отбрасывает тень, решает материал: иначе ядро не склеит одинаковые сетки с тенью и без, и вызовов станет вдвое больше. */
+const CAST = new Set(['deep', 'white', 'wall', 'wallGreen', 'zinc', 'dark', 'cable', 'cableYellow', 'blue', 'woodDark', 'ivory', 'vermil']);
+function settle(root: THREE.Object3D) {
+  for (const o of root.children) {
+    if (o.userData.dynamic) continue;
+    const m = o as THREE.Mesh;
+    if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && m.renderOrder === 0) {
+      m.castShadow = CAST.has((m.material as THREE.Material).name);
+      m.receiveShadow = true;
+    }
+    settle(o);
+  }
 }

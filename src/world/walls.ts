@@ -37,6 +37,9 @@ export function buildWalls(ctx: Ctx) {
       k.box(m, [d1 - d0, hh, w], [x0 - (d0 + d1) / 2, y, u]);
   layers(back, x0, x1, [...WINDOWS_BACK, gate], h);
   layers(left, z0, z1, WINDOWS_LEFT, h);
+  // фундамент под стенами
+  k.box('concrete', [T.out, 0.2, z1 - z0 + T.out], [x0 - T.out / 2, -0.2, -T.out / 2]);
+  k.box('concrete', [x1 - x0, 0.2, T.out], [0, -0.2, z0 - T.out / 2]);
   // цоколь и киноварная полоса
   const bandB = (a: number, b: number) => {
     const c = (a + b) / 2;
@@ -105,7 +108,7 @@ function windows(ctx: Ctx, k: Kit) {
         x.fillStyle = g;
         x.fillRect(0, 0, w, h);
       }),
-    view = new THREE.MeshBasicMaterial({ name: 'view', map: tex });
+    view = new THREE.MeshBasicMaterial({ name: 'view', map: tex, side: THREE.DoubleSide });
   const pane = (q: Hole, side: boolean, from: number, to: number) => {
     const w = q.b - q.a,
       hh = q.y1 - q.y0,

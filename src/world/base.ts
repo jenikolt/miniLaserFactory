@@ -70,8 +70,8 @@ function plinth(k: Kit) {
     for (const q of [0.12, 0.38]) k.cyl('steel', [0.022, 0.022, 0.014, 10], [x - s * q, -0.45, z1 + 0.008], { axis: 'z', cast: false });
   }
   // табличка
-  const w = 6.4,
-    h = 0.27;
+  const w = 5.4,
+    h = 0.3;
   k.box('brass', [w, h, 0.03], [0, -0.42 - h / 2, z1 + 0.005], { r: 0.012 });
   k.sign(
     w - 0.08,
@@ -82,13 +82,13 @@ function plinth(k: Kit) {
       x.fillStyle = g;
       x.fillRect(0, 0, a, b);
       x.fillStyle = '#3d2a12';
-      x.font = `800 ${b * 0.74}px ${FONT}`;
+      x.font = `800 ${b * 0.9}px ${FONT}`;
       x.textAlign = 'center';
-      x.fillText('МИНИ-ЦЕХ ЛАЗЕРНОЙ РЕЗКИ  ·  МАСШТАБ 1:24', a / 2, b * 0.76);
+      x.fillText('МИНИ-ЦЕХ ЛАЗЕРНОЙ РЕЗКИ  ·  МАСШТАБ 1:24', a / 2, b * 0.81, a * 0.97);
     },
     [0, -0.42, z1 + 0.0215],
     undefined,
-    { ppm: 158 },
+    { ppm: 188 },
   );
   for (const s of [-1, 1]) k.cyl('steel', [0.02, 0.02, 0.01, 10], [s * (w / 2 - 0.022), -0.42, z1 + 0.018], { axis: 'z', cast: false });
 }
@@ -133,7 +133,7 @@ const zoneText =
       x.fillText(String(n), r + 1, h * 0.76);
       left = r * 2 + h * 0.22;
     }
-    x.fillStyle = INK.paper;
+    x.fillStyle = INK.deep;
     x.textAlign = 'left';
     x.font = `800 ${px}px ${FONT}`;
     const wide = x.measureText(text).width;
@@ -190,9 +190,9 @@ function marks(k: Kit) {
   flat(k, z, b.x0, (b.z0 + b.z1) / 2, t, b.z1 - b.z0 - t, Y);
   flat(k, z, b.x1, (b.z0 + b.z1) / 2, t, b.z1 - b.z0 - t, Y);
   // зоны: уголки, как в размеченных по 5S цехах, и подпись со стороны зрителя
-  const zone = (x0: number, z0: number, x1: number, z1: number, m: Mat = 'white') => {
+  const zone = (x0: number, z0: number, x1: number, z1: number, m: Mat = 'deep') => {
       const l = Math.min(0.5, (x1 - x0) / 3, (z1 - z0) / 3),
-        w = 0.06;
+        w = 0.05;
       for (const [x, sx] of [
         [x0, 1],
         [x1, -1],
@@ -291,7 +291,7 @@ function dirt(k: Kit) {
       track([[12.4, 6.55], [4, 6.5], [-3, 6.6], [-7.2, 6.45], ...arc(-7.2, 4.85, 1.6, Math.PI / 2, Math.PI), [-8.8, 3], [-8.9, 1.2]], 0.13);
       track([...arc(-5.6, 4.1, 2.5, 2.2, 0.9), [-1.5, 6.8], [3, 6.9]], 0.08);
       // тени: приём с shadowBlur работает и в iOS Safari, ctx.filter — нет
-      const ao = (x0: number, z0: number, x1: number, z1: number, blur = 0.45, o = 0.5) => {
+      const ao = (x0: number, z0: number, x1: number, z1: number, blur = 0.45, o = 0.36) => {
         x.save();
         x.shadowColor = `rgba(20,30,26,${o})`;
         x.shadowBlur = blur * S;
@@ -303,10 +303,10 @@ function dirt(k: Kit) {
       const at = (p: readonly [number, number, number], w: number, d: number, blur?: number, o?: number) =>
         ao(p[0] - w / 2, p[2] - d / 2, p[0] + w / 2, p[2] + d / 2, blur, o);
       const c = MACHINE.cabin;
-      ao(c.x - c.w / 2, c.z - c.d / 2, c.x + c.w / 2, c.z + c.d / 2, 0.55, 0.62);
+      ao(c.x - c.w / 2, c.z - c.d / 2, c.x + c.w / 2, c.z + c.d / 2, 0.55, 0.45);
       at(MACHINE.out, 3.3, 1.8, 0.4, 0.4);
-      at(AT.rack, 3.3, 1.9, 0.4, 0.5);
-      at(AT.scrap, 3, 1.5, 0.4, 0.55);
+      at(AT.rack, 3.3, 1.9, 0.4, 0.36);
+      at(AT.scrap, 3, 1.5, 0.4, 0.4);
       at([CRANE.x, 0, CRANE.z], 0.5, 0.5, 0.35);
       at(AT.console, 0.9, 0.5, 0.35);
       at(AT.filter, 1.5, 1.3);
@@ -316,11 +316,11 @@ function dirt(k: Kit) {
       at(AT.cabinet, 1.2, 0.6);
       at(AT.source, 1.3, 0.9);
       at(AT.chiller, 1.2, 0.9);
-      at(AT.service, 1.8, 0.8, 0.4, 0.4);
-      at(AT.sort, 2.6, 1.3, 0.4, 0.35);
-      at(AT.deburr, 2.2, 1.3, 0.4, 0.55);
-      at(AT.qc, 1.9, 0.95, 0.4, 0.4);
-      at(AT.pack, 1.6, 0.8, 0.4, 0.4);
+      at(AT.service, 1.8, 0.8, 0.4, 0.29);
+      at(AT.sort, 2.6, 1.3, 0.4, 0.25);
+      at(AT.deburr, 2.2, 1.3, 0.4, 0.4);
+      at(AT.qc, 1.9, 0.95, 0.4, 0.29);
+      at(AT.pack, 1.6, 0.8, 0.4, 0.29);
       ao(10.45, HALL.z0, 11.95, 2.6, 0.4, 0.32);
       ao(HALL.x0, HALL.z0 - 1, HALL.x1, HALL.z0 + 0.06, 0.9, 0.5);
       ao(HALL.x0 - 1, HALL.z0, HALL.x0 + 0.06, HALL.z1, 0.9, 0.5);

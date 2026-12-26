@@ -52,7 +52,7 @@ const flow =
   };
 
 export function buildLines(ctx: Ctx) {
-  const k = new Kit(ctx, ctx.group('utility'));
+  const k = new Kit(ctx, ctx.group('hall'));
   brackets(k);
   extraction(ctx, k);
   gases(ctx, k);
@@ -332,7 +332,7 @@ function trays(ctx: Ctx, k: Kit) {
   k.sign(0.78, 0.13, flow('ОПТИКА · 6 кВт', INK.yellow, INK.dark, -1), [tx + half + 0.012, y + 0.02, -6.1], [0, Math.PI / 2, 0], {
     cut: true,
   });
-  k.sign(0.62, 0.11, flow('ПИТАНИЕ 380 В', INK.vermil, INK.paper, 1), [-1.95, y + 0.03, zc + half + 0.012], undefined, { cut: true });
+  k.sign(0.62, 0.11, flow('ПИТАНИЕ 380 В', INK.vermil, INK.paper, 1), [-2.5, y + 0.03, zc + half + 0.012], undefined, { cut: true });
   // нижний торец моста: бирка на жёлтом кабеле видна спереди
   k.sign(0.3, 0.1, ['ЛУЧ ЗДЕСЬ', { bg: INK.yellow, fg: INK.dark }], [fx + 0.02, 1.5, z + 0.24]);
   const hit = k.group([0, 0, 0], [0, 0, 0], true),
@@ -441,12 +441,12 @@ function water(ctx: Ctx, k: Kit) {
 /** Световое табло на портале. Горит с питанием, во время реза мигает. */
 function warning(ctx: Ctx, k: Kit) {
   const x = -0.64,
-    y = 2.72,
+    y = 2.81,
     z = BRIDGE.z + 0.06,
     w = 0.86,
-    h = 0.4;
+    h = 0.36;
   k.box('dark', [w + 0.08, h + 0.08, 0.1], [x, y - h / 2 - 0.04, z], { r: 0.02 });
-  for (const s of [-1, 1]) k.box('zinc', [0.02, 0.14, 0.02], [x + s * 0.3, y + h / 2 + 0.02, z], { cast: false });
+  for (const s of [-1, 1]) k.box('zinc', [0.02, 0.14, 0.02], [x + s * 0.3, y + h / 2 + 0.01, z], { cast: false });
   const s = k.sign(
       w,
       h,
