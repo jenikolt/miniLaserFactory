@@ -1,6 +1,6 @@
 // Путь листа: кассета → кран → сменный стол → рез → детали на стол разборки → каркас в лом.
 import * as THREE from 'three';
-import { AT, COUPON, MACHINE, SHEET } from '../core/layout';
+import { AT, MACHINE } from '../core/layout';
 import { clamp, damp, ease, lerp, rng, tween } from '../core/anim';
 import type { Ctx, Entities, SheetSpec } from '../core/types';
 import { Batch } from './batch';
@@ -39,6 +39,7 @@ export class Handling implements Pick<Entities, 'sheet'> {
     this.bin = take(ctx, 'scrap_bin', rough(ctx, 'scrap_bin'));
     this.bin.position.set(...AT.scrap);
     ctx.group('storage').add(this.bin);
+    finish.onLeave = i => this.plate?.release(i);
     this.bed();
   }
   /** Старый лом на дне контейнера. */
@@ -108,9 +109,9 @@ export class Handling implements Pick<Entities, 'sheet'> {
       this.drop();
       const p = (this.plate = new Plate(this.ctx, s, o.coupon));
       if (o.coupon) {
-        // середина купона; по умолчанию ближний левый угол стола
-        p.ox = o.x ?? -SHEET.w / 2 + COUPON.w / 2 + 0.1;
-        p.oy = o.y ?? -SHEET.h / 2 + COUPON.h / 2 + 0.05;
+        // середина купона в координатах стола; план купона считается от неё же
+        p.ox = o.x ?? 0;
+        p.oy = o.y ?? 0;
       }
       this.on = 'table';
       this.home.add(p.root);

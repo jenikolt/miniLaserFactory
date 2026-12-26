@@ -4,9 +4,12 @@ import { AT } from '../core/layout';
 import { damp } from '../core/anim';
 import type { Ctx } from '../core/types';
 import { dyn, node, take } from './kit';
+import { fuse } from './fuse';
 import { rough } from './rough';
 /** Модель меньше детали, поэтому увеличена. */
-const S = 1.9;
+const S = 1.9,
+  /** Внутренний край неподвижной губки в модели. */
+  JAW = -0.108;
 export class Caliper {
   private g: THREE.Group;
   private jaw: THREE.Object3D;
@@ -27,14 +30,16 @@ export class Caliper {
     this.g.add(m);
     this.jaw = node(m, 'jaw');
     this.zero = this.jaw.position.x;
+    const dial = node(this.jaw, 'dial');
+    fuse(m, [], 2);
     this.cv.width = 256;
     this.cv.height = 96;
     this.lcd = new THREE.CanvasTexture(this.cv);
     this.lcd.colorSpace = THREE.SRGBColorSpace;
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.0225), new THREE.MeshBasicMaterial({ map: this.lcd, name: 'caliper-lcd' }));
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.034, 0.0128), new THREE.MeshBasicMaterial({ map: this.lcd, name: 'caliper-lcd' }));
     p.rotation.x = -Math.PI / 2;
-    p.position.set(0.045, 0.0215, 0);
-    this.jaw.add(p);
+    p.position.set(-0.005, 0.0042, -0.0015);
+    dial.add(p);
     parent.add(this.g);
     this.draw();
     this.fit(null, 0);
@@ -71,8 +76,10 @@ export class Caliper {
     this.g.visible = this.on;
     // разведены на 6 см шире детали
     this.jaw.position.x = this.zero + (this.w + (1 - this.k) * 0.06) / S;
-    this.g.position.x = AT.qc[0] - this.w / 2 - (1 - this.k) * 0.03;
-    this.g.position.y = this.y + Math.max(0.003, this.depth * 0.3);
+    this.g.position.x = AT.qc[0] - this.w / 2 - (1 - this.k) * 0.03 - JAW * S;
+    // штанга лежит поверх детали, губки охватывают её с боков
+    this.g.position.y = this.y + this.depth + 0.002;
+    this.g.position.z = AT.qc[2] + 0.01;
   }
   update(dt: number) {
     if (Math.abs(this.k - this.want) < 1e-4) return;

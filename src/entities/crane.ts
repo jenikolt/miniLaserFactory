@@ -1,5 +1,6 @@
 // Кран-консоль: стрела вращается вокруг колонны, каретка едет вдоль стрелы, траверса на тросе всегда держит лист вдоль X.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CRANE } from '../core/layout';
 import { clamp, damp, ease, lerp } from '../core/anim';
 import { tapBox } from '../core/taps';
@@ -29,7 +30,7 @@ export class Crane {
   private trolley: THREE.Object3D;
   private vac: THREE.Group;
   private cups: THREE.Object3D[] = [];
-  private ropes: THREE.Mesh[] = [];
+  private rope: THREE.Mesh;
   private hose: THREE.Mesh;
   // качание груза: смещение и скорость по X и Z
   private sx = 0;
@@ -56,12 +57,9 @@ export class Crane {
     fuse(this.arm);
     this.vac.traverse(o => /^cup/.test(o.name) && this.cups.push(dyn(o)));
     fuse(this.vac);
-    const rope = new THREE.CylinderGeometry(0.009, 0.009, 1, 6).translate(0, -0.5, 0);
-    for (let i = 0; i < 2; i++) {
-      const m = dyn(new THREE.Mesh(rope, ctx.mats.get('steel')));
-      R.add(m);
-      this.ropes.push(m);
-    }
+    const line = (x: number) => new THREE.CylinderGeometry(0.009, 0.009, 1, 6).translate(x, -0.5, 0);
+    this.rope = dyn(new THREE.Mesh(mergeGeometries([line(-0.045), line(0.045)]), ctx.mats.get('steel')));
+    R.add(this.rope);
     // витой шланг вакуума вдоль троса: растягивается вместе с подъёмом
     const turns = 11,
       pts: THREE.Vector3[] = [];
@@ -173,8 +171,7 @@ export class Crane {
         m.scale.set(1, len, 1);
         m.rotation.set(Math.atan2(-this.sz, top - low), 0, Math.atan2(this.sx, top - low));
       };
-    line(this.ropes[0], -0.045, 0);
-    line(this.ropes[1], 0.045, 0);
+    line(this.rope, 0, 0);
     line(this.hose, 0, -0.1);
   }
   update(dt: number) {

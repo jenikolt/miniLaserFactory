@@ -8,7 +8,7 @@ import type { Shape } from '../game/schema';
 import { bbox } from '../game/geo';
 import type { Batch, Piece } from './batch';
 import { Caliper } from './caliper';
-import { Rough, Track, dyn, node, take, v3 } from './kit';
+import { Rough, Track, dyn, eachMesh, node, take, v3 } from './kit';
 import { partGeometry, thick } from './plate';
 import { fuse } from './fuse';
 import { rough } from './rough';
@@ -28,6 +28,8 @@ const BELT_V = 1.25,
 export class Finish implements Pick<Entities, 'finish'> {
   batch: Batch | null = null;
   readonly cart = { x: CART.x, z: CART.z, yaw: CART.yaw };
+  /** Деталь ушла с листа не через take: погасить её шов. */
+  onLeave: ((i: number) => void) | null = null;
   /** Упаковщица толкает тележку: подключает index. */
   pusher: { come(): void; push(way: [number, number][], speed: number): void; leave(): void } | null = null;
   private cartObj: THREE.Group;
@@ -58,6 +60,10 @@ export class Finish implements Pick<Entities, 'finish'> {
     if (box.max.y > 0.5 && box.max.y < 1.2) this.beltY = box.max.y;
     this.cartObj = dyn(take(ctx, 'parts_cart', () => new Rough(ctx).box('green', [0.95, 0.05, 0.6], [0, 0.75, 0]).build()));
     F.add(this.cartObj);
+    // чужие заготовки с модели убираем: тележка ждёт детали заказа
+    const junk: THREE.Object3D[] = [];
+    eachMesh(this.cartObj, m => /^(steel|inox)$/.test((m.material as THREE.Material).name) && junk.push(m));
+    for (const m of junk) m.removeFromParent();
     this.cartObj.updateMatrixWorld(true);
     this.cartTop = topOf(this.cartObj, 0, 0, 0.8);
     fuse(this.cartObj);
@@ -83,7 +89,7 @@ export class Finish implements Pick<Entities, 'finish'> {
   private makeCrate() {
     const g = dyn(take(this.ctx, 'crate', rough(this.ctx, 'crate')));
     this.ctx.group('ship').add(g);
-    fuse(g, ['wood', 'woodDark']);
+    fuse(g, ['wood']);
     g.position.copy(this.crateAt);
     this.ctx.taps.add({
       id: 'ent-crate',
@@ -179,8 +185,9 @@ export class Finish implements Pick<Entities, 'finish'> {
     const b = this.batch;
     if (!b) return;
     let n = 0;
-    for (const q of b.list) {
-      if (q.at === 'gone') continue;
+    b.list.forEach((q, i) => {
+      if (q.at === 'gone') return;
+      if (q.at === 'sheet') this.onLeave?.(i);
       const skip = to === 'sort' ? q.at === 'sheet' : to === 'cart' ? q.at !== 'cart' && q.at !== 'crate' : q.at !== 'crate';
       if (skip || q.at === to) {
         if (skip) q.at = to;
@@ -188,7 +195,7 @@ export class Finish implements Pick<Entities, 'finish'> {
         if (to !== 'sort') q.burr = 0;
         else Finish.set(q, this.sortSpot(b, q.slot));
       }
-    }
+    });
     this.haul();
   }
   finish: Entities['finish'] = {

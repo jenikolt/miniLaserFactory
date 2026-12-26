@@ -1,5 +1,6 @@
 // Кассетный стеллаж: пять выдвижных ярусов с листами и бирками.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AT, SHEET } from '../core/layout';
 import { damp, ease, lerp } from '../core/anim';
 import { tapBox } from '../core/taps';
@@ -32,7 +33,9 @@ export class Cassettes {
   private boxes: THREE.Mesh[] = [];
   private canvas = document.createElement('canvas');
   private tex: THREE.CanvasTexture;
-  private glow: THREE.MeshBasicMaterial[] = [];
+  private cards: THREE.BufferGeometry;
+  private cardX: Float32Array;
+  private glow = [0.82, 0.82, 0.82, 0.82, 0.82];
   /** Игрок выбирает кассету: бирка под курсором ярче. */
   hot = -1;
   onMove: ((level: number, open: boolean) => void) | null = null;
@@ -45,7 +48,8 @@ export class Cassettes {
     this.tex = new THREE.CanvasTexture(this.canvas);
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.anisotropy = 4;
-    const box = new THREE.Box3();
+    const box = new THREE.Box3(),
+      cards: THREE.BufferGeometry[] = [];
     for (let i = 0; i < N; i++) {
       const n = node(rack, 'c' + i);
       this.nodes.push(n);
@@ -63,14 +67,11 @@ export class Cassettes {
       this.top.push(box.setFromObject(s, true).max.y);
       this.boxes.push(tapBox(n, [3.1, 0.4, 1.66], [0.05, 0.12, 0]));
       // бирка на торце, лицом к зрителю: металл и толщина
-      const g = new THREE.PlaneGeometry(0.62, 0.155),
+      const g = new THREE.PlaneGeometry(0.62, 0.155).translate(0.95, n.position.y - 0.005, 0.838),
         uv = g.attributes.uv;
       for (let k = 0; k < 4; k++) uv.setY(k, (N - 1 - i + uv.getY(k)) / N);
-      const m = new THREE.MeshBasicMaterial({ map: this.tex, name: 'rack-label' }),
-        tag = dyn(new THREE.Mesh(g, m));
-      tag.position.set(0.95, -0.005, 0.838);
-      n.add(tag);
-      this.glow.push(m);
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12).fill(0.82), 3));
+      cards.push(g);
       ctx.taps.add({
         id: 'ent-cassette' + i,
         obj: this.boxes[i],
@@ -79,6 +80,15 @@ export class Cassettes {
         say: () => MATERIALS[this.list[i].mat].fact || 'Каждому листу своя полка: лист с чужим режимом — это брак.',
       });
     }
+    // бирки одной сеткой: четыре вершины на ярус, ездят вместе с кассетой
+    const tags = dyn(
+      new THREE.Mesh(mergeGeometries(cards), new THREE.MeshBasicMaterial({ map: this.tex, vertexColors: true, name: 'rack-label' })),
+    );
+    tags.userData.solo = true;
+    tags.frustumCulled = false;
+    rack.add(tags);
+    this.cards = tags.geometry;
+    this.cardX = (this.cards.attributes.position.array as Float32Array).slice();
     fuse(rack, [], 2.2);
     this.stock(DEFAULT);
   }
@@ -119,6 +129,9 @@ export class Cassettes {
   private set(i: number, k: number) {
     this.pull[i] = k;
     this.nodes[i].position.x = this.home[i] + k * PULL;
+    const p = this.cards.attributes.position;
+    for (let v = i * 4; v < i * 4 + 4; v++) p.setX(v, this.cardX[v * 3] + k * PULL);
+    p.needsUpdate = true;
   }
   async open(i: number | null): Promise<void> {
     const from = [...this.pull],
@@ -156,9 +169,13 @@ export class Cassettes {
     return best;
   }
   update(dt: number) {
-    this.glow.forEach((m, i) => {
-      const k = damp(m.color.r, this.hot === i ? 1.15 : 0.82, 10, dt);
-      m.color.setRGB(k, k, k);
-    });
+    const c = this.cards.attributes.color;
+    for (let i = 0; i < N; i++) {
+      const to = this.hot === i ? 1.15 : 0.82;
+      if (Math.abs(this.glow[i] - to) < 0.004) continue;
+      const k = (this.glow[i] = damp(this.glow[i], to, 10, dt));
+      for (let v = i * 4; v < i * 4 + 4; v++) c.setXYZ(v, k, k, k);
+      c.needsUpdate = true;
+    }
   }
 }

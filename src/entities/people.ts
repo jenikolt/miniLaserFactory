@@ -9,6 +9,12 @@ import { dyn, node, take } from './kit';
 import { Person, VIA, type Act, type P2 } from './person';
 import { fuse } from './fuse';
 import { rough } from './rough';
+/** Куда отойти оператору, когда камера смотрит на его рабочее место в упор. */
+const ASIDE: Partial<Record<StationId | 'rest', { p: P2; face: number; pose: string[] }>> = {
+  console: { p: [2.6, 1.6], face: 2.2, pose: ['console'] },
+  machine: { p: [2.66, 1.0], face: -2.7, pose: ['bed', 'machine'] },
+  service: { p: [6.9, -1.75], face: -1.9, pose: ['service'] },
+};
 /** Рабочие места. */
 const SEAT = { x: 5.15, z: -5.88, y: 0.02 },
   PACK: P2 = [8.5, 3.45],
@@ -99,7 +105,7 @@ export class People implements Pick<Entities, 'operator'> {
           id: 'ent-' + id,
           obj: tapBox(p.root, [0.55, 1.5, 0.5], [0, 0.75, 0]),
           label,
-          say: () => lines[n++ % lines.length],
+          say: () => (p === this.hero && (this.ctx.scene.userData.hint as (() => string) | undefined)?.()) || lines[n++ % lines.length],
           onTap: () => {
             p.greet(3.2);
             if (!p.walking && p.act !== 'push' && !p.sit && p !== this.hero) {
@@ -170,14 +176,20 @@ export class People implements Pick<Entities, 'operator'> {
   /** Место у стеллажа зависит от кассеты: под выдвинутой не стоят. */
   private spot(s: StationId | 'rest'): { p: P2; face: number } {
     if (s === 'storage' && this.rackOut) return { p: [-6.75, 0.2], face: Math.PI };
+    // крупный план: отойти в сторону, чтобы каска не закрывала дело
+    const a = ASIDE[s];
+    if (a?.pose.includes(this.ctx.rig.pose)) return a;
     return { p: STAND[s].p, face: STAND[s].face };
   }
   /** Стеллаж двигает кассету: отойти с дороги. */
   rackMoves(open: boolean) {
     this.rackOut = open;
-    if (this.heroAt !== 'storage' || this.hero.walking) return;
-    const q = this.spot('storage');
-    void this.hero.follow([q.p], q.face, 1.9, 'west');
+  }
+  /** Подвинуться, если место сместилось: кассета выехала, камера подошла вплотную. */
+  private shift() {
+    if (this.hero.walking) return;
+    const q = this.spot(this.heroAt);
+    if (Math.hypot(q.p[0] - this.hero.x, q.p[1] - this.hero.z) > 0.12) void this.hero.follow([q.p], q.face, 1.9);
   }
   /** Погрузчик уступает дорогу к углу отдыха. */
   private recall(s: string) {
@@ -192,6 +204,7 @@ export class People implements Pick<Entities, 'operator'> {
       }
     }
     this.lives(dt);
+    this.shift();
     this.lift(dt, t);
     if (this.pushing) this.push();
     for (const p of this.all) p.update(dt);
