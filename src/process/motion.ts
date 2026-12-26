@@ -2,21 +2,19 @@
 import * as THREE from 'three';
 import type { Ctx } from '../core/types';
 import { Kit } from '../world/kit';
-import { exhibit, meshes, swap } from './model';
+import { exhibit, swap } from './model';
 import { bake } from '../core/bake';
 import { damp } from '../core/anim';
 import { additive, dim, dimTree, OUT, type Dim, type U } from './glsl';
 import { glow } from './fx';
 import { updateDims } from './source';
 
-/** Радиус шестерни модели, рабочий зазор, середина и размах хода, место сопла относительно каретки. */
-const R = 0.2387,
+/** Радиус шестерни модели (PIN_R в tools/blender/a_exh_motion.py), рабочий зазор, размах хода, ось сопла по z. */
+const R = 0.17,
   GAP = 0.075,
-  MID = -0.1,
-  SPAN = 0.84,
-  PX = 0.72,
-  PZ = 0.62;
-/** Волна листа; та же формула в шейдере. Лист рисуем свой: волна модели слишком мелкая для глаза. */
+  SPAN = 1.12,
+  PZ = 0.52;
+/** Волна листа; та же формула в шейдере. Волна крупнее настоящей, чтобы её было видно. */
 const wave = (x: number) => 0.285 + 0.045 * Math.sin(x * 2.7 + 0.6) + 0.014 * Math.sin(x * 6.1);
 const WAVE = 'float wave(float x){ return .285+.045*sin(x*2.7+.6)+.014*sin(x*6.1); }';
 
@@ -43,12 +41,7 @@ export class MotionExhibit {
         dimTree(o, this.dims[i]);
         return o;
       };
-    // шестерня — латунь, рейка — светлая сталь: зацепление видно издалека
-    swap(m.node('pinion'), 'steel', ctx.mats.get('brass'));
-    swap(m.node('rackbar'), 'steel', ctx.mats.get('inox'));
-
-    // лист модели — единственная стальная сетка вне узлов
-    for (const q of meshes(root, 'steel')) if (!this.inNode(q, root)) q.visible = false;
+    swap(m.node('rackbar'), 'steel', ctx.mats.get('zinc'));
     part('rackbar', 0);
     part('rail', 2);
     this.pinion = part('pinion', 1);
@@ -66,6 +59,7 @@ export class MotionExhibit {
     for (let i = 0; i < e.count; i++) e.setXYZ(i, e.getX(i), wave(e.getX(i)) + e.getY(i) - 0.011, 0.23);
     b.geo(ctx.mats.sheet('inox'), sheet, [0, 0, PZ]);
     b.geo('zinc', edge, [0, 0, PZ]);
+    for (const x of [-1.35, -0.45, 0.45, 1.35]) b.box('iron', [0.03, wave(x) - 0.08, 0.4], [x, 0.065, PZ], { r: 0.005 });
     root.add(base);
     bake(base);
     // поле датчика и столбик зазора
@@ -74,11 +68,6 @@ export class MotionExhibit {
       new THREE.MeshBasicMaterial({ color: 0x66ffb0 }),
     );
     root.add(this.field(), this.bar, this.lamp);
-  }
-  private inNode(q: THREE.Object3D, root: THREE.Object3D) {
-    for (let o: THREE.Object3D | null = q; o && o !== root; o = o.parent)
-      if (['rail', 'rackbar', 'carriage', 'pinion', 'servo', 'probe'].includes(o.name)) return true;
-    return false;
   }
   /** Силовые линии от сопла к листу: ленты лицом к камере. */
   private field() {
@@ -118,14 +107,13 @@ export class MotionExhibit {
     this.k = damp(this.k, to.k, 4, dt);
     this.ph += dt * this.k * 1.5;
     if (this.ph > Math.PI * 200) this.ph -= Math.PI * 200;
-    const car = MID + Math.sin(this.ph) * SPAN,
-      x = car + PX,
+    const x = Math.sin(this.ph) * SPAN,
       want = wave(x) + GAP;
     this.h = damp(this.h, want, 16, dt);
     const gap = this.h - wave(x),
       err = Math.min(1, Math.abs(gap - GAP) / 0.03);
-    for (const o of this.riders) o.position.x = car;
-    this.pinion.rotation.z = -car / R;
+    for (const o of this.riders) o.position.x = x;
+    this.pinion.rotation.z = -x / R;
     this.probe.position.set(x, this.h, PZ);
     u.uTip.value.set(x, this.h, PZ);
     u.uT.value = (u.uT.value + dt) % 1000;

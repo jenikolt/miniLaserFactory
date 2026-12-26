@@ -11,12 +11,12 @@ import { half, type P2 } from './nozzle';
 import { glow, streaks } from './fx';
 import { updateDims } from './source';
 
-/** Узлы модели сверху вниз: 0 кабель, 1 коллиматор, 2 фокусирующая линза, 3 защитное стекло, 4 датчик, 5 сопло; gap — сдвиг вверх при полном разносе. */
+/** Узлы модели сверху вниз: 0 кабель, 1 коллиматор, 2 фокусирующая линза, 3 защитное стекло, 4 датчик, 5 сопло; gap — сдвиг вверх при полном разносе. Высоты — HEAD в tools/blender/a_exh_head.py. */
 const NODE: [string, number][] = [
-  ['connector', 1.0],
-  ['collimator', 0.78],
-  ['focus', 0.55],
-  ['glass', 0.36],
+  ['connector', 0.9],
+  ['collimator', 0.7],
+  ['focus', 0.48],
+  ['glass', 0.31],
   ['sensor', 0.16],
   ['nozzle', 0],
 ];
@@ -24,9 +24,9 @@ const NODE: [string, number][] = [
 const LIFT = 0.36,
   PLATE = 0.24,
   /** Метров макета на миллиметр фокуса. */
-  MM = 0.022;
-/** Отверстие сопла d мм в масштабе модели (1.5 мм → 0.022 м). */
-const bore = (d: number) => 0.004 + d * 0.0125;
+  MM = 0.021;
+/** Отверстие сопла d мм в масштабе модели (1.5 мм → 0.058 м). */
+const bore = (d: number) => 0.019 + d * 0.026;
 /** Медная часть сопла в разрезе: профиль модели, но с живым отверстием. */
 function copper(h: HeadState): P2[][] {
   const r = bore(h.d);
@@ -34,53 +34,57 @@ function copper(h: HeadState): P2[][] {
     return [
       [
         [r, 0],
-        [r + 0.028, 0],
-        [r + 0.038, 0.006],
-        [0.15, 0.13],
-        [0.16, 0.17],
-        [0.12, 0.18],
-        [0.12, 0.2],
-        [0.15, 0.205],
-        [0.15, 0.33],
-        [0.105, 0.33],
-        [0.085, 0.2],
-        [r, 0.05],
+        [r + 0.054, 0],
+        [r + 0.062, 0.006],
+        [0.25, 0.225],
+        [0.252, 0.25],
+        [0.25, 0.5],
+        [0.2, 0.5],
+        [0.168, 0.37],
+        [r + 0.01, 0.1],
+        [r, 0.066],
       ],
     ];
   return [
     [
-      [r + 0.03, 0],
       [r + 0.055, 0],
-      [r + 0.065, 0.006],
-      [0.155, 0.13],
-      [0.16, 0.17],
-      [0.12, 0.18],
-      [0.12, 0.2],
-      [0.15, 0.205],
-      [0.15, 0.33],
-      [0.132, 0.33],
-      [0.118, 0.19],
-      [r + 0.032, 0.03],
+      [r + 0.095, 0],
+      [r + 0.103, 0.006],
+      [0.25, 0.225],
+      [0.252, 0.25],
+      [0.25, 0.5],
+      [0.228, 0.5],
+      [0.218, 0.37],
+      [r + 0.057, 0.06],
     ],
     [
-      [r, 0.03],
-      [r + 0.014, 0.03],
-      [0.1, 0.19],
-      [0.112, 0.33],
-      [0.09, 0.33],
-      [0.075, 0.2],
-      [r, 0.07],
+      [r, 0.05],
+      [r + 0.022, 0.05],
+      [0.185, 0.36],
+      [0.2, 0.5],
+      [0.172, 0.5],
+      [0.15, 0.37],
+      [r + 0.008, 0.12],
+      [r, 0.09],
     ],
   ];
 }
-/** Латунная гайка: киноварный срез (сама гайка — из модели). */
-const NUT: P2[] = [
-  [0.151, 0.27],
-  [0.192, 0.27],
-  [0.2, 0.28],
-  [0.2, 0.375],
-  [0.192, 0.385],
-  [0.151, 0.385],
+/** Киноварные срезы гайки и изолятора (сами они — из модели). */
+const CUTS: P2[][] = [
+  [
+    [0.253, 0.25],
+    [0.312, 0.25],
+    [0.32, 0.26],
+    [0.32, 0.35],
+    [0.312, 0.36],
+    [0.253, 0.36],
+  ],
+  [
+    [0.253, 0.365],
+    [0.3, 0.365],
+    [0.3, 0.495],
+    [0.253, 0.495],
+  ],
 ];
 type Opts = Parameters<Process['exhibits']['head']>[0];
 
@@ -89,6 +93,9 @@ export class HeadExhibit {
   private body = new THREE.Group();
   private nodes: THREE.Object3D[];
   private shell: THREE.Object3D;
+  private lens: THREE.Object3D;
+  private lensY: number;
+  private shellY: number;
   private rest: number[];
   private dims: Dim[] = Array.from({ length: 7 }, dim);
   private tips = new Map<string, THREE.Group>();
@@ -120,14 +127,17 @@ export class HeadExhibit {
     };
     this.nodes = NODE.map(([n]) => m.node(n));
     this.shell = m.node('shell');
+    this.shellY = this.shell.position.y;
+    this.lens = m.node('lens');
+    this.lensY = this.lens.position.y;
     this.rest = this.nodes.map(n => n.position.y);
     // медь и срезы сопла рисуем сами: отверстие и вид меняются
     const nz = this.nodes[5];
     for (const q of [...meshes(nz, 'copper'), ...meshes(nz, 'vermil')]) q.visible = false;
     this.nodes.forEach((n, i) => dimTree(n, this.dims[i]));
     dimTree(this.shell, this.dims[6]);
-    const dirt = new THREE.Mesh(new THREE.CircleGeometry(0.19, 40).rotateX(-Math.PI / 2), this.dirt());
-    dirt.position.y = 0.017;
+    const dirt = new THREE.Mesh(new THREE.CircleGeometry(0.248, 40).rotateX(-Math.PI / 2), this.dirt());
+    dirt.position.y = 0.113;
     dirt.renderOrder = 5;
     this.nodes[3].add(dirt);
     // образец листа в разрезе: видно, куда попал фокус; стойка с держателями узлов
@@ -139,8 +149,8 @@ export class HeadExhibit {
     st.geo(this.cut, new THREE.PlaneGeometry(1.0, 0.14), [0, PLATE - 0.07, 0.001], { cast: false });
     st.box('iron', [0.05, 0.06, 0.4], [-0.38, 0.045, -0.2], { r: 0.006 });
     st.box('iron', [0.05, 0.06, 0.4], [0.38, 0.045, -0.2], { r: 0.006 });
-    for (const x of [-0.3, 0.3]) st.cyl('chrome', [0.018, 0.018, 3.5, 14], [x, 0.04, -0.46]);
-    st.box('dark', [0.72, 0.05, 0.08], [0, 3.52, -0.46], { r: 0.012 });
+    for (const x of [-0.3, 0.3]) st.cyl('chrome', [0.018, 0.018, 3.1, 14], [x, 0.04, -0.66]);
+    st.box('dark', [0.72, 0.05, 0.08], [0, 3.12, -0.66], { r: 0.012 });
     root.add(base);
     bake(base);
     this.sparks = streaks({
@@ -168,12 +178,12 @@ export class HeadExhibit {
           .replace('#include <common>', `#include <common>\nvarying vec2 vD; uniform float uGlass,uHotG,uT;\n${NOISE}${HEAT}`)
           .replace(
             '#include <color_fragment>',
-            `float g=uGlass, sp=0.; for(int i=0;i<16;i++){ float f=float(i), r=.155*sqrt(h1(f,1.)), a=f*2.4; vec2 c=vec2(cos(a),sin(a))*r; float R=(.01+.036*h1(f,4.))*smoothstep(f/17.,f/17.+.25,g); sp=max(sp,smoothstep(R,R*.55,length(vD-c)+.012*(vn(vD*90.+f)-.5))); }
+            `float g=uGlass, sp=0.; for(int i=0;i<16;i++){ float f=float(i), r=.20*sqrt(h1(f,1.)), a=f*2.4; vec2 c=vec2(cos(a),sin(a))*r; float R=(.012+.045*h1(f,4.))*smoothstep(f/17.,f/17.+.25,g); sp=max(sp,smoothstep(R,R*.55,length(vD-c)+.012*(vn(vD*90.+f)-.5))); }
           float film=g*.42*smoothstep(.2,.9,vn(vD*16.)*.6+vn(vD*41.)*.5); diffuseColor.a=clamp(sp*.94+film,0.,1.);`,
           )
           .replace(
             '#include <emissivemap_fragment>',
-            `{ float r=length(vD); totalEmissiveRadiance+=heatRamp(uHotG*(sp*.75+.25)*smoothstep(.17,.04,r)*(.8+.2*vn(vD*30.+uT*2.)))*(sp*.9+.35*film); }`,
+            `{ float r=length(vD); totalEmissiveRadiance+=heatRamp(uHotG*(sp*.75+.25)*smoothstep(.22,.05,r)*(.8+.2*vn(vD*30.+uT*2.)))*(sp*.9+.35*film); }`,
           );
       },
     );
@@ -221,8 +231,8 @@ export class HeadExhibit {
     c.ex = damp(c.ex, clamp(to.explode, 0, 1), s, dt);
     c.f = damp(c.f, to.f, s, dt);
     c.glass = damp(c.glass, to.head.glass, s, dt);
-    c.ox = damp(c.ox, clamp(to.head.off[0] * 0.09, -0.07, 0.07), s, dt);
-    c.oz = damp(c.oz, clamp(to.head.off[1] * 0.09, -0.07, 0.07), s, dt);
+    c.ox = damp(c.ox, clamp(to.head.off[0] * 0.17, -0.13, 0.13), s, dt);
+    c.oz = damp(c.oz, clamp(to.head.off[1] * 0.17, -0.13, 0.13), s, dt);
     c.on = damp(c.on, +to.beam, 8, dt);
     c.hot = damp(c.hot, to.beam ? to.head.glass : 0, 1.4, dt);
     u.uT.value = (u.uT.value + dt) % 1000;
@@ -230,22 +240,21 @@ export class HeadExhibit {
     u.uHotG.value = c.hot;
     u.uOn.value = c.on;
     // разнос; вся стойка уменьшается, чтобы поместиться в кадре; корпус отходит назад
-    this.root.scale.setScalar(lerp(1, 0.77, c.ex));
+    this.root.scale.setScalar(lerp(0.98, 0.78, c.ex));
     this.nodes.forEach((g, i) => (g.position.y = this.rest[i] + NODE[i][1] * c.ex));
-    this.nodes[2].position.y += c.f * 0.017;
-    this.shell.position.z = -0.42 * c.ex;
-    this.shell.position.y = 1.42 + 0.5 * c.ex;
+    this.lens.position.y = this.lensY + c.f * 0.012;
+    this.shell.position.set(0, this.shellY + 0.4 * c.ex, -0.08 * c.ex);
     this.showTip(to.head);
     // ход лучей: торец волокна → коллиматор → линза → перетяжка → лист. x: высота, y: радиус, z/w: сдвиг оси
     const R = u.uRing.value as THREE.Vector4[],
       up = (i: number) => this.nodes[i].position.y - this.rest[i],
-      y0 = 2.0 + up(0),
-      y1 = 1.8 + up(1),
-      y2 = 1.285 + up(2),
-      y3 = 0.92 + up(3),
+      y0 = 1.98 + up(0),
+      y1 = 1.645 + up(1),
+      y2 = 1.17 + up(2) + c.f * 0.012,
+      y3 = 0.8 + up(3),
       yF = PLATE - LIFT + c.f * MM,
-      r = 0.16,
-      w = 0.009 + c.glass * 0.014,
+      r = 0.175,
+      w = 0.011 + c.glass * 0.02,
       at = (y: number) => (y2 - y) / (y2 - yF),
       end = PLATE - LIFT - 0.14;
     R[0].set(y0, 0.014, 0, 0);
@@ -259,9 +268,9 @@ export class HeadExhibit {
     // смещённый луч задевает сопло
     const hole = bore(to.head.d),
       off = Math.hypot(c.ox, c.oz),
-      touch = clamp((off + w + 0.008 - hole) / 0.02, 0, 1) * c.on,
+      touch = clamp((off + w + 0.01 - hole) / 0.03, 0, 1) * c.on,
       fl = 0.85 + 0.15 * Math.sin(u.uT.value * 61) * Math.sin(u.uT.value * 37);
-    this.hit.position.set((c.ox / (off || 1)) * hole, 0.03, (c.oz / (off || 1)) * hole * 0.6 + 0.02);
+    this.hit.position.set((c.ox / (off || 1)) * hole, 0.04, (c.oz / (off || 1)) * hole * 0.6 + 0.02);
     this.hit.material.opacity = touch * fl;
     this.hit.scale.setScalar(0.26 + 0.12 * touch);
     this.sparks.u.uP.value.copy(this.hit.position);
@@ -291,7 +300,7 @@ export class HeadExhibit {
         }
       };
       copper(h).forEach((p, i) => add(p, this.ctx.mats.get(i ? 'brass' : 'copper')));
-      add(NUT, null);
+      CUTS.forEach(p => add(p, null));
       g.position.y = -this.rest[5];
       dimTree(g, this.dims[5]);
       this.tips.set(key, g);
