@@ -17,8 +17,8 @@ const code = readdirSync(path.join(ROOT, 'src'), { recursive: true }).filter(f =
 const names = s => [...s.matchAll(/'(\w+)'/g)].map(m => m[1]);
 const mats = new Set(names(read('src/core/types.ts').split('export type MatName')[1].split(';')[0]));
 const section = read('docs/CONTRACT.md').split('## Модели Blender')[1];
-/** Оговорённые отступления: столбики завесы выше рельсов, кабель из бока источника; тельфер висит ниже балки. */
-const EXTRA = { table_frame: [3.65, 1.12, 1.9], source: [1.54, 1.5, 0.9] },
+/** Оговорённые отступления: столбики завесы выше рельсов, кабель из бока источника, разрез источника ниже (барабан вместо стоячей катушки); тельфер висит ниже балки. */
+const EXTRA = { table_frame: [3.65, 1.12, 1.9], source: [1.54, 1.5, 0.9], x_source: [4.4, 0.94, 1.6] },
   LOW = { crane_arm: -0.21 };
 let bad = 0;
 const err = s => {

@@ -35,7 +35,7 @@ def cab_tub(p):
         p.prism('zinc', [(-1.04, .68), (1.04, .68), (1.04, .6), (.24, .19), (-.24, .19), (-1.04, .6)], .02, x, axis='x', b=0)
     p.box('dark', 4.14, .02, .44, 0, .185, 0, r=0)
     R = random.Random(4)
-    for i in range(44):  # окалина и мелкие вырубки в лотке
+    for i in range(32):  # окалина и мелкие вырубки в лотке
         a = R.uniform(.012, .04)
         p.box(R.choice(('iron', 'steel', 'iron', 'zinc')), a, a * .4, a * R.uniform(.5, 1), R.uniform(-1.9, 1.9), .203, R.uniform(-.19, .19), r=0, ry=R.uniform(0, 90),
             rx=R.uniform(-20, 20))
@@ -54,7 +54,7 @@ def cabin(p):
         p.box('steel', 4.3, .03, .1, 0, .88, s * RAIL_Z, r=.004)
         p.prism('chrome', [(-.022, 0), (.022, 0), (.022, .012), (.014, .02), (.022, .03), (.022, .04), (-.022, .04), (-.022, .03), (-.014, .02),
             (-.022, .012)], 4.24, 0, .91, s * RAIL_Z, axis='x', b=0)
-        for i in range(20): p.cyl('dark', .006, .002, -2.04 + i * .2147, .9495, s * RAIL_Z, seg=6, b=0, axis='y')
+        for i in range(14): p.cyl('dark', .006, .002, -2.02 + i * .311, .9495, s * RAIL_Z, seg=6, b=0, axis='y')
         rack_teeth(p, 'steel', 4.2, 0, 0, 0, .07, .014, .03, .012, M=move(0, .905, s * 1.058) @ rot(rx=-90 * s))
         for x in (-2.12, 2.12):  # концевые упоры
             p.box('dark', .05, .07, .09, x, .9, s * RAIL_Z, r=.006)
@@ -93,21 +93,21 @@ HOOD = [(0, 0), (0, .66), (.09, .75), (1.92, .75), (2.45, .40), (2.45, 0)]  # п
 @model('machine', 4.4, .75, 2.45)
 def hood(p):
     """Ось узла — задняя нижняя кромка: x по центру, y = 0, z = 0; кожух занимает z 0…2.45."""
-    t, W = .045, 4.4
+    t, W = .036, 4.4  # переплёт тонкий: из позы bed он перечёркивает лист
     P = np.array(HOOD)
     ins = [(t, t), (t, .66 - .018), (.09 + .02, .75 - t), (1.92 - .012, .75 - t), (2.45 - t, .40 - .03), (2.45 - t, t)]
     def rib(x, w):
         out = [(a, b) for a, b in P]
         plate(p, 'deep', [(-a, b) for a, b in out], [[(-a, b) for a, b in ins]], w, x, 0, 0, ry=90)
-    for x in (-W / 2 + .025, W / 2 - .025): rib(x, .05)
+    for x in (-W / 2 + .025, W / 2 - .025): rib(x, .045)
     for x in (-.74, .74):  # средние рёбра без нижней перемычки
         for (a, b), (c, d) in zip(P[1:-1], P[2:]):
             L, ang = math.hypot(c - a, d - b), math.degrees(math.atan2(d - b, c - a))
-            with p.at(x, (b + d) / 2, (a + c) / 2, rx=-ang): p.box('deep', .05, t, L + .01, 0, -t, 0, r=.008)
+            with p.at(x, (b + d) / 2, (a + c) / 2, rx=-ang): p.box('deep', .034, t, L + .01, 0, -t, 0, r=.008)
     def bar(a, b, w=.05, h=.05, m='deep', r=.01): p.box(m, W - .02, h, w, 0, b, a, r=r, seg=1)
     bar(2.425, 0, .05, .06)
-    bar(2.42, .365, .055, .05)
-    bar(1.92, .702)
+    bar(2.428, .37, .038, .036)
+    bar(1.92, .714, .036, .036)
     bar(.09, .702)
     bar(.025, 0, .05, .06)
     p.box('deep', W - .02, .64, .02, 0, .03, .012, r=.004)  # глухая задняя стенка с рёбрами жёсткости
@@ -124,9 +124,9 @@ def hood(p):
         p.add(V, [F[::s]], g)
         p.box('vermil', .012, .05, .5, s * (W / 2 + .001), .01, 1.9, r=.003)
     # ручка-поручень, шильды, защёлки, подсветка, петли
-    for x in (-1.0, 1.0): p.handle('chrome', .7, x, .39, 2.446, .05, .012, seg=8)
+    for x in (-1.0, 1.0): p.handle('zinc', .6, x, .05, 2.446, .045, .012, seg=8)
     p.box('vermil', 1.3, .03, .012, 0, .015, 2.448, r=.004)
-    for x in (-1.95, 1.95): p.box('labelYellow', .1, .032, .003, x, .014, 2.45, r=0)
+    for x in (-1.95, 1.95): p.box('vermil', .1, .032, .003, x, .014, 2.45, r=0)
     for x in (-1.6, 1.6): p.box('zinc', .08, .05, .02, x, -.0, 2.452, r=.005)
     for z in (.2, 1.84): p.box('glowLamp', 4.0, .012, .03, 0, .694, z, r=0)
     for x in (-1.9, -.65, .65, 1.9):
@@ -140,5 +140,5 @@ def glass(p, mat, w, h, x, y, z, rx=0, ry=0):
     p.panel(mat, w, h, x, y, z, rx, ry)
 
 def louver_top(p, w, d, x, y, z):
-    p.box('plasticBlack', w, .003, d, x, y, z, r=0)
+    p.box('dark', w, .003, d, x, y, z, r=0)
     for v in grid(7, w / 7): p.box('dark', .018, .008, d, x + v, y, z, r=.002)

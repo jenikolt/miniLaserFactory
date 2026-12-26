@@ -24,7 +24,7 @@ def gantry(p):
     # направляющие и рейка на лицевой грани балки
     for y in (.125, .275):
         p.box('steel', .022, .024, 2.1, -.139, y - .012, 0, r=.004)
-        for i in range(15): p.cyl('dark', .005, .002, -.1285, y, -.98 + i * .14, seg=6, b=0, axis='x')
+        for i in range(9): p.cyl('dark', .005, .002, -.1285, y, -.96 + i * .24, seg=6, b=0, axis='x')
     rack_teeth(p, 'steel', 2.06, 0, 0, 0, .034, .01, .03, .012, M=move(-.15, .2, 0) @ rot(ry=90) @ rot(rx=90))
     # лоток гибкого кабель-канала сверху, жёсткие рёбра, шильд
     p.box('zinc', .1, .006, 2.1, -.23, .32, 0, r=0)
@@ -101,11 +101,11 @@ def table(p):
     for s in (-1, 1):
         p.box('green', W, .062, .06, 0, .022, s * .72, r=.008)
         p.box('green', .06, .062, D - .22, s * (W / 2 - .03), .022, 0, r=.008)
-        p.box('zinc', W - .16, .03, .008, 0, .078, s * .688, r=0)  # гребёнка-держатель ламелей
+        p.box('steel', W - .16, .03, .008, 0, .078, s * .688, r=0)  # гребёнка-держатель ламелей
         for i in range(5):  # колёса
             x = -1.2 + i * .6
             p.cyl('steel', .034, .03, x, .034, s * .76 - .015, seg=18, axis='z', b=.004)
-            p.cyl('dark', .012, .044, x, .034, s * .76 - .022, seg=8, axis='z')
+            p.cyl('dark', .012, .044, x, .034, s * .76 - .022, seg=6, axis='z', b=0)
             p.box('dark', .06, .04, .012, x, .03, s * .757 - .02 * s, r=.004)
         p.box('vermil', .1, .03, .04, s * (W / 2 - .1), .078, .72, r=.006)
         p.box('vermil', .1, .03, .04, s * (W / 2 - .1), .078, -.72, r=.006)
@@ -120,7 +120,7 @@ def table(p):
             c = w / 2 - (k + .5) * w / n
             top = .12 - (R.uniform(.006, .02) if R.random() < .3 else 0)
             e = R.uniform(-.004, .004)
-            P += [(c + .036, .088), (c + .007 + e, top), (c - .007 + e, top - R.uniform(0, .003)), (c - .036, .088)]
+            P += [(c + .042, .086), (c + .006 + e, top), (c - .008 + e, top - R.uniform(0, .003))]
         p.prism('iron', P, .0065, x, axis='x', b=0)
         for k in range(3):
             if R.random() < .7: p.ball('iron', R.uniform(.006, .01), x, R.uniform(.09, .108), R.uniform(-.6, .6), sy=.8, seg=6, n=4)
@@ -139,7 +139,7 @@ def table_frame(p):
             p.box('green', .09, y - .2, .09, x, .035, z, r=.01)
             p.box('zinc', .15, .018, .15, x, .018, z, r=.004)
             p.cyl('rubber', .05, .02, x, 0, z, seg=14)
-            p.bolts('zinc', [(x + a * .058, .036, z + b * .058) for a in (-1, 1) for b in (-1, 1)], .009, .008, axis='y')
+            p.bolts('zinc', [(x + a * .058, .036, z + b * .058) for a, b in ((-1, 1), (1, -1))], .009, .008, axis='y')
             for q in (-1, 1): p.prism('green', [(q * .045, .52), (q * .2, .6), (q * .045, .6)], .012, x, 0, z, axis='z', b=0)
         p.box('vermil', .07, .075, .06, -1.6, y, z, r=.01)  # упор
         p.cyl('rubber', .022, .03, -1.565, y + .04, z, seg=12, axis='x')

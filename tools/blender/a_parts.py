@@ -6,7 +6,7 @@ def louver(p, w, h, x, y, z, n=6, mat='dark', back='plasticBlack', ry=0, lip=.00
     """Жалюзи лицом к +Z: тёмная ниша и наклонные ламели; (x, y) — центр."""
     with p.at(x, y, z, ry=ry):
         p.panel(back, w, h, 0, 0, .0015)
-        for v in grid(n, h / n): p.box(mat, w - .008, h / n * .62, .012, 0, v - h / n * .31, .006, r=.003, rx=-24)
+        for v in grid(n, h / n): p.prism(mat, [(.0, v - h / n * .3), (.013, v - h / n * .42), (.013, v - h / n * .3), (.002, v + h / n * .3)], w - .008, axis='x', b=0)
         for s in (-1, 1):
             p.box(mat, .012, h + .02, .012, s * (w / 2), -h / 2 - .01, lip, r=.003)
             p.box(mat, w + .024, .012, .012, 0, s * h / 2 - .006, lip, r=.003)
@@ -19,7 +19,7 @@ def hinge(p, x, y, z, h=.07, mat='zinc', ry=0):
 def latch(p, x, y, z, mat='dark', ry=0):
     """Поворотный замок дверцы."""
     with p.at(x, y, z, ry=ry):
-        p.cyl('zinc', .018, .006, seg=12, b=.002, axis='z')
+        p.cyl('zinc', .018, .006, seg=8, b=0, axis='z')
         p.box(mat, .014, .05, .012, 0, -.025, .01, r=.004)
 
 def band(p, mat, w, h, d, x, y, z, r, k=.002):
@@ -110,7 +110,7 @@ def clamp(p, r, x, y, z, axis='x', w=.014):
 def feet(p, pts, r=.035, h=.05, mat='zinc'):
     """Регулируемые опоры станка."""
     for x, z in pts:
-        p.cyl('rubber', r, h * .4, x, 0, z, seg=12, b=.004)
+        p.cyl('rubber', r, h * .4, x, 0, z, seg=10, b=0)
         p.cyl(mat, r * .35, h * .7, x, h * .35, z, seg=8, b=0)
 
 def screws(p, w, h, x, y, z, nx=2, ny=2, r=.007, mat='zinc', ry=0):

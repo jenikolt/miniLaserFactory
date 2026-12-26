@@ -42,8 +42,9 @@ def cylinder_rack(p):
     for i in range(3): p.hose('zinc', [(-.72 + i * .48, .62, .225), (-.48 + i * .48, .52, .235), (-.24 + i * .48, .62, .225)], .01, 6, 5)
     p.box('yellow', 1.46, .04, .03, 0, .6, .2, r=.005)
     p.cyl('copper', .018, 1.32, -.66, 1.44, -.19, seg=12, axis='x')
+    p.cyl('copper', .014, .1, .47, 1.36, -.18, seg=8, axis='z')
     p.pipe('copper', [(.6, 1.44, -.19), (.68, 1.44, -.19), (.68, 1.44, -.02), (.68, 1.7, -.02), (.68, 1.7, -.26)], .014, .04, 8)
-    reducer(p, .5, 1.52, -.12, 1.5, 'needle', 60)
+    reducer(p, .47, 1.36, -.1, 1.45, 'needle', 60)
     handwheel(p, 'valve', .05, .68, 1.3, .05)
     p.cyl('brass', .03, .07, .68, 1.27, -.02, seg=8)
     p.cyl('brass', .012, .06, .68, 1.3, -.01, seg=8, axis='z')
@@ -61,8 +62,8 @@ def dewar(p):
     # поле под надпись «АЗОТ −196 °C»: гладкая рубашка y 0.70…1.00; киноварная полоса сверху
     p.lathe('green', [(.3915, 1.06), (.393, 1.062), (.393, 1.13), (.3915, 1.132)], seg=40, cap=False)
     # защитное кольцо на стойках
-    p.tube('chrome', [(.34 * math.cos(a), 1.92, .34 * math.sin(a)) for a in np.arange(32) * PI / 16], .02, 8, wrap=True)
-    p.tube('chrome', [(.36 * math.cos(a), 1.72, .36 * math.sin(a)) for a in np.arange(32) * PI / 16 if not 1.1 < a < 2.05], .014, 6)
+    p.tube('chrome', [(.34 * math.cos(a), 1.92, .34 * math.sin(a)) for a in np.arange(26) * PI / 13], [.02, .02], 7, wrap=True)
+    p.tube('chrome', [(.36 * math.cos(a), 1.72, .36 * math.sin(a)) for a in np.arange(26) * PI / 13 if not 1.1 < a < 2.05], [.014, .014], 6)
     for a in (40, 140, 220, 320): p.rod('chrome', (.33 * math.cos(a * D2R), 1.56, .33 * math.sin(a * D2R)), (.34 * math.cos(a * D2R), 1.92, .34 * math.sin(a * D2R)), .015, seg=8)
     # арматура
     p.cyl('brass', .04, .1, 0, 1.62, 0, seg=10)
@@ -73,20 +74,29 @@ def dewar(p):
     handwheel(p, 'valve', .055, -.17, 1.8, .12)
     p.cyl('brass', .022, .1, -.17, 1.8, .01, seg=8, axis='z')
     p.pipe('copper', [(0, 1.68, 0), (-.17, 1.68, 0), (-.17, 1.8, .02)], .014, .05, 8)
-    p.pipe('copper', [(0, 1.7, 0), (.2, 1.7, .0), (.2, 1.62, .18), (.2, 1.5, .41), (.2, .62, .41)], .012, .06, 8)
     p.lathe('brass', [(.016, 0), (.024, .01), (.024, .05), (.014, .07)], .2, 1.7, -.02, 10)
-    handle_y = 1.8
-    p.cyl('hoseBlue', .02, .03, .18, handle_y, -.12, seg=12)
+    p.cyl('hoseBlue', .02, .03, .18, 1.8, -.12, seg=12)
     p.cyl('brass', .012, .14, .18, 1.66, -.12, seg=8)
-    # испаритель: оребрённые трубы за баллоном и иней
-    for i in range(3):
-        x = -.28 + i * .28
-        z = -.42
-        p.cyl('alu', .014, 1.1, x, .3, z, seg=8)
-        for k in range(8): p.box('alu', .002, 1.04, .05, x, .33, z, r=0, ry=k * 45) if k < 4 else None
-        if i: p.pipe('alu', [(x - .28, 1.4 if i == 1 else .3, z), (x - .28, 1.44 if i == 1 else .26, z), (x, 1.44 if i == 1 else .26, z), (x, 1.4 if i == 1 else .3, z)], .014, .04, 8)
+    # испаритель: ряд оребрённых труб по правому боку; снизу, где азот входит, они в инее
+    G = [((.425 * math.cos(a * D2R)), .425 * math.sin(a * D2R), a) for a in (-28, -8, 12, 32)]
+    q = lambda x, z, k: (x * k, z * k)
+    p.pipe('copper', [(0, 1.7, 0), (.24, 1.7, -.08), (.38, 1.62, -.17), (G[0][0], 1.5, G[0][1]), (G[0][0], 1.36, G[0][1])], .012, .06, 8)
+    for i, (x, z, a) in enumerate(G):
+        p.cyl('alu', .013, 1.02, x, .36, z, seg=8, b=0)
+        for k in range(3): p.box('alu', .0025, .94, .052, x, .4, z, r=0, ry=-a + k * 60)
+        for k in range(3): p.box('frost', .004, .3 + .08 * ((i + k) % 3), .054, x, .39, z, r=0, ry=-a + k * 60)
+        if i:
+            u, w = G[i - 1][:2]
+            y = .36 if i % 2 else 1.38
+            d = -.045 if i % 2 else .045
+            p.pipe('alu', [(u, y, w), (u, y + d, w), (x, y + d, z), (x, y, z)], .013, .03, 8)
+        for y in (.42, 1.3): p.rod('zinc', (x * .92, y, z * .92), (x, y, z), .009, seg=6)
+    x, z = G[-1][:2]
+    p.pipe('copper', [(x, 1.36, z), (x, 1.44, z), (x * .8, 1.6, z * .8), (x * .5, 1.78, z * .5)], .012, .05, 8)
     R = random.Random(8)
-    for i in range(22):
+    for i in range(16):
         a = R.uniform(0, 2 * PI)
-        p.ball('frost', R.uniform(.012, .03), .08 * math.cos(a) * R.uniform(.6, 2.2), 1.635 + R.uniform(-.0, .012), .08 * math.sin(a) * R.uniform(.6, 2.2), sy=.45, seg=7, n=4)
-    for i in range(12): p.ball('frost', R.uniform(.014, .02), .2 + R.uniform(-.008, .008), R.uniform(.7, 1.5), .41, sy=1.8, seg=7, n=4)
+        p.ball('frost', R.uniform(.012, .03), .08 * math.cos(a) * R.uniform(.6, 2.2), 1.635 + R.uniform(0, .012), .08 * math.sin(a) * R.uniform(.6, 2.2), sy=.45, seg=6, n=3)
+    for i in range(12):
+        x, z, _ = G[i % 4]
+        p.ball('frost', R.uniform(.018, .03), x + R.uniform(-.01, .01), R.uniform(.34, .7), z + R.uniform(-.01, .01), sy=1.4, seg=5, n=3)
