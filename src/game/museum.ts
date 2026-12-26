@@ -3,7 +3,7 @@ import type { PoseId } from '../core/layout';
 import type { Game } from './flow';
 import type { CutSet, MatId } from './schema';
 import { GASES, LIMITS, MATERIALS, THICK } from './data';
-import { CLEAN, evaluate, ideal, speedRange } from './sim';
+import { CLEAN, evaluate, ideal, nozzleFor, speedRange } from './sim';
 import { CUT_DEMOS } from './tour';
 import { btn, el, fmt } from '../ui/dom';
 import { notes, seg, slider, text } from '../ui/kit';
@@ -56,6 +56,7 @@ export function openMuseum(g: Game, hall: Hall, close: () => void) {
     set: CutSet = { ...ideal(mat, t) };
   const head = { ...CLEAN, off: [0, 0] as [number, number] };
   const push = () => {
+    if (hall === 'xCut') Object.assign(head, nozzleFor(set.g, t));
     if (hall === 'xSource') X.source({ k, stage: part });
     else if (hall === 'xHead') X.head({ explode: k, part, f, head, beam: true });
     else if (hall === 'xMotion') X.motion({ k, part });
@@ -111,7 +112,7 @@ export function openMuseum(g: Game, hall: Hall, close: () => void) {
               text('Коснитесь названия, чтобы выделить узел', 'lab'),
               el(
                 'div',
-                'choices',
+                'choices two',
                 ...parts.map(([name, id], i) => {
                   const b = btn(
                     name,
@@ -140,6 +141,7 @@ export function openMuseum(g: Game, hall: Hall, close: () => void) {
     const range = { ...LIMITS, v: speedRange(mat, t) },
       out = el('div'),
       say = () => {
+        Object.assign(head, nozzleFor(set.g, t));
         out.replaceChildren(notes(evaluate(mat, t, set, head).notes.slice(0, 3), id => ui.card(id)));
         push();
       },

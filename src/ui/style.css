@@ -738,3 +738,8 @@ dialog::backdrop {
     animation: none !important;
   }
 }
+.qa *,
+.qa *:before {
+  transition: none !important;
+  animation: none !important;
+}

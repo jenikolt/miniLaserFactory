@@ -164,8 +164,8 @@ input::-moz-range-thumb {
   flex: 1;
   min-height: 42px;
   border-radius: 6px;
-  font: 600 17px/1 var(--cond);
-  padding: 0 4px;
+  font: 600 16px/1 var(--cond);
+  padding: 0 2px;
 }
 .seg [aria-pressed='true'] {
   background: var(--deep);
@@ -242,7 +242,8 @@ input::-moz-range-thumb {
   text-decoration: underline;
   text-underline-offset: 3px;
   font-weight: 600;
-  padding: 2px 0;
+  padding: 5px 0;
+  margin: -4px 0;
 }
 dl {
   margin: 8px 0;
@@ -364,6 +365,7 @@ dl .total dt {
   align-items: center;
   width: 100%;
   min-height: 48px;
+  padding: 6px 0;
   text-align: left;
   font-weight: 600;
   border-bottom: 1px solid var(--line);
@@ -409,6 +411,16 @@ dl .total dt {
 }
 .choices button:hover {
   background: var(--plate2);
+}
+.choices.two {
+  grid-template-columns: 1fr 1fr;
+}
+.choices [aria-pressed='true'] {
+  background: var(--deep);
+  color: #fff;
+}
+.choices [aria-pressed='true'] small {
+  color: #a9c4b6;
 }
 .alarm {
   background: var(--yel);

@@ -4,7 +4,7 @@ import { AT } from '../../core/layout';
 import { rng } from '../../core/anim';
 import { MATERIALS, THICK } from '../data';
 import type { MatId } from '../schema';
-import { STEP_TEXT } from '../words';
+import { STEP_TEXT } from '../texts';
 import { btn, el, fmt } from '../../ui/dom';
 import { text } from '../../ui/kit';
 /** Пять кассет: нужный лист и похожие на него. */

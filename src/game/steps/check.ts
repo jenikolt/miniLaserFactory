@@ -2,7 +2,7 @@ import type { Game, StepView } from '../flow';
 import { bbox } from '../geo';
 import { sizeError } from '../sim';
 import { MATERIALS } from '../data';
-import { STEP_TEXT } from '../words';
+import { STEP_TEXT } from '../texts';
 import { btn, el, fmt } from '../../ui/dom';
 import { edge } from '../../ui/draw';
 import { slider, table, text } from '../../ui/kit';
@@ -25,7 +25,7 @@ export function checkStep(g: Game): StepView {
             ? 'Снизу висят застывшие капли. О такую кромку легко порезаться.'
             : 'Капель почти нет, но острую кромку всё равно притупляют.',
         ),
-        edge(res, MATERIALS[order.mat]),
+        el('div', 'res', edge(res, MATERIALS[order.mat])),
         btn('Откуда берётся грат', () => ui.card('dross'), 'link'),
       ],
       foot: [

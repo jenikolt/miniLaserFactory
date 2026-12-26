@@ -1,5 +1,5 @@
 import type { Game, StepView } from '../flow';
-import { STEP_TEXT } from '../words';
+import { STEP_TEXT } from '../texts';
 import { btn, fmt } from '../../ui/dom';
 import { metal } from '../geo';
 import { MATERIALS } from '../data';

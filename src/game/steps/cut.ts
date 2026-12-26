@@ -1,7 +1,7 @@
 import type { Game, StepView } from '../flow';
 import { incidents } from '../incidents';
 import type { Incident } from '../schema';
-import { STEP_TEXT } from '../words';
+import { STEP_TEXT } from '../texts';
 import { btn, el, fmt } from '../../ui/dom';
 import { bar, seg, text } from '../../ui/kit';
 /** Рез листа: наблюдение, скорость показа, пауза, происшествия. */

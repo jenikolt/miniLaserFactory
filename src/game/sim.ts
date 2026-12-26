@@ -5,7 +5,7 @@ import { SHEET, bbox, metal } from './geo';
 export const CLEAN: HeadState = { glass: 0, off: [0, 0], d: 1.5, kind: 'single' };
 export const bestGas = (m: MatId, t: number) => (m === 'steel' && t >= 3 ? 'o2' : 'n2') as 'o2' | 'n2';
 type Nozzle = Pick<HeadState, 'd' | 'kind'>;
-const nozzleFor = (g: GasId, t: number): Nozzle =>
+export const nozzleFor = (g: GasId, t: number): Nozzle =>
   g === 'o2' ? { d: t >= 8 ? 2 : 1.5, kind: 'double' } : { d: t >= 5 ? 3 : t >= 3 ? 2 : 1.5, kind: 'single' };
 /** Сопло, подходящее металлу, толщине и газу. */
 export const bestNozzle = (m: MatId, t: number): Nozzle => nozzleFor(bestGas(m, t), t);
@@ -311,7 +311,7 @@ export const pierceTime = (m: MatId, t: number) => (bestGas(m, t) === 'o2' ? 0.2
 export function camReport(shape: Shape, items: Item[], cam: Cam, m: MatId, t: number, cutLen: number): CamReport {
   const b = bbox(shape.outline),
     n = items.length,
-    size = Math.min(b.w, b.h),
+    size = (b.w + b.h) / 2,
     right = items.reduce((x, i) => Math.max(x, i.x), -Infinity) + b.x1 + SHEET.w / 2 + 0.035,
     use = n ? clamp((metal(shape) * n) / (Math.min(SHEET.w, right) * SHEET.h)) : 0,
     small = clamp((0.36 - size) / 0.18),

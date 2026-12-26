@@ -4,6 +4,7 @@ import type { AreaId, ExhibitId, PoseId, StationId, V3 } from './layout';
 import type { Emitter } from './events';
 import type { CutResult, CutSet, GasId, HeadState, Item, MatId, Plan, Shape } from '../game/schema';
 export type { AreaId, ExhibitId, PoseId, StationId, V3 };
+export type { CutResult, CutSet, GasId, HeadState, Item, MatId, Plan, Shape };
 /** Модуль сцены. update — каждый кадр: dt секунды, t время сцены. */
 export interface Part {
   update?(dt: number, t: number): void;

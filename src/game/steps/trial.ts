@@ -4,7 +4,7 @@ import { COMP, GASES, LIMITS, MATERIALS } from '../data';
 import { couponPart, plan } from '../geo';
 import { evaluate, sizeError, speedRange } from '../sim';
 import type { GasId } from '../schema';
-import { STEP_TEXT } from '../words';
+import { STEP_TEXT } from '../texts';
 import { btn, el, fmt, plural } from '../../ui/dom';
 import { edge } from '../../ui/draw';
 import { notes, seg, slider, starRow, table, text } from '../../ui/kit';
@@ -172,6 +172,7 @@ export function trialStep(g: Game): StepView {
             Object.assign(set, recipe);
             for (const q of ['p', 'v', 'f', 'bar'] as const) S[q].set(set[q]);
             gas.set(set.g);
+            fact.textContent = GASES[set.g].fact;
             changed();
           },
           'link',

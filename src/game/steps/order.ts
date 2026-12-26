@@ -5,7 +5,7 @@ import { bbox } from '../geo';
 import { getPart, setSketch } from '../parts';
 import type { MatId, Order, Pt, Shape } from '../schema';
 import { newRun } from '../state';
-import { STEP_TEXT } from '../words';
+import { STEP_TEXT } from '../texts';
 import { btn, el, fmt, html, plural } from '../../ui/dom';
 import { drawing, partIcon, sketchPad } from '../../ui/draw';
 import { seg, starRow, table, text } from '../../ui/kit';

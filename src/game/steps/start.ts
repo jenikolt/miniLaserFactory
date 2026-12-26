@@ -1,7 +1,7 @@
 import type { Game, StepView } from '../flow';
 import { AT } from '../../core/layout';
 import type { V3 } from '../../core/layout';
-import { START_SEQUENCE, STEP_TEXT } from '../words';
+import { START_SEQUENCE, STEP_TEXT } from '../texts';
 import { btn, el } from '../../ui/dom';
 import { text } from '../../ui/kit';
 const PLACE: Record<string, V3> = {

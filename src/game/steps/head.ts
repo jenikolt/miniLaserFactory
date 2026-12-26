@@ -1,7 +1,7 @@
 import type { Game, StepView } from '../flow';
 import type { HeadState, Pt } from '../schema';
 import { bestNozzle } from '../sim';
-import { STEP_TEXT } from '../words';
+import { STEP_TEXT } from '../texts';
 import { btn, el, fmt } from '../../ui/dom';
 import { glassPad, tapeView } from '../../ui/draw';
 import { seg, slider, text } from '../../ui/kit';

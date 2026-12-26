@@ -3,7 +3,7 @@ import { bill } from '../economy';
 import { plan } from '../geo';
 import { camReport, stars } from '../sim';
 import { card } from '../cards';
-import { STEP_TEXT } from '../words';
+import { STEP_TEXT } from '../texts';
 import { btn, el, fmt } from '../../ui/dom';
 import { starRow, table, text } from '../../ui/kit';
 /** Отгрузка: ящик, рольганг, грузовик, калькуляция. */

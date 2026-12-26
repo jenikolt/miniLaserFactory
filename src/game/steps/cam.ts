@@ -2,7 +2,7 @@ import type { Game, StepView } from '../flow';
 import { nest, plan } from '../geo';
 import { camReport, nominalKerf } from '../sim';
 import { COMP } from '../data';
-import { STEP_TEXT } from '../words';
+import { STEP_TEXT } from '../texts';
 import { el, fmt } from '../../ui/dom';
 import { nestView } from '../../ui/draw';
 import { notes, seg, slider, table, text } from '../../ui/kit';
