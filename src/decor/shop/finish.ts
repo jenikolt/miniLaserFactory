@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Ctx, V3 } from '../../core/types';
 import { AT } from '../../core/layout';
 import { ORDERS } from '../../game/orders';
-import { Bits, INK, hop, once, rows, sway } from './bits';
+import { Bits, INK, front, hop, once, rows, sway, top } from './bits';
 import { gloves } from './utility';
 import { chalk, tag } from './storage';
 
@@ -29,15 +29,15 @@ function gusset(d: number) {
 }
 
 function sort(k: Bits, ctx: Ctx) {
-  const [x, top, z] = AT.sort;
+  const [x, ty, z] = AT.sort;
   k.put('sort_table', [x, 0, z]);
   // киянка, маркер и перчатки по краям
-  const m = k.at([x + 1.05, top + 0.04, z + 0.42], 2.5, true);
+  const m = k.at([x + 1.05, ty + 0.04, z + 0.42], 2.5, true);
   m.cyl('wood', [0.015, 0.019, 0.34, 10], [-0.17, 0, 0], { axis: 'x' });
   m.cyl('rubber', [0.045, 0.045, 0.14, 18], [0.17, 0, -0.07], { axis: 'z', r: 0.008 });
   ctx.taps.add({
     id: 'mallet',
-    obj: k.hit([0.5, 0.2, 0.4], [x + 1.05, top + 0.08, z + 0.42]),
+    obj: k.hit([0.5, 0.2, 0.4], [x + 1.05, ty + 0.08, z + 0.42]),
     label: 'Киянка',
     card: 'joints',
     say: 'Один точный удар — и перемычка лопнула. Два удара — уже нервы.',
@@ -45,33 +45,36 @@ function sort(k: Bits, ctx: Ctx) {
       ctx.audio.play('knock');
       void once(m.root, 0.6, q => {
         m.root.rotation.z = q < 0.45 ? Math.sin((q / 0.45) * Math.PI) * 0.7 : 0;
-        m.root.position.y = top + 0.04 + hop(q, 0.1);
+        m.root.position.y = ty + 0.04 + hop(q, 0.1);
       });
     },
   });
-  gloves(k.at([x - 1.08, top + 0.015, z + 0.44], [-1.45, 0.5, 0]), 'leather');
-  k.sign(0.72, 0.12, chalk('годные →', '#e9e5d4'), [x + 0.55, top + 0.004, z + 0.55], [-Math.PI / 2, 0, 0.02], { cut: true });
-  k.sign(0.5, 0.12, chalk('← брак', '#e9e5d4'), [x - 0.5, top + 0.004, z + 0.55], [-Math.PI / 2, 0, -0.03], { cut: true });
+  gloves(k.at([x - 1.15, ty + 0.018, z + 0.2], [-Math.PI / 2, 0, 0.6]), 'leather');
+  k.sign(0.72, 0.12, chalk('годные →', '#e9e5d4'), [x + 0.55, ty + 0.004, z + 0.55], [-Math.PI / 2, 0, 0.02], { cut: true });
+  k.sign(0.5, 0.12, chalk('← брак', '#e9e5d4'), [x - 0.5, ty + 0.004, z + 0.55], [-Math.PI / 2, 0, -0.03], { cut: true });
 
   // тележка с готовыми косынками
   const cx = x - 2.15,
     cz = z + 0.25;
-  k.put('parts_cart', [cx, 0, cz], 0.1);
-  const c = k.at([cx, 0, cz], 0.1),
-    g = gusset(0.009);
-  for (const [i, n] of [7, 9, 5].entries())
-    for (let j = 0; j < n; j++) c.geo('steel', g, [-0.27 + i * 0.27, 0.82 + j * 0.0105, 0.02], { rot: [0, (c.rnd() - 0.5) * 0.12 + (i === 1 ? Math.PI : 0), 0], cast: j === n - 1 });
-  tag(c, 'КОСЫНКИ', '21 из 24', [0, 0.62, 0.312], [0, 0, 0.03], 0.3);
+  const cart = k.put('parts_cart', [cx, 0, cz], 0.1),
+    c = k.at([cx, 0, cz], 0.1),
+    g = gusset(0.009),
+    // нижняя полка: ищем её под верхней
+    shelf = top(cart, 0.2, 0, 0.3, 0.45);
+  for (const [i, n] of [7, 9].entries())
+    for (let j = 0; j < n; j++)
+      c.geo('steel', g, [0.02 + i * 0.25, shelf + 0.001 + j * 0.0105, 0], { rot: [0, (c.rnd() - 0.5) * 0.12, 0], cast: j === n - 1 });
+  tag(c, 'КОСЫНКИ', '16 из 24', [0.1, 0.25, front(cart, 0.1, 0.25, 0.3) + 0.006], [0, 0, 0.03], 0.24);
   ctx.taps.add({
     id: 'parts_cart',
     obj: k.hit([0.95, 1, 0.7], [cx, 0.5, cz]),
     label: 'Готовые косынки',
     card: 'cost',
-    say: 'Двадцать одна косынка из двадцати четырёх. Три ещё спорят с ОТК.',
+    say: 'Шестнадцать косынок из двадцати четырёх. Остальные ещё спорят с ОТК.',
     onTap: () => ctx.audio.play('partDrop'),
   });
   // ведро для высечек
-  const bx = x + 1.72,
+  const bx = x + 1.86,
     bz = z + 0.32;
   k.put('bin_waste', [bx, 0, bz]);
   ctx.taps.add({
@@ -86,7 +89,7 @@ function sort(k: Bits, ctx: Ctx) {
 
 function deburr(k: Bits, ctx: Ctx) {
   const [x, , z] = AT.deburr,
-    sx = x + 1.62,
+    sx = x + 1.72,
     sz = z - 0.35;
   // стойка с шлифовальными лентами
   k.cyl('dark', [0.17, 0.19, 0.03, 20], [sx, 0, sz], { r: 0.008 });
@@ -98,9 +101,22 @@ function deburr(k: Bits, ctx: Ctx) {
       s = new THREE.Shape();
     s.absellipse(0, 0, 0.095, 0.27, 0, Math.PI * 2, false, 0);
     s.holes.push(new THREE.Path().absellipse(0, 0, 0.09, 0.265, 0, Math.PI * 2, true, 0));
-    belts.geo(mat, new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false, curveSegments: 14 }), [-0.17 + i * 0.17, -0.25, -w / 2], { rot: [0, 0.12 * (i - 1), 0] });
+    belts.geo(mat, new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false, curveSegments: 14 }), [-0.17 + i * 0.17, -0.25, -w / 2], {
+      rot: [0, 0.12 * (i - 1), 0],
+    });
   }
-  k.sign(0.26, 0.13, rows([['P60 · P80 · P120', 0.34], ['беречь от воды', 0.24, INK.vermil]], { bg: INK.paper }), [sx, 1.215, sz + 0.016]);
+  k.sign(
+    0.26,
+    0.13,
+    rows(
+      [
+        ['P60 · P80 · P120', 0.34],
+        ['беречь от воды', 0.24, INK.vermil],
+      ],
+      { bg: INK.paper },
+    ),
+    [sx, 1.215, sz + 0.016],
+  );
   ctx.taps.add({
     id: 'belts',
     obj: k.hit([0.6, 1.25, 0.4], [sx, 0.65, sz]),
@@ -142,37 +158,29 @@ export function updateFinish(dt: number) {
 /** Наклейка заказа: получатель, груз, стрелки «верх». */
 function orderLabel(i: number) {
   const o = ORDERS[i % ORDERS.length];
-  return rows([['КОМУ: ' + o.who, 0.26], [o.what, 0.17, INK.blue], [`${o.n} шт · МИНИ-ЦЕХ`, 0.16, INK.vermil]], { bg: '#fbf8ee', edge: INK.dark });
+  return rows(
+    [
+      ['КОМУ: ' + o.who, 0.26],
+      [o.what, 0.17, INK.blue],
+      [`${o.n} шт · МИНИ-ЦЕХ`, 0.16, INK.vermil],
+    ],
+    { bg: '#fbf8ee', edge: INK.dark },
+  );
 }
+/** Коробка с наклейкой заказчика на передней стенке. */
 export function stickBox(k: Bits, model: 'box_a' | 'box_b', p: V3, ry: number, i: number) {
   const g = k.put(model, p, ry),
-    b = new THREE.Box3().setFromObject(g.children[0] ?? g),
-    a = k.at(p, ry);
-  g.updateMatrixWorld(true);
-  // передняя грань в системе коробки
-  const inv = g.matrixWorld.clone().invert(),
-    q = new THREE.Box3();
-  g.traverse(o => {
-    const m = o as THREE.Mesh;
-    if (m.isMesh) {
-      m.geometry.computeBoundingBox();
-      q.union(m.geometry.boundingBox!.clone().applyMatrix4(inv.clone().multiply(m.matrixWorld)));
-    }
-  });
-  const h = q.max.y;
-  a.sign(0.24, 0.12, orderLabel(i), [0.03, h * 0.5, q.max.z + 0.003]);
-  return { g, h, b };
+    y = model === 'box_a' ? 0.17 : 0.13;
+  k.at(p, ry).sign(0.24, 0.12, orderLabel(i), [0.02, y, front(g, 0.02, y) + 0.003]);
 }
 
 function pack(k: Bits, ctx: Ctx) {
   const [x, , z] = AT.pack;
-  k.put('pack_table', [x, 0, z]);
-  const top = 0.95;
+  const ty = top(k.put('pack_table', [x, 0, z]), 0, 0.25, 0.8);
   // бирки и коробка поменьше — на дальнем углу стола
-  const roll = k.at([x + 0.6, top, z + 0.24], 0, true);
+  const roll = k.at([x - 0.62, ty, z + 0.27], 0, true);
   roll.cyl('paper', [0.06, 0.06, 0.07, 20], [0, 0, 0]);
   roll.cyl('cardboard', [0.025, 0.025, 0.074, 12], [0, 0, 0]);
-  k.sign(0.16, 0.09, rows([['ОСТОРОЖНО', 0.36, INK.paper], ['острые кромки', 0.24, INK.paper]], { bg: INK.vermil }), [x + 0.48, top + 0.003, z + 0.32], [-Math.PI / 2, 0, 0.3]);
   ctx.taps.add({
     id: 'pack_table',
     obj: k.hit([1.7, 1.15, 0.9], [x, 0.58, z]),
@@ -181,13 +189,13 @@ function pack(k: Bits, ctx: Ctx) {
     onTap: () => {
       ctx.audio.play('tape');
       void once(roll.root, 0.9, q => {
-        roll.root.position.y = top + hop(q, 0.14);
+        roll.root.position.y = ty + hop(q, 0.14);
         roll.root.rotation.y = q * Math.PI * 4;
       });
     },
   });
   // стопка плоского картона между ОТК и упаковкой
-  for (let i = 0; i < 4; i++) k.put('box_flat', [x - 1.5, i * 0.115, z + 0.35 + (i % 2) * 0.02], (k.rnd() - 0.5) * 0.12);
+  for (let i = 0; i < 4; i++) k.put('box_flat', [x - 1.66, i * 0.115, z + 0.35 + (i % 2) * 0.02], (k.rnd() - 0.5) * 0.12);
 }
 
 function south(k: Bits, ctx: Ctx) {
@@ -206,7 +214,7 @@ function south(k: Bits, ctx: Ctx) {
       [0.24, -0.2],
     ];
     spots.slice(0, n ? 3 : 4).forEach(([a, c], i) => stickBox(b, 'box_a', [a, 0, c], (b.rnd() - 0.5) * 0.1, n * 3 + i));
-    stickBox(b, 'box_b', [n ? -0.25 : 0.05, 0.355, 0.1], 0.2 - n * 0.35, n * 3 + 4);
+    stickBox(b, 'box_b', [n ? -0.25 : 0.05, 0.343, 0.02], 0.2 - n * 0.35, n * 3 + 4);
   });
   ctx.taps.add({
     id: 'boxes',
@@ -218,7 +226,18 @@ function south(k: Bits, ctx: Ctx) {
   // бочка с маслом и канистры, метла, конусы
   k.put('barrel', [-6.35, 0, 6.45], 0.4);
   k.put('barrel', [-5.7, 0, 6.6], 1.2);
-  k.sign(0.3, 0.15, rows([['МАСЛО И-20', 0.4], ['в редуктор крана', 0.22, INK.blue]], { bg: INK.paper }), [-6.35, 0.45, 6.75]);
+  k.sign(
+    0.3,
+    0.15,
+    rows(
+      [
+        ['МАСЛО И-20', 0.4],
+        ['в редуктор крана', 0.22, INK.blue],
+      ],
+      { bg: INK.paper },
+    ),
+    [-6.35, 0.45, 6.75],
+  );
   ctx.taps.add({
     id: 'oil',
     obj: k.hit([1.4, 0.95, 0.8], [-6, 0.47, 6.5]),

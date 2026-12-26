@@ -11,11 +11,18 @@ export function buildMachine(ctx: Ctx) {
   board(k, ctx);
   dross(k, ctx);
   // огнетушитель у пульта на красном квадрате
-  k.sign(0.42, 0.42, (x, w, h) => {
-    x.strokeStyle = INK.vermil;
-    x.lineWidth = w * 0.12;
-    x.strokeRect(w * 0.06, h * 0.06, w * 0.88, h * 0.88);
-  }, [3.12, 0.004, 0.12], [-Math.PI / 2, 0, 0], { cut: true });
+  k.sign(
+    0.42,
+    0.42,
+    (x, w, h) => {
+      x.strokeStyle = INK.vermil;
+      x.lineWidth = w * 0.12;
+      x.strokeRect(w * 0.06, h * 0.06, w * 0.88, h * 0.88);
+    },
+    [3.12, 0.004, 0.12],
+    [-Math.PI / 2, 0, 0],
+    { cut: true },
+  );
   k.put('extinguisher', [3.12, 0, 0.12], 0.4);
   ctx.taps.add({
     id: 'ext_machine',
@@ -36,7 +43,8 @@ function cart(k: Bits, ctx: Ctx) {
   const t = k.at([x, top, z], ry);
   // ящик с соплами: медные конусы в гнёздах
   t.box('plywood', [0.26, 0.035, 0.18], [-0.17, 0, 0.02], { r: 0.006 });
-  for (let i = 0; i < 12; i++) t.cyl('copper', [0.007, 0.017, 0.034, 10], [-0.265 + (i % 4) * 0.063, 0.034, -0.035 + Math.floor(i / 4) * 0.055]);
+  for (let i = 0; i < 12; i++)
+    t.cyl('copper', [0.007, 0.017, 0.034, 10], [-0.265 + (i % 4) * 0.063, 0.034, -0.035 + Math.floor(i / 4) * 0.055]);
   const mallet = t.at([0.17, 0.03, 0.02], [0, 0.7, 0], true);
   mallet.cyl('wood', [0.013, 0.016, 0.3, 10], [-0.15, 0, 0], { axis: 'x' });
   mallet.cyl('rubber', [0.038, 0.038, 0.12, 16], [0.15, 0, -0.06], { axis: 'z', r: 0.006 });
@@ -68,7 +76,8 @@ function board(k: Bits, ctx: Ctx) {
   b.box('wood', [1.12, 0.8, 0.04], [0, 0.72, 0], { r: 0.012 });
   b.sign(1.04, 0.72, shiftBoard, [0, 1.12, 0.022], undefined, { ppm: 480 });
   b.box('deep', [0.9, 0.025, 0.06], [0, 0.735, 0.045], { r: 0.006 });
-  for (const [i, m] of (['vermil', 'blue', 'dark'] as const).entries()) b.cyl(m, [0.009, 0.009, 0.1, 8], [-0.2 + i * 0.14, 0.77, 0.05], { axis: 'x' });
+  for (const [i, m] of (['vermil', 'blue', 'dark'] as const).entries())
+    b.cyl(m, [0.009, 0.009, 0.1, 8], [-0.2 + i * 0.14, 0.77, 0.05], { axis: 'x' });
   ctx.taps.add({
     id: 'shift_board',
     obj: b.hit([1.2, 1.55, 0.3], [0, 0.78, 0]),
@@ -135,10 +144,18 @@ function dross(k: Bits, ctx: Ctx) {
       south = k.rnd() < 0.7,
       x = south ? ox - 1.7 + k.rnd() * 3.5 : ox - 1.55 - far * 0.6,
       z = south ? oz + 0.72 + far * 0.75 : oz - 0.8 + k.rnd() * 1.5;
-    list.push({ p: [x, 0.004, z], rot: [(k.rnd() - 0.5) * 0.3, k.rnd() * 6, (k.rnd() - 0.5) * 0.3], s: [0.4 + k.rnd() * 1.2, 1, 0.4 + k.rnd() * 0.9] });
+    list.push({
+      p: [x, 0.004, z],
+      rot: [(k.rnd() - 0.5) * 0.3, k.rnd() * 6, (k.rnd() - 0.5) * 0.3],
+      s: [0.4 + k.rnd() * 1.2, 1, 0.4 + k.rnd() * 0.9],
+    });
   }
   for (let i = 0; i < 9; i++)
-    slugs.push({ p: [ox - 1.4 + k.rnd() * 2.9, 0.001, oz + 0.8 + k.rnd() * 0.45], rot: [0, k.rnd() * 6, 0], s: [0.7 + k.rnd() * 0.8, 1, 0.7 + k.rnd() * 0.8] });
+    slugs.push({
+      p: [ox - 1.4 + k.rnd() * 2.9, 0.001, oz + 0.8 + k.rnd() * 0.45],
+      rot: [0, k.rnd() * 6, 0],
+      s: [0.7 + k.rnd() * 0.8, 1, 0.7 + k.rnd() * 0.8],
+    });
   k.many('iron', new THREE.BoxGeometry(0.026, 0.004, 0.018), list, { cast: false });
   k.many('steel', new THREE.CylinderGeometry(0.022, 0.022, 0.008, 12).translate(0, 0.004, 0), slugs, { cast: false });
 }

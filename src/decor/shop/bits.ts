@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { AreaId, Ctx, V3 } from '../../core/types';
 import { rng, tween, ease } from '../../core/anim';
-import { FONT, INK, Kit, type Draw } from '../../world/kit';
+import { FONT, INK, Kit, atlas, type Draw } from '../../world/kit';
 export { FONT, INK };
 export type { Draw };
 
@@ -55,6 +55,21 @@ export class Bits extends Kit {
   at(p: V3, rot: V3 | number = 0, dynamic = false) {
     return new Bits(this.ctx, this.group(p, typeof rot === 'number' ? [0, rot, 0] : rot, dynamic), 1 + Math.floor(this.rnd() * 1e6));
   }
+  /** Надпись на обечайке: полоса шириной w вокруг оси Y радиуса r, середина смотрит на +Z с поворотом ry; p — середина на оси. */
+  curved(w: number, h: number, r: number, draw: Draw, p: V3, ry = 0, ppm = 400) {
+    const { mat, uv } = atlas('plain', w * ppm, h * ppm, draw),
+      g = new THREE.PlaneGeometry(w, h, 12, 1),
+      a = g.attributes.position,
+      n = g.attributes.normal,
+      u = g.attributes.uv;
+    for (let i = 0; i < a.count; i++) {
+      const t = a.getX(i) / r;
+      a.setXYZ(i, Math.sin(t) * r, a.getY(i), Math.cos(t) * r);
+      n.setXYZ(i, Math.sin(t), 0, Math.cos(t));
+      u.setXY(i, uv[0] + (uv[2] - uv[0]) * u.getX(i), uv[1] + (uv[3] - uv[1]) * u.getY(i));
+    }
+    return this.geo(mat, g, p, { rot: [0, ry, 0], cast: false });
+  }
   /** Модель основанием на точке p; пока её нет — коробка верного размера. */
   put(name: string, p: V3, ry = 0, s = 1) {
     if (this.ctx.assets.has(name)) return this.model(name, p, ry, s);
@@ -64,6 +79,21 @@ export class Bits extends Kit {
     b.box('grey', SIZE[name] ?? [0.4, 0.4, 0.4], [0, 0, 0], { r: 0.04 });
     return b.root as THREE.Group;
   }
+}
+
+const ray = new THREE.Raycaster();
+/** Где у модели поверхность: луч в её местных координатах. front — z передней грани в точке (x, y), top — y верха в точке (x, z). */
+export function front(g: THREE.Object3D, x: number, y: number, miss = 0) {
+  return probe(g, new THREE.Vector3(x, y, 5), new THREE.Vector3(0, 0, -1))?.z ?? miss;
+}
+export function top(g: THREE.Object3D, x: number, z: number, miss = 0, from = 5) {
+  return probe(g, new THREE.Vector3(x, from, z), new THREE.Vector3(0, -1, 0))?.y ?? miss;
+}
+function probe(g: THREE.Object3D, o: THREE.Vector3, d: THREE.Vector3) {
+  g.updateWorldMatrix(true, true);
+  ray.set(o.applyMatrix4(g.matrixWorld), d.transformDirection(g.matrixWorld));
+  const h = ray.intersectObject(g, true)[0];
+  return h ? g.worldToLocal(h.point.clone()) : null;
 }
 
 /** Пометить подвижные узлы модели: остальное ядро склеит. */
@@ -124,4 +154,5 @@ export function once(o: THREE.Object3D, sec: number, f: (k: number, o: THREE.Obj
 /** Затухающее качание: размах, число качаний. */
 export const sway = (k: number, a: number, n: number) => Math.sin(k * Math.PI * 2 * n) * a * (1 - k) * (1 - k);
 /** Прыжок-отскок. */
-export const hop = (k: number, h: number) => (k < 0.6 ? Math.sin((k / 0.6) * Math.PI) * h : Math.sin(((k - 0.6) / 0.4) * Math.PI) * h * 0.22);
+export const hop = (k: number, h: number) =>
+  k < 0.6 ? Math.sin((k / 0.6) * Math.PI) * h : Math.sin(((k - 0.6) / 0.4) * Math.PI) * h * 0.22;

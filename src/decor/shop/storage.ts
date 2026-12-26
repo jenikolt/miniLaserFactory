@@ -1,11 +1,24 @@
 // Склад листа и лом: поддон с пачкой, бирки марок, деловые остатки, цветной лом отдельно, стремянка, прокладки.
+import * as THREE from 'three';
 import type { Ctx, V3 } from '../../core/types';
 import { AT } from '../../core/layout';
-import { Bits, INK, once, rows, sway } from './bits';
+import { Bits, INK, front, once, rows, sway } from './bits';
 
 /** Бирка марки металла: картонка на проволоке. */
 export function tag(k: Bits, grade: string, size: string, p: V3, rot?: V3, w = 0.3) {
-  k.sign(w, w * 0.5, rows([[grade, 0.42], [size, 0.3, INK.vermil]], { bg: '#ead9ae', edge: '#8a7a55', hole: true }), p, rot);
+  k.sign(
+    w,
+    w * 0.5,
+    rows(
+      [
+        [grade, 0.42],
+        [size, 0.3, INK.vermil],
+      ],
+      { bg: '#ead9ae', edge: '#8a7a55', hole: true },
+    ),
+    p,
+    rot,
+  );
 }
 /** Меловая или маркерная надпись без фона. */
 export const chalk = (text: string, color = '#f2efe4') => rows([[text, 0.7, color]]);
@@ -18,6 +31,17 @@ export function buildStorage(ctx: Ctx) {
   westWall(k, ctx);
 
   const [rx, , rz] = AT.rack;
+  // номера ярусов на стойке: сам стеллаж ставит аниматор, высоту и плоскость берём с модели
+  if (ctx.assets.has('rack')) {
+    const g = ctx.assets.model('rack'),
+      x = 1.6;
+    for (let i = 0; i < 5; i++) {
+      const c = g.getObjectByName('c' + i);
+      if (!c) continue;
+      const y = c.getWorldPosition(new THREE.Vector3()).y + 0.12;
+      k.sign(0.11, 0.15, rows([[String(i + 1), 0.8]], { bg: INK.yellow }), [rx + x, y, rz + front(g, x, y, 0.95) + 0.006]);
+    }
+  }
   ctx.taps.add({
     id: 'rack',
     obj: k.hit([3.4, 2.1, 2], [rx, 1.05, rz]),
@@ -30,13 +54,15 @@ export function buildStorage(ctx: Ctx) {
 
 function pallet(k: Bits, ctx: Ctx) {
   const x = -10.9,
-    z = 1.1;
+    z = 1.55;
   k.put('sheet_pallet', [x, 0, z]);
   tag(k, 'Ст3', '6 мм', [x - 0.6, 0.27, z + 0.78]);
   k.sign(0.5, 0.16, chalk('на четверг', '#f7f3e8'), [x + 0.55, 0.42, z + 0.35], [-Math.PI / 2, 0, 0.1], { cut: true });
   // прокладки между пачками
   for (let i = 0; i < 9; i++)
-    k.box('wood', [1.1, 0.07, 0.09], [x - 0.35 + k.rnd() * 0.06, 0.07 * Math.floor(i / 3), z - 1.05 - (i % 3) * 0.13], { rot: [0, (k.rnd() - 0.5) * 0.08, 0] });
+    k.box('wood', [1.1, 0.07, 0.09], [x - 0.35 + k.rnd() * 0.06, 0.07 * Math.floor(i / 3), z - 1.05 - (i % 3) * 0.13], {
+      rot: [0, (k.rnd() - 0.5) * 0.08, 0],
+    });
   ctx.taps.add({
     id: 'sheet_pallet',
     obj: k.hit([2.7, 0.5, 1.5], [x, 0.25, z]),
@@ -80,7 +106,7 @@ function scrap(k: Bits, ctx: Ctx) {
     ['АЛЮМИНИЙ', 'blue', 'alu', 'Алюминий не магнитится, поэтому сортирую глазами и руками.'],
   ];
   bins.forEach(([name, paint, metal, say], i) => {
-    const b = k.at([-8.78, 0, 0.55 + i * 0.58], 0.12 * (i - 1), true);
+    const b = k.at([-8.78, 0, 0.95 + i * 0.56], 0.12 * (i - 1), true);
     b.cyl(paint, [0.21, 0.165, 0.4, 20], [0, 0, 0], { r: 0.012 });
     b.ring('zinc', 0.212, 0.009, [0, 0.395, 0], { rot: [Math.PI / 2, 0, 0], seg: 20 });
     b.disc(metal, 0.19, [0, 0.36, 0], { rot: [-Math.PI / 2, 0, 0], seg: 16 });
@@ -95,7 +121,7 @@ function scrap(k: Bits, ctx: Ctx) {
     b.sign(0.24, 0.1, rows([[name, 0.6]], { bg: INK.paper }), [0, 0.22, 0.2], [-0.11, 0, 0]);
     ctx.taps.add({
       id: 'bin_' + metal,
-      obj: k.hit([0.5, 0.5, 0.5], [-8.78, 0.25, 0.55 + i * 0.58]),
+      obj: k.hit([0.5, 0.5, 0.5], [-8.78, 0.25, 0.95 + i * 0.56]),
       label: 'Лом: ' + name.toLowerCase(),
       card: metal,
       say,
