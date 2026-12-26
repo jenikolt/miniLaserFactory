@@ -85,6 +85,14 @@ export function buildMuseum(ctx: Ctx) {
       f.addColorStop(1, 'rgba(0,0,0,0)');
       x.fillStyle = f;
       x.fillRect(0, 0, w, h);
+      // и края дуги тоже: на крайних азимутах не видно кромки
+      const q = x.createLinearGradient(0, 0, w, 0);
+      q.addColorStop(0, 'rgba(0,0,0,1)');
+      q.addColorStop(0.16, 'rgba(0,0,0,0)');
+      q.addColorStop(0.84, 'rgba(0,0,0,0)');
+      q.addColorStop(1, 'rgba(0,0,0,1)');
+      x.fillStyle = q;
+      x.fillRect(0, 0, w, h);
     }),
     back = new THREE.Mesh(
       new THREE.LatheGeometry(prof.slice(1), 64, 0, Math.PI * 1.06),
