@@ -6,34 +6,82 @@ export const MATERIALS: Record<MatId, Material> = {
     full: 'Конструкционная сталь',
     color: 0x8d969c,
     rough: 0.42,
-    k: 1,
+    k: 1.1,
     absorb: 0.36,
     heat: 1,
     rho: 7.85,
     price: 85,
-    fact: '',
+    fact: 'Горит в кислороде. Толстый лист режут наполовину лучом, наполовину этим огнём.',
   },
   inox: {
     name: 'Нержавейка',
     full: 'Нержавеющая сталь',
     color: 0xc9d0d4,
     rough: 0.24,
-    k: 1.15,
+    k: 1,
     absorb: 0.33,
     heat: 0.33,
     rho: 7.9,
     price: 320,
-    fact: '',
+    fact: 'Не ржавеет, пока цел тонкий слой оксида хрома. Поэтому её режут азотом: кромка остаётся светлой.',
   },
-  alu: { name: 'Алюминий', full: 'Алюминий', color: 0xdfe3e6, rough: 0.36, k: 1.45, absorb: 0.07, heat: 3, rho: 2.7, price: 390, fact: '' },
-  brass: { name: 'Латунь', full: 'Латунь', color: 0xf0bd55, rough: 0.28, k: 1.6, absorb: 0.1, heat: 2.2, rho: 8.5, price: 850, fact: '' },
-  copper: { name: 'Медь', full: 'Медь', color: 0xd98a5c, rough: 0.26, k: 2, absorb: 0.05, heat: 7.5, rho: 8.9, price: 1100, fact: '' },
+  alu: {
+    name: 'Алюминий',
+    full: 'Алюминий',
+    color: 0xdfe3e6,
+    rough: 0.36,
+    k: 1.35,
+    absorb: 0.07,
+    heat: 3,
+    rho: 2.7,
+    price: 390,
+    fact: 'Лёгкий, но упрямый: тепло разбегается по листу, а расплав любит прилипать к нижней кромке.',
+  },
+  brass: {
+    name: 'Латунь',
+    full: 'Латунь',
+    color: 0xf0bd55,
+    rough: 0.28,
+    k: 1.5,
+    absorb: 0.1,
+    heat: 2.2,
+    rho: 8.5,
+    price: 850,
+    fact: 'Медь с цинком. Холодная отражает почти весь луч, а цинк закипает раньше, чем плавится медь.',
+  },
+  copper: {
+    name: 'Медь',
+    full: 'Медь',
+    color: 0xd98a5c,
+    rough: 0.26,
+    k: 2,
+    absorb: 0.05,
+    heat: 7.5,
+    rho: 8.9,
+    price: 1100,
+    fact: 'Для луча 1 мкм это почти зеркало, а тепло она уводит в семь раз быстрее стали.',
+  },
 };
 export const GASES: Record<GasId, { name: string; fact: string; /** Рабочие давления, бар. */ bar: [number, number] }> = {
-  o2: { name: 'Кислород', fact: '', bar: [0.4, 2] },
-  n2: { name: 'Азот', fact: '', bar: [8, 20] },
-  air: { name: 'Воздух', fact: '', bar: [6, 14] },
+  o2: {
+    name: 'Кислород',
+    fact: 'Сжигает сталь в резе и добавляет тепла. Нужно меньше бара: сильнее дуть опасно для кромки.',
+    bar: [0.4, 3],
+  },
+  n2: { name: 'Азот', fact: 'Ничего не жжёт, только выдувает расплав. Кромка светлая, расход большой.', bar: [6, 20] },
+  air: { name: 'Воздух', fact: 'Почти даром, но на пятую часть состоит из кислорода: кромка темнеет.', bar: [6, 14] },
 };
-/** Пределы: от, до, шаг. */
-export const LIMITS = { p: [0.5, 6, 0.1], v: [1, 30, 0.1], f: [-6, 4, 0.5], bar: [0.4, 20, 0.2] } as const;
+/** Пределы: от, до, шаг. Для ползунка скорости удобнее speedRange из sim.ts, для давления — GASES[g].bar. */
+export const LIMITS = { p: [0.5, 6, 0.1], v: [0.5, 60, 0.1], f: [-8, 6, 0.5], bar: [0.4, 20, 0.2] } as const;
 export const THICK = [1, 2, 3, 6, 10] as const;
+/** Поправка на ширину реза, мм. */
+export const COMP = [0, 0.4, 0.01] as const;
+/** Резка плавлением (азот, воздух): скорость = rate · (P − leak · t) / t, м/мин. leak — сколько кВт на миллиметр толщины уходит в лист.
+ * Подобрано по открытым таблицам волоконных станков 3 и 6 кВт (docs/GAME.md), расхождение в пределах трети. */
+export const FUSION: Record<MatId, { rate: number; leak: number }> = {
+  steel: { rate: 8, leak: 0.26 },
+  inox: { rate: 10, leak: 0.25 },
+  alu: { rate: 7.5, leak: 0.38 },
+  brass: { rate: 6.8, leak: 0.4 },
+  copper: { rate: 5, leak: 0.55 },
+};
