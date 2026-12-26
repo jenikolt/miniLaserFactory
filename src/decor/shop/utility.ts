@@ -1,0 +1,196 @@
+// Ряд коммуникаций у задней стены: фильтр, компрессор, кислород, азот, шкаф, источник, чиллер. Подвижные узлы ведёт аниматор.
+import * as THREE from 'three';
+import type { Ctx } from '../../core/types';
+import { AT } from '../../core/layout';
+import { Bits, INK, hop, moving, once, rows, sway } from './bits';
+
+export type Devices = Record<'source' | 'chiller' | 'cabinet' | 'filter' | 'oxygen' | 'nitrogen' | 'compressor', THREE.Group>;
+
+export function buildUtility(ctx: Ctx): Devices {
+  const k = Bits.area(ctx, 'utility', 11),
+    dev: Devices = {
+      filter: k.put('filter', AT.filter),
+      compressor: k.put('compressor', AT.compressor),
+      oxygen: k.put('cylinder_rack', AT.oxygen),
+      nitrogen: k.put('dewar', AT.nitrogen),
+      cabinet: k.put('cabinet', AT.cabinet),
+      source: k.put('source', AT.source),
+      chiller: k.put('chiller', AT.chiller),
+    };
+  moving(dev.filter, 'gauge');
+  moving(dev.oxygen, 'needle', 'valve');
+  moving(dev.nitrogen, 'needle', 'valve');
+  moving(dev.cabinet, 'breaker');
+  moving(dev.source, 'led');
+  moving(dev.chiller, 'fan');
+
+  const box = (id: string, size: [number, number, number], at: readonly number[], label: string, card: string, say: string, sound?: () => void) =>
+    ctx.taps.add({ id, obj: k.hit(size, [at[0], size[1] / 2, at[2]]), label, card, say, onTap: sound });
+  const hum = (n: 'relay' | 'valve' | 'gasPuff' | 'clank' | 'beep', at: readonly number[], rate = 1) => () =>
+    ctx.audio.play(n, { pos: k.root.localToWorld(vec(at)), rate });
+  box('filter', [1.6, 2.3, 1.4], AT.filter, 'Вытяжка', 'filter', 'Весь дым из-под стола уходит сюда. На выходе воздух чище, чем на улице.', hum('gasPuff', AT.filter, 0.6));
+  box('compressor', [2.1, 1.6, 1.1], AT.compressor, 'Компрессор', 'compressor', 'Сушит и сжимает воздух до 14 бар. Тонкий лист можно резать прямо им.', hum('gasPuff', AT.compressor, 0.8));
+  box('oxygen', [1.6, 1.8, 0.7], AT.oxygen, 'Кислород', 'oxygen', 'Сталь в кислороде горит, и половину работы за луч делает она сама.', hum('valve', AT.oxygen));
+  box('nitrogen', [1, 2.1, 1], AT.nitrogen, 'Азот', 'nitrogen', 'Внутри жидкий азот, минус 196. Кромка с ним блестит, как новая ложка.', hum('gasPuff', AT.nitrogen, 1.2));
+  box('source', [1.4, 1.6, 1], AT.source, 'Лазерный источник', 'source', 'Шесть киловатт света в волокне тоньше волоса. Внутри ни одного зеркала.', hum('beep', AT.source));
+  box('chiller', [1.3, 1.8, 1], AT.chiller, 'Чиллер', 'chiller', 'Гоняет воду через источник и голову. Летом ему завидует весь цех.', hum('relay', AT.chiller));
+
+  details(k, ctx);
+  return dev;
+}
+
+const vec = (a: readonly number[]) => new THREE.Vector3(a[0], 1, a[2]);
+
+/** Канистра 0.2×0.3×0.13 с ручкой и крышкой. */
+export function canister(k: Bits, mat: 'plasticWhite' | 'blue' | 'vermil', text: string, cap: 'blue' | 'vermil' | 'dark' = 'dark') {
+  k.box(mat, [0.2, 0.25, 0.13], [0, 0, 0], { r: 0.022 });
+  k.box(mat, [0.12, 0.022, 0.03], [0.02, 0.283, 0], { r: 0.008 });
+  for (const x of [-0.035, 0.075]) k.box(mat, [0.02, 0.05, 0.03], [x, 0.24, 0]);
+  k.cyl(cap, [0.024, 0.024, 0.035, 12], [-0.072, 0.245, 0]);
+  k.sign(0.15, 0.11, rows([[text, 0.42], ['5 л', 0.26, INK.blue]], { bg: INK.paper }), [0, 0.12, 0.0665]);
+}
+/** Пара рабочих перчаток, переброшенных через край: висят лицом к +Z. */
+export function gloves(k: Bits, mat: 'leather' | 'yellow' | 'cloth' = 'leather') {
+  for (const s of [-1, 1]) {
+    const g = k.at([s * 0.06, 0, 0.012 * s], [0, s * 0.18, s * 0.13]);
+    g.box('cloth', [0.085, 0.07, 0.035], [0, -0.06, 0], { r: 0.012 });
+    g.box(mat, [0.095, 0.1, 0.034], [0, -0.155, 0], { r: 0.014 });
+    for (let i = 0; i < 4; i++) g.box(mat, [0.02, 0.075 - Math.abs(i - 1.4) * 0.012, 0.024], [-0.036 + i * 0.024, -0.222 + Math.abs(i - 1.4) * 0.012, 0.002], { r: 0.009 });
+    g.box(mat, [0.024, 0.065, 0.024], [s * 0.055, -0.155, 0.004], { r: 0.01, rot: [0, 0, s * 0.5] });
+  }
+}
+/** Табличка на стене или приборе с двумя заклёпками. */
+function plateSign(k: Bits, w: number, h: number, list: [string, number, string?][], bg: string, p: [number, number, number]) {
+  k.box('white', [w + 0.03, h + 0.03, 0.012], [p[0], p[1] - h / 2 - 0.015, p[2]], { r: 0.004 });
+  k.sign(w, h, rows(list, { bg }), [p[0], p[1], p[2] + 0.007]);
+}
+
+function details(k: Bits, ctx: Ctx) {
+  const wall = -7.49;
+  // стена: знаки над приборами
+  plateSign(k, 0.62, 0.3, [['КИСЛОРОД', 0.36, INK.paper], ['масло и смазку не подносить', 0.17, INK.paper]], INK.blue, [AT.oxygen[0], 2.12, wall]);
+  plateSign(k, 0.62, 0.3, [['АЗОТ', 0.36, INK.paper], ['−196 °C · проветривай', 0.18, INK.paper]], INK.dark, [AT.nitrogen[0], 2.42, wall]);
+  plateSign(k, 0.62, 0.3, [['ВОЗДУХ', 0.36, INK.paper], ['до 14 бар', 0.2, INK.paper]], INK.green, [AT.compressor[0], 2.12, wall]);
+
+  // перчатки на баллоне
+  {
+    const g = k.at([AT.oxygen[0] - 0.55, 1.52, AT.oxygen[2] + 0.2], [0.05, 0.1, 0.06], true);
+    gloves(g);
+    ctx.taps.add({
+      id: 'gloves',
+      obj: k.hit([0.34, 0.4, 0.24], [AT.oxygen[0] - 0.55, 1.4, AT.oxygen[2] + 0.24]),
+      label: 'Перчатки',
+      say: 'Чистые, без масла: к кислороду подходят только в таких.',
+      onTap: () => {
+        ctx.audio.play('step', { rate: 1.6 });
+        void once(g.root, 0.9, q => (g.root.rotation.z = 0.06 + sway(q, 0.5, 2)));
+      },
+    });
+  }
+  // ключ на цепочке у рампы и канистра под слив у компрессора
+  {
+    const x = AT.compressor[0] + 1.25,
+      z = AT.compressor[2] + 0.45,
+      c = k.at([x, 0, z], 0.4, true);
+    canister(c, 'plasticWhite', 'КОНДЕНСАТ', 'vermil');
+    ctx.taps.add({
+      id: 'condensate',
+      obj: k.hit([0.34, 0.42, 0.3], [x, 0.2, z]),
+      label: 'Конденсат',
+      card: 'compressor',
+      say: 'Литр воды за смену, и всё из воздуха. Попадёт в рез — испортит стекло.',
+      onTap: () => {
+        ctx.audio.play('knock', { rate: 1.3 });
+        void once(c.root, 0.8, q => (c.root.rotation.z = sway(q, 0.16, 3)));
+      },
+    });
+  }
+  // бочка пыли у фильтра
+  {
+    const x = AT.filter[0] + 1.05,
+      z = AT.filter[2] + 0.75;
+    k.put('barrel', [x, 0, z], 0.3, 0.72);
+    k.sign(0.3, 0.15, rows([['ПЫЛЬ', 0.42], ['сдать в пятницу', 0.24, INK.vermil]], { bg: INK.paper }), [x + 0.005, 0.34, z + 0.225], [0, 0, 0.05]);
+    ctx.taps.add({
+      id: 'dust',
+      obj: k.hit([0.55, 0.75, 0.55], [x, 0.36, z]),
+      label: 'Бочка с пылью',
+      card: 'fume',
+      say: 'Оксид железа мельче муки. Сухим веником его не метут: полетит.',
+      onTap: () => ctx.audio.play('knock', { rate: 0.7 }),
+    });
+  }
+  // диэлектрический коврик у шкафа, бирка на рубильнике
+  {
+    const [x, , z] = AT.cabinet;
+    k.box('rubber', [1.15, 0.018, 0.6], [x, 0, z + 0.72], { r: 0.006, cast: false });
+    for (let i = 0; i < 11; i++) k.box('plasticBlack', [1.08, 0.006, 0.014], [x, 0.017, z + 0.47 + i * 0.05], { cast: false });
+    k.sign(0.2, 0.26, rows([['НЕ', 0.24, INK.paper], ['ВКЛЮЧАТЬ', 0.2, INK.paper], ['без смены', 0.14, INK.paper]], { bg: INK.vermil }), [x - 0.42, 1.24, z + 0.318], [0, 0, 0.09]);
+    ctx.taps.add({
+      id: 'mat',
+      obj: k.hit([1.2, 0.08, 0.6], [x, 0.04, z + 0.72]),
+      label: 'Диэлектрический коврик',
+      say: 'Резина между мной и землёй. Скучный коврик, но уважаемый.',
+    });
+  }
+  // записка на источнике
+  {
+    const [x, , z] = AT.source;
+    k.sign(0.2, 0.2, rows([['не', 0.2], ['протирать', 0.2], ['мокрым!', 0.24, INK.vermil]], { bg: '#f2d24b' }), [x + 0.42, 1.18, z + 0.462], [0, 0, -0.08]);
+  }
+  // вода для чиллера: две канистры и воронка
+  {
+    const [x, , z] = AT.chiller,
+      px = x + 0.84;
+    canister(k.at([px, 0, z + 0.3], -0.15), 'blue', 'ВОДА ДИСТ.', 'dark');
+    const b = k.at([px + 0.27, 0, z + 0.36], -0.5, true);
+    canister(b, 'blue', 'ВОДА ДИСТ.', 'dark');
+    k.cyl('vermil', [0.075, 0.012, 0.09, 16], [px, 0.3, z + 0.3]);
+    ctx.taps.add({
+      id: 'water',
+      obj: k.hit([0.66, 0.45, 0.32], [px + 0.13, 0.22, z + 0.33]),
+      label: 'Дистиллированная вода',
+      card: 'chiller',
+      say: 'Из-под крана нельзя: накипь в каналах тоньше спички убьёт источник.',
+      onTap: () => {
+        ctx.audio.play('mug', { rate: 0.8 });
+        void once(b.root, 0.7, q => (b.root.position.y = hop(q, 0.12)));
+      },
+    });
+  }
+  fireCorner(k, ctx);
+}
+
+/** Простенок между чиллером и конторой: пожарный щит, аптечка, огнетушители. */
+function fireCorner(k: Bits, ctx: Ctx) {
+  const x = 2.72,
+    z = -7.5;
+  k.put('fire_shield', [x, 0.75, z + 0.03]);
+  for (const [i, q] of [0, 1].entries()) k.put('extinguisher', [x - 0.2 + q * 0.36, 0, z + 0.3], i * 0.5);
+  k.sign(0.86, 0.36, rows([['101', 0.5, INK.paper], ['баллоны → рубильник → люди', 0.18, INK.paper]], { bg: INK.vermil }), [x - 0.02, 0.005, z + 0.86], [-Math.PI / 2, 0, 0]);
+  ctx.taps.add({
+    id: 'fire_shield',
+    obj: k.hit([1.1, 2, 0.6], [x, 1, z + 0.3]),
+    label: 'Пожарный щит',
+    card: 'fire',
+    say: 'Электрику тушим углекислотой, пену к источнику не подносим.',
+    onTap: () => ctx.audio.play('extinguisher'),
+  });
+  // аптечка на стене у шкафа
+  const a = k.at([-4.05, 1.55, z + 0.07]);
+  a.box('white', [0.36, 0.3, 0.13], [0, 0, 0], { r: 0.02 });
+  a.sign(0.24, 0.24, (c, w, h) => {
+    c.fillStyle = INK.paper;
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = INK.vermil;
+    c.fillRect(w * 0.38, h * 0.12, w * 0.24, h * 0.76);
+    c.fillRect(w * 0.12, h * 0.38, w * 0.76, h * 0.24);
+  }, [0, 0.15, 0.067]);
+  ctx.taps.add({
+    id: 'aid',
+    obj: a.hit([0.44, 0.4, 0.24], [0, 0.15, 0]),
+    label: 'Аптечка',
+    say: 'Чаще всего просят пластырь: кромка листа режет не хуже лазера.',
+    onTap: () => ctx.audio.play('click'),
+  });
+}

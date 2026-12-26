@@ -1,0 +1,127 @@
+// Набор обстановщика поверх Kit архитектора: модели по имени (с заместителем верного размера), местные системы, подписи-бирки, живые узлы.
+import * as THREE from 'three';
+import type { AreaId, Ctx, V3 } from '../../core/types';
+import { rng, tween, ease } from '../../core/anim';
+import { FONT, INK, Kit, type Draw } from '../../world/kit';
+export { FONT, INK };
+export type { Draw };
+
+/** Габариты моделей, которых ещё нет в наборе: коробка нужного размера вместо модели. */
+const SIZE: Record<string, V3> = {
+  source: [1.3, 1.5, 0.9],
+  chiller: [1.2, 1.7, 0.9],
+  cabinet: [1.2, 2.05, 0.6],
+  filter: [1.5, 2.2, 1.3],
+  compressor: [2, 1.5, 1],
+  cylinder_rack: [1.5, 1.75, 0.6],
+  dewar: [0.9, 2, 0.9],
+  sheet_pallet: [2.7, 0.4, 1.5],
+  offcut_rack: [1.6, 1.5, 0.7],
+  sort_table: [2.6, 0.86, 1.3],
+  parts_cart: [0.9, 0.9, 0.6],
+  pack_table: [1.6, 0.95, 0.8],
+  box_flat: [0.6, 0.12, 0.5],
+  box_a: [0.45, 0.35, 0.4],
+  box_b: [0.35, 0.25, 0.3],
+  pallet: [1.2, 0.14, 0.8],
+  pallet_boxes: [1.2, 1, 0.8],
+  conveyor_seg: [1.2, 0.62, 1.5],
+  pallet_jack: [0.55, 1.1, 1.4],
+  barrel: [0.58, 0.88, 0.58],
+  bin_waste: [0.45, 0.7, 0.45],
+  broom: [0.3, 1.3, 0.1],
+  ladder: [0.5, 1.8, 0.8],
+  cone: [0.3, 0.45, 0.3],
+  bollard: [0.16, 0.9, 0.16],
+  extinguisher: [0.2, 0.55, 0.2],
+  fire_shield: [1.2, 1.2, 0.2],
+  toolbox: [0.45, 0.25, 0.22],
+  tool_cart: [0.7, 0.9, 0.45],
+  hose_reel: [0.5, 0.5, 0.25],
+  fan_floor: [0.6, 0.7, 0.35],
+  sweeper_dock: [0.5, 0.3, 0.3],
+};
+
+export class Bits extends Kit {
+  rnd: () => number;
+  constructor(ctx: Ctx, root: THREE.Object3D, seed = 1) {
+    super(ctx, root);
+    this.rnd = rng(seed);
+  }
+  static area(ctx: Ctx, a: AreaId, seed: number) {
+    return new Bits(ctx, ctx.group(a), seed);
+  }
+  /** Местная система: сдвиг и поворот; dynamic — узел движется, ядро его не склеивает. */
+  at(p: V3, rot: V3 | number = 0, dynamic = false) {
+    return new Bits(this.ctx, this.group(p, typeof rot === 'number' ? [0, rot, 0] : rot, dynamic), 1 + Math.floor(this.rnd() * 1e6));
+  }
+  /** Модель основанием на точке p; пока её нет — коробка верного размера. */
+  put(name: string, p: V3, ry = 0, s = 1) {
+    if (this.ctx.assets.has(name)) return this.model(name, p, ry, s);
+    const b = this.at(p, ry);
+    b.root.name = name;
+    b.root.scale.setScalar(s);
+    b.box('grey', SIZE[name] ?? [0.4, 0.4, 0.4], [0, 0, 0], { r: 0.04 });
+    return b.root as THREE.Group;
+  }
+}
+
+/** Пометить подвижные узлы модели: остальное ядро склеит. */
+export function moving(g: THREE.Object3D, ...names: string[]) {
+  for (const n of names) {
+    const o = g.getObjectByName(n);
+    if (o) o.userData.dynamic = true;
+  }
+  return g;
+}
+
+/** Рисунок бирки: строки [текст, доля высоты, цвет] по центру, кегль ужимается под ширину. */
+export function rows(list: [text: string, size: number, color?: string][], o: { bg?: string; edge?: string; hole?: boolean } = {}): Draw {
+  return (x, w, h) => {
+    if (o.bg) {
+      x.fillStyle = o.bg;
+      x.fillRect(0, 0, w, h);
+    }
+    if (o.edge) {
+      x.strokeStyle = o.edge;
+      x.lineWidth = Math.max(2, h * 0.04);
+      x.strokeRect(x.lineWidth, x.lineWidth, w - x.lineWidth * 2, h - x.lineWidth * 2);
+    }
+    if (o.hole) {
+      x.fillStyle = '#4a4438';
+      x.beginPath();
+      x.arc(h * 0.14, h / 2, h * 0.07, 0, 7);
+      x.fill();
+    }
+    x.textAlign = 'center';
+    x.textBaseline = 'alphabetic';
+    const gap = (1 - list.reduce((s, r) => s + r[1], 0)) / (list.length + 1),
+      room = w * (o.hole ? 0.78 : 0.88),
+      cx = o.hole ? w * 0.56 : w / 2;
+    let y = gap;
+    for (const [t, k, c] of list) {
+      let px = h * k * 1.25;
+      x.font = `800 ${px}px ${FONT}`;
+      const tw = x.measureText(t).width;
+      if (tw > room) x.font = `800 ${(px *= room / tw)}px ${FONT}`;
+      x.fillStyle = c ?? INK.dark;
+      x.fillText(t, cx, h * (y + k / 2) + px * 0.33);
+      y += k + gap;
+    }
+  };
+}
+
+const busy = new WeakSet<THREE.Object3D>();
+/** Одно движение предмета: повторное касание во время движения ничего не портит, в конце всё на месте. */
+export function once(o: THREE.Object3D, sec: number, f: (k: number, o: THREE.Object3D) => void, e = ease.lin) {
+  if (busy.has(o)) return Promise.resolve();
+  busy.add(o);
+  return tween(sec, k => f(k, o), e).then(() => {
+    f(0, o);
+    busy.delete(o);
+  });
+}
+/** Затухающее качание: размах, число качаний. */
+export const sway = (k: number, a: number, n: number) => Math.sin(k * Math.PI * 2 * n) * a * (1 - k) * (1 - k);
+/** Прыжок-отскок. */
+export const hop = (k: number, h: number) => (k < 0.6 ? Math.sin((k / 0.6) * Math.PI) * h : Math.sin(((k - 0.6) / 0.4) * Math.PI) * h * 0.22);
