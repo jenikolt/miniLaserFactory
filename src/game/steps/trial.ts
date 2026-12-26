@@ -2,7 +2,7 @@ import type { Game, StepView } from '../flow';
 import { COUPON } from '../../core/layout';
 import { COMP, GASES, LIMITS, MATERIALS } from '../data';
 import { couponPart, plan } from '../geo';
-import { evaluate, sizeError, speedRange } from '../sim';
+import { evaluate, ideal, sizeError, speedRange } from '../sim';
 import type { GasId } from '../schema';
 import { STEP_TEXT } from '../texts';
 import { advice, changes, testKey } from './advice';
@@ -178,6 +178,17 @@ export function trialStep(g: Game): StepView {
     },
   );
   const recipe = g.save.recipes[key];
+  /** Автонастройка: свой удачный режим из журнала, а пока его нет — табличный от мастера. */
+  const auto = () => {
+    Object.assign(set, recipe ?? ideal(order.mat, order.t));
+    for (const q of ['p', 'v', 'f', 'bar'] as const) S[q].set(set[q]);
+    gas.set(set.g);
+    fact.textContent = GASES[set.g].fact;
+    ctx.audio.play('good');
+    ui.say(recipe ? 'Беру режим из журнала.' : 'Вот режим из моей таблицы. Голову я не трогал, проверьте на пробе.');
+    g.persist();
+    changed();
+  };
   ui.panel({
     title: 'Подберите режим',
     step: g.index('trial'),
@@ -186,6 +197,7 @@ export function trialStep(g: Game): StepView {
       lead,
       tips.slots.top,
       tips.slots.head,
+      btn(recipe ? 'Взять режим из журнала' : 'Спросить режим у мастера', auto, 'ghost'),
       text('Газ', 'lab'),
       gas.el,
       fact,
@@ -199,18 +211,6 @@ export function trialStep(g: Game): StepView {
       S.bar.el,
       tips.slots.bar,
       fit,
-      recipe &&
-        btn(
-          'Взять режим из журнала',
-          () => {
-            Object.assign(set, recipe);
-            for (const q of ['p', 'v', 'f', 'bar'] as const) S[q].set(set[q]);
-            gas.set(set.g);
-            fact.textContent = GASES[set.g].fact;
-            changed();
-          },
-          'link',
-        ),
       run.trials > 1 && text(`Сделано ${run.trials} ${plural(run.trials, 'проба', 'пробы', 'проб')}.`, 'dim'),
     ],
     foot: [again, main],

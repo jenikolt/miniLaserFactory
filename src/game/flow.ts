@@ -100,7 +100,6 @@ export class Game {
     this.view = null;
     this.cutter.stop();
     this.ctx.gesture = null;
-    this.ctx.rig.follow(null);
     this.ctx.hotspots.clear('step:');
   }
   open(id: StepId) {

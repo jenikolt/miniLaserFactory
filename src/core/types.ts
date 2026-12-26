@@ -330,8 +330,6 @@ export interface Rig {
   readonly pose: PoseId;
   readonly moving: boolean;
   go(p: PoseId, o?: { instant?: boolean }): Promise<void>;
-  /** Следить за точкой (голова станка, кран); null — перестать. */
-  follow(f: (() => THREE.Vector3) | null): void;
   shake(k: number): void;
 }
 export interface Events {

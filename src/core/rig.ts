@@ -13,9 +13,6 @@ export class Rig implements IRig {
   private goal = { t: new THREE.Vector3(), az: 0, el: 0, d: 30 };
   private base = 30;
   private speed = 3.2;
-  private target: (() => THREE.Vector3) | null = null;
-  private followAt = new THREE.Vector3();
-  private followK = 0;
   private jolt = 0;
   private time = 0;
   private waiters: (() => void)[] = [];
@@ -34,7 +31,7 @@ export class Rig implements IRig {
     return this.gap() > 0.02;
   }
   get turning() {
-    return this.gap() > 0.0006 || this.jolt > 0.01 || this.followK > 0.01;
+    return this.gap() > 0.0006 || this.jolt > 0.01;
   }
   /** Расстояние, с которого поза целиком входит в свободную часть экрана. */
   private fit(p: PoseId) {
@@ -72,7 +69,6 @@ export class Rig implements IRig {
   }
   async go(p: PoseId, o: { instant?: boolean } = {}) {
     const from = this.pose;
-    this.follow(null);
     this.release();
     if (o.instant) this.place(p);
     else if (isExhibit(p) !== isExhibit(from)) {
@@ -101,9 +97,6 @@ export class Rig implements IRig {
     const d = this.fit(this.pose);
     this.goal.d *= d / this.base;
     this.base = d;
-  }
-  follow(f: (() => THREE.Vector3) | null) {
-    this.target = f;
   }
   orbit(dx: number, dy: number) {
     const v = POSES[this.pose];
@@ -142,8 +135,6 @@ export class Rig implements IRig {
     c.az = damp(c.az, g.az, s, dt);
     c.el = damp(c.el, g.el, s, dt);
     c.d = damp(c.d, g.d, s, dt);
-    this.followK = damp(this.followK, this.target ? 1 : 0, 2.5, dt);
-    if (this.target) this.followAt.copy(this.target()).sub(g.t).multiplyScalar(0.8);
     this.jolt *= Math.exp(-dt * 5);
     if (this.waiters.length && !this.moving) this.release();
     this.sync();
@@ -154,7 +145,7 @@ export class Rig implements IRig {
       cam = this.stage.camera,
       e = Math.cos(el),
       j = this.jolt * d * 0.002,
-      t = this.at.copy(this.cur.t).addScaledVector(this.followAt, this.followK);
+      t = this.at.copy(this.cur.t);
     cam.position.set(t.x + Math.sin(az) * e * d, t.y + Math.sin(el) * d, t.z + Math.cos(az) * e * d);
     t.x += Math.sin(this.time * 61) * j;
     t.y += Math.sin(this.time * 47) * j;

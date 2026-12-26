@@ -28,10 +28,9 @@ export function cutStep(g: Game): StepView {
       ],
       foot: [btn('Вернуться к пробе', () => g.open('trial'), 'ghost'), btn('Пуск', () => void start())],
     });
-  /** Камера у стола ведёт голову; go() сбрасывает слежение, поэтому оно включается после. */
+  /** Камера стоит у стола и видит весь лист. Если игрок уже здесь, его ракурс не трогаем. */
   const look = () => {
-    void g.go('bed');
-    ctx.rig.follow(() => machine.tip());
+    if (ctx.rig.pose !== 'bed') void g.go('bed');
   };
   const ask = (i: Incident) =>
     new Promise<void>(ok => {
@@ -159,7 +158,6 @@ export function cutStep(g: Game): StepView {
       },
     });
     if (turn !== g.turn) return;
-    ctx.rig.follow(null);
     ctx.audio.play('beep');
     machine.tower('ready');
     // брызги оседают на защитном стекле: чем хуже режим, тем больше
@@ -168,9 +166,5 @@ export function cutStep(g: Game): StepView {
     g.open('unload');
   };
   intro();
-  return {
-    leave() {
-      ctx.rig.follow(null);
-    },
-  };
+  return {};
 }

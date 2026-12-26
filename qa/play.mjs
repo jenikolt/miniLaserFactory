@@ -158,6 +158,16 @@ try {
     must((await tips()) === before, 'замечания остаются после правки режима');
     must(await p.locator('#foot button', { hasText: 'Пробный рез' }).isVisible(), 'после правки нужна новая проба');
     await look('12-tuned');
+    await click('Спросить режим у мастера');
+    must(
+      await p.evaluate(() => {
+        const g = __mlf.ctx.game,
+          i = __mlf.sim.ideal(g.order.mat, g.order.t);
+        return Object.keys(i).every(k => g.run.set[k] === i[k]) && __mlf.sim.evaluate(g.order.mat, g.order.t, g.run.set).score >= 90;
+      }),
+      'мастер подставляет хороший режим',
+    );
+    must((await tips()) === before, 'после подсказки мастера замечания на месте');
     await click('Отцентровать луч');
     must((await step()) === 'head' && (await p.locator('#panel', { hasText: 'Винт X' }).count()) === 1, 'кнопка открывает центровку');
     await run(2);
@@ -204,6 +214,16 @@ try {
     must(await run(20, 'g.cutter.running'), 'рез начался');
     await run(6);
     await look('15-cut');
+    const eye = () =>
+        p.evaluate(() =>
+          __mlf.ctx.camera.position
+            .toArray()
+            .map(v => v.toFixed(3))
+            .join(),
+        ),
+      eye0 = await eye();
+    await run(3);
+    must((await eye()) === eye0, 'камера при резе стоит на месте');
     await click('×16');
     for (let i = 0; i < 4; i++) {
       await run(120, "g.save.run.step !== 'cut' || document.querySelector('.choices')");
