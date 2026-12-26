@@ -4,7 +4,7 @@ import type { Ctx } from '../../core/types';
 import { Kit } from '../../world/kit';
 import { clean } from './defaults';
 import { CutState, TIP, TOP, XB, ZB, type CutIn } from './state';
-import { makeBlock, makeDross } from './block';
+import { makeBlock, makeDross, makeGhost } from './block';
 import { makeBeam, makeDrops, makeGas, makeSmoke } from './jets';
 import { nozzleSet } from '../nozzle';
 import { glow } from '../fx';
@@ -44,7 +44,16 @@ export class CutZone {
     const g = (this.flows = [makeGas(st), makeDrops(st), makeSmoke(st)]);
     this.nozzles = nozzleSet(ctx);
     this.nozzles.root.position.set(XB, TIP, 0);
-    this.root.add(makeBlock(st), makeDross(st), makeBeam(st), this.nozzles.root, ...g.map(f => f.mesh), this.spot, this.waist);
+    this.root.add(
+      makeBlock(st),
+      makeDross(st),
+      makeGhost(st),
+      makeBeam(st),
+      this.nozzles.root,
+      ...g.map(f => f.mesh),
+      this.spot,
+      this.waist,
+    );
     st.set(clean(), true);
     st.update(0.001);
     g[0].warm();

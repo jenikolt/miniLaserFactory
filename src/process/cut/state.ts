@@ -47,11 +47,13 @@ vec4 hist0(float x){ return texture2D(uHist,vec2((x-uX)/${HL.toFixed(1)},.25)); 
 vec4 hist1(float x){ return texture2D(uHist,vec2((x-uX)/${HL.toFixed(1)},.75)); }
 /** Рядом с фронтом — текущий режим, дальше — то, что записано в металле. */
 void hist(float x,out vec4 a,out vec4 b){ float k=smoothstep(.05,.2,x-XB-uLag*.5); a=mix(vec4(uLag/.6,uHeat,uDross,uOx),hist0(x),k); b=mix(vec4(uSkew*.5+.5,uW*4.,uQ,uRough),hist1(x),k); }
+/** Грат по сторонам: side 1 — видимая стенка (справа по ходу луча, skew > 0), -1 — снятая половина. */
+float sideDross(float dross,float sk,float side){ float k=side*(sk*2.-1.); return min(1.,dross*(k<0.?max(0.,1.+k*1.4):1.+.5*k)); }
 float halfW(vec4 a,vec4 b,float d,float mx){
   float w=b.g*.25; w*=1.12-.24*d; w+=(b.r-.5)*2.*(d-.3)*.30;
   float n=h1(floor(mx*26.),2.)*.5+.5*sin(mx*61.)*.5+.5;
   w+=a.g*(.085*pow(max(0.,1.-d*5.5),2.)*(.6+.5*sin(mx*23.)+.3*sin(mx*51.)) + .045*pow(d,3.)*n);
-  w-=a.b*.05*smoothstep(.86,1.,d)*(.5+.5*sin(mx*47.));
+  w-=sideDross(a.b,b.r,1.)*.05*smoothstep(.86,1.,d)*(.5+.5*sin(mx*47.));
   return max(.012,w); }
 float opened(float q){ return smoothstep(.93,.99,q); }
 `;

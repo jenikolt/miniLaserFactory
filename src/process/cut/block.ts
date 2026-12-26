@@ -1,8 +1,8 @@
 // Металл в зоне реза: одна сетка, форму считает вершинный шейдер по состоянию, вид кромки — фрагментный.
 import * as THREE from 'three';
 import { rng } from '../../core/anim';
-import { HEAT, NOISE, patched } from '../glsl';
-import { CUT, type CutState } from './state';
+import { additive, HEAT, NOISE, OUT, patched } from '../glsl';
+import { CUT, XB, XR, type CutState } from './state';
 
 /** Участки сетки: 0 разрез целого листа, 1 фронт, 2 кромка, 3 разрез под непрорезанным дном, 4 дно канавки, 5 верх, 6 низ, 7 левый торец, 8 правый торец. */
 function grid() {
@@ -41,25 +41,22 @@ function grid() {
 const SHAPE = /* glsl */ `
 /** Контур реза в плане на глубине d: u 0..1 — до фронта, 1..2 — дуга фронта, 2..3 — кромка. */
 vec2 contour(float u,float d){
-  float xf=frontX(d);
-  if(u<=1.) return vec2(mix(XL,xf,u),0.);
-  if(u<=2.){ float a=(u-1.)*1.5708; vec4 p,q; hist(xf,p,q); float w=halfW(p,q,d,xf-uX); return vec2(xf+uW*(1.-cos(a)),-w*sin(a)); }
-  float x=mix(xf+uW,XR,u-2.); vec4 p,q; hist(x,p,q); float w=halfW(p,q,d,x-uX);
-  if(d>q.b+.004) w*=opened(q.b);
-  return vec2(x,-w); }
-float qAt(float x){ vec4 p,q; hist(x,p,q); return q.b; }
+  float xf=frontX(d); vec2 o=vec2(mix(XL,xf,min(u,1.)),0.); vec4 p=vec4(0.),q=vec4(0.);
+  if(u>1.&&u<=2.){ float a=(u-1.)*1.5708; hist(xf,p,q); o=vec2(xf+uW*(1.-cos(a)),-halfW(p,q,d,xf-uX)*sin(a)); }
+  else if(u>2.){ float x=mix(xf+uW,XR,u-2.); hist(x,p,q); float w=halfW(p,q,d,x-uX); if(d>q.b+.004) w*=opened(q.b); o=vec2(x,-w); }
+  return o; }
+float qAt(float x){ vec4 p=vec4(0.),q=vec4(0.); hist(x,p,q); return q.b; }
 vec3 surf(vec3 g){
-  float u=g.x,v=g.y; int part=int(g.z+.5);
-  if(part==0){ vec2 c=contour(u,v); return vec3(c.x,TOP-v*uTh,0.); }
-  if(part==1){ float d=v*uQ; vec2 c=contour(1.+u,d); return vec3(c.x,TOP-d*uTh,c.y); }
-  if(part==2){ float d=v*qAt(mix(XB+uW,XR,u)); vec2 c=contour(2.+u,d); return vec3(c.x,TOP-d*uTh,c.y); }
-  if(part==3||part==4){ float x=mix(frontX(1.),XR,u); vec4 p,q; hist(x,p,q); float w=halfW(p,q,min(1.,q.b),x-uX), o=opened(q.b), bump=(1.-o)*(.035*vn(vec2((x-uX)*16.,1.))+.02*vn(vec2((x-uX)*47.,4.)));
-    if(part==3) return vec3(x,TOP-mix(q.b-bump,1.,v)*uTh,-w*o);
-    return vec3(x,TOP-(q.b-bump*(1.-.5*v))*uTh,mix(-w*o,-w,v)); }
-  if(part==5){ vec2 c=contour(u,0.); return vec3(c.x,TOP,mix(c.y,ZB,v)); }
-  if(part==6){ vec2 c=contour(u,1.); return vec3(c.x,TOP-uTh,mix(c.y,ZB,v)); }
-  if(part==7) return vec3(XL,TOP-v*uTh,mix(ZB,0.,u));
-  vec2 c=contour(3.,v); return vec3(XR,TOP-v*uTh,mix(c.y,ZB,u)); }
+  float u=g.x,v=g.y; int part=int(g.z+.5); vec3 r=vec3(XL,TOP-v*uTh,mix(ZB,0.,u)); vec2 c=vec2(0.);
+  if(part==0){ c=contour(u,v); r=vec3(c.x,TOP-v*uTh,0.); }
+  else if(part==1){ float d=v*uQ; c=contour(1.+u,d); r=vec3(c.x,TOP-d*uTh,c.y); }
+  else if(part==2){ float d=v*qAt(mix(XB+uW,XR,u)); c=contour(2.+u,d); r=vec3(c.x,TOP-d*uTh,c.y); }
+  else if(part==3||part==4){ float x=mix(frontX(1.),XR,u); vec4 p=vec4(0.),q=vec4(0.); hist(x,p,q); float w=halfW(p,q,min(1.,q.b),x-uX), o=opened(q.b), bump=(1.-o)*(.035*vn(vec2((x-uX)*16.,1.))+.02*vn(vec2((x-uX)*47.,4.)));
+    r=part==3?vec3(x,TOP-mix(q.b-bump,1.,v)*uTh,-w*o):vec3(x,TOP-(q.b-bump*(1.-.5*v))*uTh,mix(-w*o,-w,v)); }
+  else if(part==5){ c=contour(u,0.); r=vec3(c.x,TOP,mix(c.y,ZB,v)); }
+  else if(part==6){ c=contour(u,1.); r=vec3(c.x,TOP-uTh,mix(c.y,ZB,v)); }
+  else if(part==8){ c=contour(3.,v); r=vec3(XR,TOP-v*uTh,mix(c.y,ZB,u)); }
+  return r; }
 `;
 export function makeBlock(st: CutState) {
   const mat = patched(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.36, metalness: 0.62 }), 'mlf-cut-block', st.u, s => {
@@ -84,7 +81,7 @@ export function makeBlock(st: CutState) {
       )
       .replace(
         '#include <color_fragment>',
-        /* glsl */ `int part=int(vP+.5); float mx=vL.x-uX, d=clamp((TOP-vL.y)/uTh,0.,1.); vec4 A,B; hist(vL.x,A,B);
+        /* glsl */ `int part=int(vP+.5); float mx=vL.x-uX, d=clamp((TOP-vL.y)/uTh,0.,1.); vec4 A=vec4(0.),B=vec4(0.); hist(vL.x,A,B);
         vec3 col=uCol; float rough=.36, metal=.62; vec2 bump=vec2(0.); vec3 hot=vec3(0.); float T=0.;
         float grain=vn(vec2(mx*7.,vL.y*210.+vL.z*190.));
         if(part==0||part==3||part==7||part==8){
@@ -147,7 +144,7 @@ export function makeBlock(st: CutState) {
 }
 /** Грат: застывшие капли под нижней кромкой, едут вместе с металлом. */
 export function makeDross(st: CutState) {
-  const n = 90,
+  const n = 170,
     g = new THREE.InstancedBufferGeometry(),
     b = new THREE.IcosahedronGeometry(1, 2),
     r = rng(77);
@@ -167,12 +164,13 @@ export function makeDross(st: CutState) {
       .replace('#include <common>', `#include <common>\nattribute vec4 seed; varying float vT;\n${NOISE}${CUT}`)
       .replace(
         '#include <begin_vertex>',
-        /* glsl */ `float x=XB+mod(seed.x*1.56+uX,1.56); vec4 A,B; hist(x,A,B); float xf=frontX(1.)+uW;
+        /* glsl */ `float x=XB+mod(seed.x*1.56+uX,1.56); vec4 A=vec4(0.),B=vec4(0.); hist(x,A,B); float xf=frontX(1.)+uW;
         float grow=smoothstep(xf-.02,xf+.16,x)*smoothstep(XR,XR-.05,x), big=step(.72,seed.y);
-        float sz=A.b*(.016+.045*seed.z*seed.z+.03*big)*grow*opened(B.b); sz*=step(seed.w*.55,A.b+.02);
-        float w=halfW(A,B,1.,x-uX); vec3 sc=vec3(.85+.4*seed.w,1.1+1.5*big*A.b+.5*seed.y,.95)*sz;
+        float side=fract(seed.x*97.)<.5?1.:-1., D=sideDross(A.b,B.r,side); if(side<0.) D*=smoothstep(.1,.35,abs(B.r*2.-1.));
+        float sz=D*(.016+.045*seed.z*seed.z+.03*big)*grow*opened(B.b); sz*=step(seed.w*.55,D+.02);
+        float w=halfW(A,B,1.,x-uX); vec3 sc=vec3(.85+.4*seed.w,1.1+1.5*big*D+.5*seed.y,.95)*sz;
         vec3 transformed=position*sc*(.72+.5*vn(position.xy*1.7+seed.xy*31.)+.14*vn(position.zy*3.7+seed.zw*17.)); transformed.xz*=1.-.45*smoothstep(0.,-1.,position.y)*big;
-        transformed+=vec3(x,TOP-uTh-sc.y*.55,-w-.004+sc.z*.25);
+        transformed+=vec3(x,TOP-uTh-sc.y*.55,side*(-w-.004+sc.z*.25));
         vT=uHot*exp(-max(0.,x-xf)/.22);`,
       );
     s.fragmentShader = s.fragmentShader
@@ -180,6 +178,26 @@ export function makeDross(st: CutState) {
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=heatRamp(vT);');
   });
   const m = new THREE.Mesh(g, mat);
+  m.userData.dynamic = true;
+  return m;
+}
+/** Снятая ближняя половина: появляется контуром, когда луч уведён и две стороны реза разные. */
+export function makeGhost(st: CutState) {
+  const g = new THREE.PlaneGeometry(1, 1, 40, 1).translate(0.5, -0.5, 0);
+  const m = new THREE.Mesh(
+    g,
+    additive(
+      st.u,
+      `varying vec2 vQ; varying float vK; ${NOISE}${CUT}
+      void main(){ float d=-position.y, xf=frontX(d)+uW, x=mix(xf,XR,position.x); vec4 A=vec4(0.),B=vec4(0.); hist(x,A,B); vK=smoothstep(.1,.35,abs(B.r*2.-1.))*opened(B.b); vQ=vec2((x-xf),d*uTh);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(x,TOP-d*uTh,halfW(A,vec4(1.-B.r,B.gba),d,x-uX),1.); }`,
+      `varying vec2 vQ; varying float vK; uniform float uTh; void main(){ float e=min(min(vQ.y,uTh-vQ.y),${(XR - XB).toFixed(2)}-vQ.x); e=min(e,vQ.x);
+        float a=(smoothstep(.014,.006,e)*.5+.035)*vK; gl_FragColor=vec4(vec3(.75,.9,.95)*a,a*.3); ${OUT} }`,
+      THREE.DoubleSide,
+    ),
+  );
+  m.frustumCulled = false;
+  m.renderOrder = 4;
   m.userData.dynamic = true;
   return m;
 }

@@ -77,7 +77,7 @@ export function streaks(o: StreakSpec) {
       float asp=projectionMatrix[1][1]/projectionMatrix[0][0];
       vec2 d=(a.xy/a.w-c.xy/c.w)*vec2(asp,1.); float n=length(d); d=n>1e-5?d/n:vec2(0.,1.);
       float w=max(.0016,l.a*projectionMatrix[1][1]/a.w);
-      vec2 o=(vec2(-d.y,d.x)*position.x+d*position.y)*w/vec2(asp,1.);
+      vec2 o=(vec2(-d.y,d.x)*position.x+d*position.y)*w*(position.y>0.?1.:.3)/vec2(asp,1.);
       vec4 p=position.y>0.?a:c; p.xy+=o*p.w; vQ=position.xy; vC=vec4(l.rgb,1.);
       gl_Position=on>.5?p:vec4(2.,2.,2.,1.); }`,
     fragmentShader: /* glsl */ `varying vec4 vC; varying vec2 vQ;
