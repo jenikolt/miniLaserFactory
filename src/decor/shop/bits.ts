@@ -95,6 +95,24 @@ export class Bits extends Kit {
   }
 }
 
+/** Надпись на пустой табличке модели: центр (x, y), размер и z поверхности — из docs/MODELS.md. */
+export function plate(
+  g: THREE.Object3D,
+  k: Bits,
+  [w, h]: [number, number],
+  [x, y, z]: V3,
+  text: string,
+  o: { bg?: string; fg?: string; rx?: number; size?: number } = {},
+) {
+  return new Bits(k.ctx, g).sign(
+    w * 0.94,
+    h * 0.9,
+    rows([[text, o.size ?? 0.66, o.fg]], { bg: o.bg ?? INK.paper }),
+    [x, y, z + 0.0025],
+    [o.rx ?? 0, 0, 0],
+  );
+}
+
 const ray = new THREE.Raycaster();
 /** Где у модели поверхность: луч в её местных координатах. front — z передней грани в точке (x, y), top — y верха в точке (x, z). */
 export function front(g: THREE.Object3D, x: number, y: number, miss = 0) {

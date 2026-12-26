@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Ctx } from '../../core/types';
 import { AT } from '../../core/layout';
-import { Bits, INK, front, hop, moving, once, rows, sway } from './bits';
+import { Bits, INK, front, hop, moving, once, plate, rows, sway } from './bits';
 
 export type Devices = Record<'source' | 'chiller' | 'cabinet' | 'filter' | 'oxygen' | 'nitrogen' | 'compressor', THREE.Group>;
 
@@ -131,7 +131,7 @@ export function gloves(k: Bits, mat: 'leather' | 'yellow' | 'cloth' = 'leather')
   }
 }
 /** Жёлтый треугольник «лазерное излучение». */
-const laserSign = (x: CanvasRenderingContext2D, w: number, h: number) => {
+export const laserSign = (x: CanvasRenderingContext2D, w: number, h: number) => {
   x.fillStyle = INK.yellow;
   x.fillRect(0, 0, w, h);
   x.fillStyle = INK.dark;
@@ -225,20 +225,20 @@ function details(k: Bits, ctx: Ctx, dev: Devices) {
   // бочка пыли у фильтра
   {
     const x = AT.filter[0] + 1.05,
-      z = AT.filter[2] + 0.75;
-    k.put('barrel', [x, 0, z], 0.3, 0.72);
-    k.sign(
-      0.3,
-      0.15,
+      z = AT.filter[2] + 0.75,
+      b = k.put('barrel', [x, 0, z], 0.5, 0.72);
+    new Bits(ctx, b).curved(
+      0.28,
+      0.19,
+      0.2845,
       rows(
         [
           ['ПЫЛЬ', 0.42],
-          ['сдать в пятницу', 0.24, INK.vermil],
+          ['сдать в пятницу', 0.2, INK.vermil],
         ],
         { bg: INK.paper },
       ),
-      [x + 0.005, 0.34, z + 0.225],
-      [0, 0, 0.05],
+      [0, 0.4, 0],
     );
     ctx.taps.add({
       id: 'dust',
@@ -313,13 +313,24 @@ function details(k: Bits, ctx: Ctx, dev: Devices) {
       },
     });
   }
+  // метла под аптечкой
+  k.put('broom', [-4.42, 0, -7.46], 0.02);
+  ctx.taps.add({
+    id: 'broom',
+    obj: k.hit([0.44, 1.2, 0.35], [-4.42, 0.6, -7.35]),
+    label: 'Метла',
+    say: 'Пылинка обижается, когда я её беру. Поэтому только в её выходной.',
+    onTap: () => ctx.audio.play('robot', { gain: 0.5 }),
+  });
   fireCorner(k, ctx);
 }
 
 /** Пожарный щит на западной стене, углекислотные огнетушители и катушка воздуха в простенке у конторы, аптечка. */
 function fireCorner(k: Bits, ctx: Ctx) {
   const z = -7.5;
-  k.put('fire_shield', [-12.96, 0.14, -4.55], Math.PI / 2);
+  const s = k.put('fire_shield', [-12.98, 0, -4.55], Math.PI / 2);
+  plate(s, k, [0.8, 0.12], [0, 1.26, 0.036], 'ПОЖАРНЫЙ ЩИТ № 1', { bg: INK.vermil, fg: INK.paper });
+  plate(s, k, [0.3, 0.12], [-0.3, 0.18, 0.366], 'ПЕСОК');
   ctx.taps.add({
     id: 'fire_shield',
     obj: k.hit([0.4, 1.3, 1.3], [-12.85, 0.75, -4.55]),
@@ -328,8 +339,8 @@ function fireCorner(k: Bits, ctx: Ctx) {
     say: 'Багор, лопата, ведро. Ведро, как положено, круглое снизу: чтобы не унесли.',
     onTap: () => ctx.audio.play('clank', { gain: 0.6 }),
   });
-  k.put('extinguisher', [2.34, 0, z + 0.3], 0.3);
-  k.put('extinguisher', [3.16, 0, z + 0.3], -0.2);
+  k.put('extinguisher', [2.3, 0.3, z + 0.11]);
+  k.put('extinguisher', [3.14, 0.2, z + 0.11]);
   k.sign(
     0.86,
     0.36,
@@ -343,7 +354,7 @@ function fireCorner(k: Bits, ctx: Ctx) {
     [2.74, 0.012, z + 0.86],
     [-Math.PI / 2, 0, 0],
   );
-  k.put('hose_reel', [3.12, 1.0, z + 0.02]);
+  k.put('hose_reel', [3.12, 0.95, z + 0.13]);
   ctx.taps.add({
     id: 'fire_corner',
     obj: k.hit([1.2, 0.8, 0.6], [2.74, 0.4, z + 0.3]),

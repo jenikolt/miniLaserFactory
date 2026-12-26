@@ -65,8 +65,8 @@ function yard(k: Bits, ctx: Ctx) {
   // рохля и груз у начала рольганга
   k.put('pallet_boxes', [10.9, 0, 6.1], 0.06);
   const j = k.put('pallet_jack', [12.3, 0, 4.6], 0.18);
-  j.userData.dynamic = true;
-  Bits.live.add(j);
+  const h = j.getObjectByName('handle');
+  if (h) h.userData.dynamic = true;
   ctx.taps.add({
     id: 'pallet_jack',
     obj: k.hit([0.7, 1.15, 1.5], [12.3, 0.57, 4.6]),
@@ -74,8 +74,7 @@ function yard(k: Bits, ctx: Ctx) {
     say: 'Две тонны поднимаю одной рукой. Секрет — гидравлика и завтрак.',
     onTap: () => {
       ctx.audio.play('gasPuff', { rate: 0.7 });
-      const z = 4.6;
-      void once(j, 1.4, q => (j.position.z = z - Math.sin(q * Math.PI) * 0.45));
+      if (h) void once(h, 1.6, q => (h.rotation.x = Math.abs(Math.sin(q * Math.PI * 2)) * 0.5));
     },
   });
   for (const [cx, cz] of [

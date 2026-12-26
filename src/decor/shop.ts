@@ -14,6 +14,6 @@ export function createShop(ctx: Ctx): Part {
   buildFinish(ctx);
   buildShip(ctx);
   fuse();
-  ctx.scene.userData.shop = { ...dev, dock: { x: 3.25, z: 6.9, ry: Math.PI } };
+  ctx.scene.userData.shop = dev;
   return { update: dt => updateFinish(dt) };
 }

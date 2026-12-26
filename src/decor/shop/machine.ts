@@ -1,15 +1,16 @@
 // Окрестности станка: инструментальная тележка, доска смены, огнетушитель, окалина под столом, ящик с соплами.
 import * as THREE from 'three';
 import type { Ctx } from '../../core/types';
-import { MACHINE } from '../../core/layout';
-import { Bits, FONT, INK, hop, once, sway, rows } from './bits';
-import { gloves } from './utility';
+import { AT, CRANE, MACHINE } from '../../core/layout';
+import { Bits, FONT, INK, hop, once, plate, rows, sway } from './bits';
+import { gloves, laserSign } from './utility';
 
 export function buildMachine(ctx: Ctx) {
   const k = Bits.area(ctx, 'machine', 37);
   cart(k, ctx);
   board(k, ctx);
   dross(k, ctx);
+  names(k);
   // огнетушитель у пульта на красном квадрате
   k.sign(
     0.42,
@@ -23,7 +24,10 @@ export function buildMachine(ctx: Ctx) {
     [-Math.PI / 2, 0, 0],
     { cut: true },
   );
-  k.put('extinguisher', [3.38, 0, -0.1], 0.4);
+  const post = k.at([3.38, 0, -0.1], 0.4);
+  post.box('dark', [0.2, 0.02, 0.2], [0, 0, -0.06], { r: 0.006 });
+  post.box('vermil', [0.045, 0.78, 0.03], [0, 0.01, -0.118], { r: 0.008 });
+  post.put('extinguisher', [0, 0.12, 0]);
   ctx.taps.add({
     id: 'ext_machine',
     obj: k.hit([0.34, 0.7, 0.34], [3.38, 0.35, -0.1]),
@@ -37,33 +41,75 @@ export function buildMachine(ctx: Ctx) {
 function cart(k: Bits, ctx: Ctx) {
   const x = -0.95,
     z = 1.0,
-    ry = 0.12,
-    top = 0.9;
+    ry = 0.12;
   k.put('tool_cart', [x, 0, z], ry);
-  const t = k.at([x, top, z], ry);
-  // ящик с соплами: медные конусы в гнёздах
-  t.box('plywood', [0.26, 0.035, 0.18], [-0.17, 0, 0.02], { r: 0.006 });
-  for (let i = 0; i < 12; i++)
-    t.cyl('copper', [0.007, 0.017, 0.034, 10], [-0.265 + (i % 4) * 0.063, 0.034, -0.035 + Math.floor(i / 4) * 0.055]);
-  const mallet = t.at([0.17, 0.03, 0.02], [0, 0.7, 0], true);
-  mallet.cyl('wood', [0.013, 0.016, 0.3, 10], [-0.15, 0, 0], { axis: 'x' });
-  mallet.cyl('rubber', [0.038, 0.038, 0.12, 16], [0.15, 0, -0.06], { axis: 'z', r: 0.006 });
+  // перчатки на борту тележки
+  const g = k.at([x + 0.26, 0.885, z + 0.235], ry, true);
+  gloves(g, 'yellow');
   ctx.taps.add({
     id: 'tool_cart',
-    obj: k.hit([0.8, 1.05, 0.55], [x, 0.52, z]),
+    obj: k.hit([0.85, 1.4, 0.55], [x, 0.7, z]),
     label: 'Инструмент наладчика',
     card: 'nozzle',
     say: 'Сопла по размеру: 1, 1,5, 2 и 3 миллиметра. Терять нельзя, ронять тоже.',
     onTap: () => {
       ctx.audio.play('nozzle');
-      void once(mallet.root, 0.6, q => {
-        mallet.root.position.y = 0.03 + hop(q, 0.09);
-        mallet.root.rotation.z = sway(q, 0.3, 1);
-      });
+      void once(g.root, 1, q => (g.root.rotation.x = -Math.abs(sway(q, 0.5, 2))));
     },
   });
-  // перчатки на борту тележки
-  gloves(k.at([x + 0.3, top - 0.02, z + 0.25], ry), 'yellow');
+  const b = k.at([x - 0.68, 0, z + 0.1], -0.25, true);
+  plate(b.put('toolbox', [0, 0, 0]), k, [0.13, 0.05], [0, 0.09, 0.113], 'НАЛАДКА', { size: 0.8 });
+  ctx.taps.add({
+    id: 'toolbox',
+    obj: k.hit([0.56, 0.34, 0.34], [x - 0.68, 0.15, z + 0.1]),
+    label: 'Ящик с ключами',
+    say: 'Ключ на десять опять ушёл в отпуск. Остальные на месте.',
+    onTap: () => {
+      ctx.audio.play('clank', { rate: 1.4 });
+      void once(b.root, 0.6, q => (b.root.position.y = hop(q, 0.08)));
+    },
+  });
+}
+
+/** Таблички на неподвижном корпусе станка, шлифовального станка и колонне крана: сами модели ставит аниматор. */
+function names(k: Bits) {
+  const c = MACHINE.cabin,
+    [dx, , dz] = AT.deburr;
+  k.sign(0.88, 0.18, rows([['ЛУЧ-7 · ВОЛОКОННЫЙ · 6 кВт', 0.62, INK.paper]], { bg: INK.deep }), [c.x + 0.42, 0.62, c.z + 1.247]);
+  k.sign(
+    0.14,
+    0.09,
+    rows(
+      [
+        ['КЛАСС 1', 0.4],
+        ['кожух закрыт', 0.24],
+      ],
+      { bg: INK.paper },
+    ),
+    [c.x + 2.04, 0.34, c.z + 1.243],
+  );
+  k.sign(0.095, 0.095, laserSign, [c.x + 2.04, 0.55, c.z + 1.242]);
+  // крышка наклонена на 43°
+  const a = (43 * Math.PI) / 180;
+  k.sign(
+    0.4,
+    0.09,
+    rows([['ГЛАДЬ-1300 · ГРАТ ДОЛОЙ', 0.62]], { bg: INK.paper }),
+    [dx + 0.2, 1.25 + 0.003 * Math.sin(a), dz + 0.505 + 0.003 * Math.cos(a)],
+    [-a, 0, 0],
+  );
+  k.sign(
+    0.19,
+    0.13,
+    rows(
+      [
+        ['500 кг', 0.5, INK.vermil],
+        ['под грузом не стоять', 0.17],
+      ],
+      { bg: INK.paper },
+    ),
+    [CRANE.x, 2.35, CRANE.z + 0.188],
+  );
 }
 
 /** Доска смены на стойке: кто где стоит и что сегодня режем. */

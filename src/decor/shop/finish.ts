@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Ctx, V3 } from '../../core/types';
 import { AT } from '../../core/layout';
 import { ORDERS } from '../../game/orders';
-import { Bits, INK, front, hop, once, rows, sway, top } from './bits';
+import { Bits, INK, front, hop, once, plate, rows, sway, top } from './bits';
 import { gloves } from './utility';
 import { chalk, tag } from './storage';
 
@@ -30,7 +30,7 @@ function gusset(d: number) {
 
 function sort(k: Bits, ctx: Ctx) {
   const [x, ty, z] = AT.sort;
-  k.put('sort_table', [x, 0, z]);
+  plate(k.put('sort_table', [x, 0, z]), k, [0.5, 0.08], [0, 0.73, 0.572], 'РАЗБОРКА · БЕЙ АККУРАТНО');
   // киянка, маркер и перчатки по краям
   const m = k.at([x + 1.05, ty + 0.04, z + 0.42], 2.5, true);
   m.cyl('wood', [0.015, 0.019, 0.34, 10], [-0.17, 0, 0], { axis: 'x' });
@@ -64,6 +64,7 @@ function sort(k: Bits, ctx: Ctx) {
   for (const [i, n] of [7, 9].entries())
     for (let j = 0; j < n; j++)
       c.geo('steel', g, [0.02 + i * 0.25, shelf + 0.001 + j * 0.0105, 0], { rot: [0, (c.rnd() - 0.5) * 0.12, 0], cast: j === n - 1 });
+  plate(cart, k, [0.3, 0.07], [0, 0.61, 0.287], 'ШЕСТЕРНИ', { size: 0.8 });
   tag(c, 'КОСЫНКИ', '16 из 24', [0.1, 0.25, front(cart, 0.1, 0.25, 0.3) + 0.006], [0, 0, 0.03], 0.24);
   ctx.taps.add({
     id: 'parts_cart',
@@ -74,9 +75,9 @@ function sort(k: Bits, ctx: Ctx) {
     onTap: () => ctx.audio.play('partDrop'),
   });
   // ведро для высечек
-  const bx = x + 1.86,
+  const bx = x + 1.74,
     bz = z + 0.32;
-  k.put('bin_waste', [bx, 0, bz]);
+  plate(k.put('bin_waste', [bx, 0, bz]), k, [0.22, 0.13], [0, 0.4, 0.2], 'ВЫСЕЧКА');
   ctx.taps.add({
     id: 'slugs',
     obj: k.hit([0.5, 0.8, 0.5], [bx, 0.4, bz]),
@@ -129,9 +130,9 @@ function deburr(k: Bits, ctx: Ctx) {
     },
   });
   // напольный вентилятор
-  const fx = x + 1.55,
-    fz = z + 1.45,
-    fan = k.put('fan_floor', [fx, 0, fz], -2.6),
+  const fx = 4.6,
+    fz = 7.02,
+    fan = k.put('fan_floor', [fx, 0, fz], Math.PI - 0.25),
     bl = fan.getObjectByName('blades');
   if (bl) bl.userData.dynamic = true;
   ctx.taps.add({
@@ -152,7 +153,7 @@ let spin: THREE.Object3D | null = null,
 export function updateFinish(dt: number) {
   if (fanK <= 0 || !spin) return;
   fanK = Math.max(0, fanK - dt * 0.16);
-  spin.rotation.z += dt * 26 * Math.sqrt(fanK);
+  spin.rotateZ(dt * 26 * Math.sqrt(fanK));
 }
 
 /** Наклейка заказа: получатель, груз, стрелки «верх». */
@@ -176,7 +177,9 @@ export function stickBox(k: Bits, model: 'box_a' | 'box_b', p: V3, ry: number, i
 
 function pack(k: Bits, ctx: Ctx) {
   const [x, , z] = AT.pack;
-  const ty = top(k.put('pack_table', [x, 0, z]), 0, 0.25, 0.8);
+  const t = k.put('pack_table', [x, 0, z]),
+    ty = top(t, 0, 0.25, 0.74);
+  plate(t, k, [0.4, 0.055], [0.4, 0.66, 0.354], 'УПАКОВКА · НЕ КИДАТЬ', { size: 0.8 });
   // бирки и коробка поменьше — на дальнем углу стола
   const roll = k.at([x - 0.62, ty, z + 0.27], 0, true);
   roll.cyl('paper', [0.06, 0.06, 0.07, 20], [0, 0, 0]);
@@ -195,14 +198,14 @@ function pack(k: Bits, ctx: Ctx) {
     },
   });
   // стопка плоского картона между ОТК и упаковкой
-  for (let i = 0; i < 4; i++) k.put('box_flat', [x - 1.66, i * 0.115, z + 0.35 + (i % 2) * 0.02], (k.rnd() - 0.5) * 0.12);
+  for (let i = 0; i < 4; i++) k.put('box_flat', [x - 1.44, i * 0.115, z + 0.35 + (i % 2) * 0.02], (k.rnd() - 0.5) * 0.12);
 }
 
 function south(k: Bits, ctx: Ctx) {
-  // коробки заказчиков на поддонах
+  // коробки заказчиков на поддонах: у самого края, чтобы не закрывать подпись «Упаковка» на полу
   const stacks: [number, number, number][] = [
-    [7.0, 6.35, 0.05],
-    [8.75, 6.45, -0.08],
+    [7.15, 7.02, 0.04],
+    [9.45, 7.02, -0.05],
   ];
   stacks.forEach(([x, z, ry], n) => {
     k.put('pallet', [x, 0, z], ry);
@@ -218,26 +221,23 @@ function south(k: Bits, ctx: Ctx) {
   });
   ctx.taps.add({
     id: 'boxes',
-    obj: k.hit([1.4, 0.95, 1], [7.0, 0.47, 6.35]),
+    obj: k.hit([1.4, 0.95, 1], [7.15, 0.47, 7.02]),
     label: 'Заказы на завтра',
     say: 'Снежинки, коты, шестерни. В одной коробке точно лежит чей-то праздник.',
     onTap: () => ctx.audio.play('boxClose'),
   });
   // бочка с маслом и канистры, метла, конусы
-  k.put('barrel', [-6.35, 0, 6.45], 0.4);
-  k.put('barrel', [-5.7, 0, 6.6], 1.2);
-  k.sign(
-    0.3,
-    0.15,
-    rows(
-      [
-        ['МАСЛО И-20', 0.4],
-        ['в редуктор крана', 0.22, INK.blue],
-      ],
-      { bg: INK.paper },
-    ),
-    [-6.35, 0.45, 6.75],
+  const oil = rows(
+    [
+      ['МАСЛО И-20', 0.36],
+      ['в редуктор крана', 0.18, INK.blue],
+    ],
+    { bg: INK.paper },
   );
+  k.curved(0.28, 0.19, 0.2845, oil, [-6.35, 0.4, 6.45], 0.4);
+  k.curved(0.28, 0.19, 0.2845, oil, [-5.7, 0.4, 6.6], -0.1);
+  k.put('barrel', [-6.35, 0, 6.45], 0.4);
+  k.put('barrel', [-5.7, 0, 6.6], -0.1);
   ctx.taps.add({
     id: 'oil',
     obj: k.hit([1.4, 0.95, 0.8], [-6, 0.47, 6.5]),
@@ -245,4 +245,7 @@ function south(k: Bits, ctx: Ctx) {
     say: 'Одна бочка для крана, вторая для разговоров с механиком.',
     onTap: () => ctx.audio.play('knock', { rate: 0.6 }),
   });
+  // база робота: к ней он возвращается носом к стене (путь — src/entities/robot.ts)
+  const dock = k.put('sweeper_dock', [3.25, 0, 6.86], Math.PI);
+  plate(dock, k, [0.24, 0.05], [0, 0.195, -0.067], 'ПЫЛИНКА', { size: 0.8 });
 }
