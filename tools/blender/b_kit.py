@@ -90,6 +90,7 @@ def b_mirror(f):
     """Вызвать f(s) для обеих сторон."""
     for s in (-1, 1): f(s)
 
+import os
 # ---------- развёртка: по UV идут только дерево, экран и листы (docs/ASSETS.md), остальному она не нужна ----------
 B_WOOD = ('wood', 'woodDark', 'plywood')      # волокно вдоль U
 B_KEEP = (*B_WOOD, 'screen')
@@ -99,7 +100,14 @@ _b_build, _b_bake, _b_add = build, bake_part, Part.add
 def build(name):
     B_NOW[0] = name in PACK.get('shop', []) or name in PACK.get('people', [])
     B_LIB.seed(name)
-    try: return _b_build(name)
+    try:
+        o = _b_build(name)
+        if os.environ.get('B_NODES'): print('   ', ' '.join(f'{q.name}:{len(q.tri[3])}' for q in walk(BUILT[name]) if q.tri))
+        for q in filter(None, os.environ.get('B_POSE', '').split(',')):   # поза для проверки щелей: armL:x-60,shinR:x40
+            n, a = q.split(':')
+            for k in o.children_recursive:
+                if k.name.split('.')[-1] == n: k.rotation_euler['xzy'.index(a[0])] = float(a[1:]) * D2R * (-1 if a[0] == 'z' else 1)
+        return o
     finally: B_NOW[0] = False
 def b_grain(V, F):
     """Развёртка доски: U — вдоль самой длинной стороны тела, сдвиг у каждой доски свой."""

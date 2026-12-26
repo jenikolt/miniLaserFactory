@@ -33,6 +33,7 @@ def b_head(b, skin='skin', hair='hair', style='short', tris=1500, jaw=1.0, long=
     if style == 'bob':
         masks.append(lambda V: np.minimum(np.minimum(L(V)[:, 1] + .15, .072 - L(V)[:, 2] - .5 * np.maximum(L(V)[:, 1] - .0, 0)), np.abs(L(V)[:, 0]) - .06 - .5 * np.maximum(-L(V)[:, 2], 0)))
         masks.append(lambda V: np.minimum(L(V)[:, 1] + .15, -.05 - L(V)[:, 2]))
+        masks.append(lambda V: np.minimum(np.abs(L(V)[:, 0]) - .098, np.minimum(.088 - L(V)[:, 2], L(V)[:, 1] + .15)))
         for s in (-1, 1): c.chain([q(s * .118, .07, .02), q(s * .15, -.01, .012), q(s * .146, -.09, .02), q(s * .122, -.128, .036)], [.04, .044, .044, .026], .02)
         c.chain([q(-.1, -.08, -.08), q(0, -.09, -.11), q(.1, -.08, -.08)], [.05, .055, .05], .03)
         # чёлка набок
@@ -98,14 +99,14 @@ def b_helmet(h, mat='vermil', k=1.0, y=.042, tilt=-7, seg=26):
             f = np.clip((r - .172) / .028, 0, 1)
             R.append([(r * .97 * math.sin(a), v - f * .012 * max(0, math.cos(a)) , r * 1.04 * math.cos(a) + f * .042 * max(0, math.cos(a)) ** 1.6) for a in A])
         h.loft(mat, R, True, False)
-        for x, w, t in ((0, .026, .012), (-.052, .013, .007), (.052, .013, .007)):   # рёбра
-            P = []
-            for a in np.linspace(-62, 62, 9) * D2R:
-                rr = math.sqrt(max(0, 1 - (x / .163) ** 2)); P.append((x, .163 * rr * math.cos(a) * 1.0 - .002, .172 * rr * math.sin(a) * 1.02))
-            N = unit(np.array(P) * (.8, 1, .95) ); P = np.array(P)
+        for x, w, t in ((0, .03, .011), (-.055, .015, .007), (.055, .015, .007)):   # рёбра
+            V = np.array([.03, .062, .1, .132, .1505]); Q = np.interp(V, [v for _, v in prof[5:]], [r for r, _ in prof[5:]])
+            z = 1.04 * np.sqrt(np.maximum(Q ** 2 - (x / .97) ** 2, 1e-4)); top = np.interp(abs(x), [0, .032, .076], [.163, .162, .153])
+            P = np.array([*[(x, v, q) for v, q in zip(V, z)], (x, top, 0), *[(x, v, -q) for v, q in zip(V[::-1], z[::-1])]])
+            N = unit(P * (.8, 1.0, .9) - (0, .02, 0))
             h.loft(mat, [[q + n * -.004 + (-w / 2, 0, 0), q + n * t * .8 + (-w / 2 + .003, 0, 0), q + n * t + (0, 0, 0), q + n * t * .8 + (w / 2 - .003, 0, 0), q - n * .004 + (w / 2, 0, 0)] for q, n in zip(P, N)])
         h.tube('dark', [(.158 * math.sin(a), -.016, .166 * math.cos(a)) for a in np.linspace(0, 2 * PI, 20)[:-1]], .0085, 5, wrap=True)
-        with h.at(0, .03, .1685, rx=-9): h.prism('white', rrect(.05, .036, .008, 1), .008, axis='z', b=.002)
+        with h.at(0, .034, .182, rx=-6): h.prism('white', rrect(.052, .036, .008, 1), .012, axis='z', b=.002)
 
 def b_goggles(h, c, frame='dark', lens='glass', y=.0, w=.108, hh=.031):
     """Защитные очки: единое гнутое стекло, оправа, дужки за уши."""
@@ -137,7 +138,7 @@ def b_cap(h, mat='denim', visor='denim', y=.045, tilt=-6, puff=1.0, k=1.0, butto
         U, V = np.linspace(-1, 1, 11), np.linspace(0, 1, 4)
         def pt(u, v, o):
             a = u * 62 * D2R
-            r = .16 + v * .085 * max(0, math.cos(u * PI / 2)) ** .45
+            r = .16 + v * .085 * max(0, math.cos(u * PI / 2)) ** .8
             return (r * .97 * math.sin(a), .004 - .02 * v ** 1.5 - .014 * u * u * v + o, r * 1.02 * math.cos(a))
         top = [[pt(u, v, .005) for u in U] for v in V]; bot = [[pt(u, v, -.004) for u in U] for v in V[::-1]]
         surf(h, visor, top + bot, (0, 0, .2))
@@ -165,13 +166,19 @@ def b_kerchief(h, c0, mat='clothRed', spots='white', tris=700):
     pl = (d[1] - HC[1] - a[1]) * n[1] + (d[2] - HC[2] - a[2]) * n[2]
     c.d = np.broadcast_to(np.maximum(c.d, -pl.astype(np.float32)), c.d.shape).copy()
     c.push(lambda X, Y, Z: .0022 * np.sin(np.arctan2(X, Y - HC[1] + .05) * 13 + Z * 40) * np.clip((Z - HC[2]) / .1, 0, 1))
-    c.ell(q(0, .092, .158), (.026, .022, .02), .008)
-    for s in (-1, 1): c.chain([q(s * .012, .094, .156), q(s * .048, .125, .15), q(s * .078, .165, .13)], [.014, .022, .006], .008, 3, flat=((0, .3, 1), 1.9))
+    c.ell(q(0, .098, .15), (.022, .019, .019), .008)
+    for s in (-1, 1):   # узел «ушками»
+        c.ell(q(s * .046, .128, .143), (.021, .046, .012), .008, rz=-s * 48, rx=-18)
+        c.ell(q(s * .05, .131, .155), (.009, .026, .006), .005, rz=-s * 48, rx=-18, op='-')
+        c.chain([q(s * .01, .088, .158), q(s * .03, .062, .163), q(s * .046, .04, .158)], [.008, .012, .009], .006, 3, flat=((0, .2, 1), 1.8))
     P = []
     R = random.Random(3)
-    for i in range(24):
-        t, u = i * 2.4, (i + .5) / 24
+    for i in range(34):
+        t, u = i * 2.4, (i + .5) / 34
         y = 1 - 1.25 * u; r = math.sqrt(max(0, 1 - y * y)); P.append(HC + np.array((.17 * r * math.cos(t), .02 + .158 * y, -.012 + .168 * r * math.sin(t))))
     P = np.array(P)
-    dots = lambda V: .0135 - np.sqrt(((V[:, None] - P[None]) ** 2).sum(2).min(1))
-    c.build(h, mat, tris, [(dots, spots)], fine=1)
+    c.build(h, mat, tris)
+    P = c.snap(P, 6); N = c.normals(P); K = np.sqrt(((P[:, None] - P[None]) ** 2).sum(2)) + np.eye(len(P))
+    for i, (a, n) in enumerate(zip(P, N)):   # горох
+        if K[i].min() < .03 or (a - HC)[2] > .13 and (a - HC)[1] > .05: continue
+        h.lathe(spots, [(.0125, -.002), (.0125, .0012), (0, .0022)], seg=8, cap=False, M=Matrix.Translation(Vector(a)) @ Vector((0, 1, 0)).rotation_difference(Vector(n)).to_matrix().to_4x4())

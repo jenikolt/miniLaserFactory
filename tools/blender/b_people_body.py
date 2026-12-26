@@ -53,9 +53,9 @@ def b_torso(p, mat, paint=(), tris=1500, w=1.0, belly=0.0, bust=0.0, hips=1.0, d
     b = p.node('body', *JNT['body'])
     c = Clay((-.27, .33, -.22), (.27, 1.09, .24), .0062)
     F = ((0, 0, 1), 1.24 / d)
-    c.chain([(0, .475, -.004), (0, .56, .0), (0, .66, .002), (0, .76, .0), (0, .84, -.006)], [.137 * hips * (.4 + .6 * w), .132 * w, .132 * w, .144 * w, .132 * w], .02, 4, flat=F)
+    c.chain([(0, .495, -.004), (0, .56, .0), (0, .66, .002), (0, .76, .0), (0, .84, -.006)], [.137 * hips * (.4 + .6 * w), .132 * w, .132 * w, .144 * w, .132 * w], .02, 4, flat=F)
     for s in (-1, 1):
-        c.ell((s * .084, .458, -.002), (.089 * hips, .084, .097), .03)
+        c.ell((s * .076, .462, -.002), (.076 * hips, .07, .088), .03)
         c.cap((s * .06, .884, -.006), (s * .145, .872, -.003), .062, .064, .045)
         if bust: c.ell((s * .058, .775, .075), (.058, .055, .04 + bust), .05)
     if belly: c.ell((0, .62, .05 + belly * .3), (.135 * w, .125, .075 + belly), .06)
@@ -71,20 +71,29 @@ def b_torso(p, mat, paint=(), tris=1500, w=1.0, belly=0.0, bust=0.0, hips=1.0, d
     paint = [(lambda V: np.minimum(V[:, 1] - .938 + .3 * np.maximum(V[:, 2], 0), .082 - np.hypot(V[:, 0], V[:, 2])), neck), *paint]
     c.build(b, mat, tris, paint, fine=1)
     return b, c
+def b_collar(b, c, mat, gap=26, r=.07, y=.952, h=.022, tip=.03, out=.034):
+    """Отложной воротник с уголками: разрыв спереди gap градусов в каждую сторону."""
+    R = []
+    for a in np.linspace(gap, 360 - gap, 21):
+        f = math.exp(-(min(a - gap, 360 - gap - a) / 24) ** 2); t = a * D2R; dy = -.036 * max(0, math.cos(t)) - .004 * abs(math.sin(t))
+        R.append([((r + q) * math.sin(t), y + dy + v, (r + q) * 1.02 * math.cos(t) - .004) for q, v in ((-.004, -.012), (0, h), (.007, h + .003), (.013, h), (out + .006 * f, -.006 - tip * f), (out - .008, -.01 - tip * f))])
+    R = np.array(R); Q = R[:, 4]   # отворот лежит на плечах и груди, не проваливается
+    low = c.at(Q) < .008; S = c.snap(Q, 4); R[:, 4] = np.where(low[:, None], S + c.normals(S) * .008, Q); R[:, 5] = R[:, 4] - c.normals(R[:, 4]) * .005
+    return b.loft(mat, R)
 def by_poly(P, r):
     Q = np.asarray(P, float)
     return lambda V: r - np.sqrt(((V[:, None] - Q[None]) ** 2).sum(2).min(1))
 def b_band(y0, y1, *more): return [lambda V: V[:, 1] - y0, lambda V: y1 - V[:, 1], *more]
 
 # ---------- ноги ----------
-def b_legs(p, mat, boot='dark', sole='rubber', w=1.0, tris=(330, 640), cuff=0, stripe=None, k=1.0, pad=None, seed=1, lace='leather', low=False):
+def b_legs(p, mat, boot='dark', sole='rubber', w=1.0, tris=(480, 640), cuff=0, stripe=None, k=1.0, pad=None, seed=1, lace='leather', low=False):
     """Ноги: legL/legR от бедра, shinL/shinR от колена с ботинком. Подошва на y = 0."""
     for s, n in ((1, 'L'), (-1, 'R')):
         hx, hy, hz = JNT['hip']; kx, ky, kz = JNT['kn']
         L = p.node('leg' + n, s * hx, hy, hz)
         c = Clay((s * .09 - .12, .16, -.13), (s * .09 + .12, .58, .13), .0062)
-        c.ell((s * hx, hy, hz), (.075 * w, .076, .08 * w)).chain([(s * hx, hy - .02, 0), (s * .089, .36, .003), (s * kx, ky, kz)], [.0755 * w, .074 * w, .068 * w], .02)
-        c.push(b_folds(.0022, 24, seed + s, .4)); c.push(b_crease(ky + .03, .0024, 2, .02, s * kx)); c.push(b_crease(hy - .06, .002, 2, .024, s * hx))
+        c.ell((s * hx, hy, hz), (.0805 * w, .08, .088 * w)).chain([(s * hx, hy - .02, 0), (s * .089, .36, .003), (s * kx, ky, kz)], [.0805 * w, .076 * w, .068 * w], .02)
+        c.push(lambda X, Y, Z: b_folds(.0024, 24, seed + s, .4)(X, Y, Z) * np.clip((Y - .3) / .05, 0, 1)); c.push(b_crease(hy - .06, .002, 2, .024, s * hx))
         c.build(L, mat, tris[0])
         S = L.node('shin' + n, s * kx, ky, kz)
         c = Clay((s * .1 - .12, -.02, -.12), (s * .1 + .12, .36, .19), .0058)
@@ -116,7 +125,7 @@ def _b_sole():
     return [(.054 * math.sin(a) * (1 - .1 * math.cos(a) * (math.cos(a) < 0)) * (1.06 if math.cos(a) > 0 else .96), .115 * math.copysign(abs(math.cos(a)) ** .8, math.cos(a))) for a in np.arange(16) * PI / 8]
 
 # ---------- руки ----------
-def b_arms(p, body, mat, glove='leather', skin='skin', w=1.0, tris=(300, 330, 420), short=False, stripe=None, cuff=None, seed=1, hold=None, fore=None):
+def b_arms(p, body, mat, glove='leather', skin='skin', w=1.0, tris=(420, 330, 360), short=False, stripe=None, cuff=None, seed=1, hold=None, fore=None):
     """armL/armR (внутри body) → foreL/foreR. hold — {'L': 1} пальцы согнуты вокруг предмета. Возвращает узлы предплечий и центры ладоней."""
     out = {}
     for s, n in ((1, 'L'), (-1, 'R')):
@@ -124,7 +133,7 @@ def b_arms(p, body, mat, glove='leather', skin='skin', w=1.0, tris=(300, 330, 42
         a = body.node('arm' + n, *A)
         c = Clay(np.minimum(A, E) - .1, np.maximum(A, E) + .1, .0056)
         c.ell(A, (.0585 * w, .06, .061 * w)).chain([A, lerp(A, E, .5), E], [.058 * w, .055 * w, .0505 * w], .015)
-        c.push(b_folds(.0022, 28, seed + s, .4)); c.push(b_crease(E[1] + .025, .0024, 1.8, .017, E[0]))
+        c.push(lambda X, Y, Z: b_folds(.0022, 28, seed + s, .4)(X, Y, Z) * np.clip((Y - E[1] - .02) / .04, 0, 1))
         if short: c.push(lambda X, Y, Z: .006 * (Y > short))
         c.build(a, skin if short else mat, tris[0], ([(b_band(short, 2), mat)] if short else []) + ([(b_band(*stripe[1:]), stripe[0])] if stripe else []))
         f = a.node('fore' + n, *E)
@@ -133,17 +142,17 @@ def b_arms(p, body, mat, glove='leather', skin='skin', w=1.0, tris=(300, 330, 42
         sleeve = fore or (skin if short else mat)
         if sleeve != skin:
             c.push(b_folds(.0018, 30, seed + 4 * s, .4)); c.push(b_crease(E[1] - .028, .0024, 1.6, .016, E[0]))
-            c.chain([(W[0] + math.cos(t) * .031, W[1] + .012, W[2] + math.sin(t) * .031) for t in np.linspace(0, 2 * PI, 9)], .013, .006, 1)
+            if not glove: c.chain([(W[0] + math.cos(t) * .03 * w, W[1] + .012, W[2] + math.sin(t) * .03 * w) for t in np.linspace(0, 2 * PI, 9)], .013, .006, 1)
         c.build(f, sleeve, tris[1], [(b_band(W[1] - .004, W[1] + .028), cuff)] if cuff else [])
-        out[n] = f, b_hand(f, W, s, glove or skin, tris[2], bool(glove), (hold or {}).get(n, 0))
+        out[n] = f, b_hand(f, W, s, glove or skin, tris[2], bool(glove), (hold or {}).get(n, 0), w)
     return out
-def b_hand(f, W, s, mat, tris, glove=True, grip=0):
+def b_hand(f, W, s, mat, tris, glove=True, grip=0, w=1.0):
     """Кисть вниз, ладонь к бедру (внутрь), большой палец вперёд; grip — полусжата вокруг оси X."""
     W = W - (0, .012, 0)
     c = Clay(W + (-.075, -.15, -.085), W + (.075, .06, .095), .0042)
     k = 1.08 if glove else 1.0
     q = lambda x, y, z: W + np.array((s * x, y, z)) * k
-    if glove: c.cap(q(0, .036, 0), q(0, .0, .001), .0455, .036, .004)
+    if glove: c.cap(q(0, .038, 0), q(0, .012, .001), .0475 * w, .043 * w, .003).cap(q(0, .012, 0), q(0, -.01, .001), .037, .034, .006)
     else: c.cap(q(0, .03, 0), q(0, -.01, 0), .029, .028, .004)
     c.ell(q(.001, -.043, .003), (.0245 * k, .04 * k, .039 * k), .014)
     for i in range(4):
