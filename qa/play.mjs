@@ -149,6 +149,35 @@ try {
     await run(2);
     await look('12-trial');
     must(await p.evaluate(() => !!__mlf.ctx.game.run.trial), 'результат пробы записан');
+    // замечания переживают правку режима, а неполадки головы исправляются прямо отсюда
+    const tips = () => p.evaluate(() => [...document.querySelectorAll('.advice li')].map(e => e.textContent).join('|')),
+      before = await tips();
+    must(before.length > 0, 'замечания пробы видны');
+    await p.locator('#body input[type=range]').first().focus();
+    await p.keyboard.press('ArrowRight');
+    must((await tips()) === before, 'замечания остаются после правки режима');
+    must(await p.locator('#foot button', { hasText: 'Пробный рез' }).isVisible(), 'после правки нужна новая проба');
+    await look('12-tuned');
+    await click('Отцентровать луч');
+    must((await step()) === 'head' && (await p.locator('#panel', { hasText: 'Винт X' }).count()) === 1, 'кнопка открывает центровку');
+    await run(2);
+    await look('12-fix');
+    await p.evaluate(() => (__mlf.ctx.game.save.head.off = [0, 0]));
+    await click('Вернуться к пробе');
+    must((await step()) === 'trial' && (await tips()).length > 0, 'возврат к пробе, замечания на месте');
+    must((await p.locator('.advice li.done').count()) > 0, 'исправленное отмечено');
+    await run(2);
+    await look('12-back');
+    await p.evaluate(() => {
+      const g = __mlf.ctx.game;
+      g.save.head.glass = 0.35;
+      g.open('trial');
+    });
+    await click('Заменить стекло');
+    await click('Поставить новое стекло');
+    must(await p.evaluate(() => __mlf.ctx.game.save.head.glass === 0), 'стекло меняется прямо с пробы');
+    await click('Вернуться к пробе');
+    must((await p.locator('#panel button', { hasText: 'Заменить стекло' }).count()) === 0, 'после замены стекло чистое');
     await p.evaluate(
       ideal => {
         const g = __mlf.ctx.game;
@@ -258,10 +287,7 @@ try {
     await p.mouse.move(c.x + c.width * 0.3, c.y + c.height * 0.5);
     await p.mouse.down();
     for (let i = 0; i <= 40; i++)
-      await p.mouse.move(
-        c.x + c.width * (0.5 - 0.2 * Math.cos((i / 40) * 6.2)),
-        c.y + c.height * (0.5 - 0.3 * Math.sin((i / 40) * 6.2)),
-      );
+      await p.mouse.move(c.x + c.width * (0.5 - 0.2 * Math.cos((i / 40) * 6.2)), c.y + c.height * (0.5 - 0.3 * Math.sin((i / 40) * 6.2)));
     await p.mouse.up();
     await look('s0');
     must(await p.locator('#foot .main').isEnabled(), 'эскиз принят');

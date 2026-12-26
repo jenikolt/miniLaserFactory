@@ -73,14 +73,11 @@ export const starRow = (n: number) =>
       )
       .join('') + `<span style="position:absolute;clip-path:inset(50%)">${n} из 3 звёзд</span>`,
   );
-/** Заметки о кромке или раскрое; card открывает статью. */
-export function notes(list: Note[], open: (card: string) => void) {
-  return el(
-    'ul',
-    'notes',
-    ...list.map(n => el('li', 'b' + n.bad, el('b', '', n.text), ' ' + n.fix + ' ', n.card && btn('Почему?', () => open(n.card!), ''))),
-  );
-}
+/** Одна заметка; card открывает статью, fix — кнопка, которая ведёт туда, где это исправляют. */
+export const noteItem = (n: Note, open: (card: string) => void, fix?: HTMLElement) =>
+  el('li', 'b' + n.bad, el('b', '', n.text), ' ' + n.fix + ' ', n.card && btn('Почему?', () => open(n.card!), ''), fix);
+/** Заметки о кромке или раскрое. */
+export const notes = (list: Note[], open: (card: string) => void) => el('ul', 'notes', ...list.map(n => noteItem(n, open)));
 export const text = (t: string, cls = '') => el('p', cls, t);
 export function bar() {
   const i = el('i'),

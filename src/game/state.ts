@@ -7,7 +7,7 @@ export interface Run {
   order: Order;
   cam: Cam;
   set: CutSet;
-  /** Режим, на котором сделана последняя проба (JSON). */
+  /** Режим и состояние головы, с которыми сделана последняя проба (JSON). */
   tested: string;
   trial: CutResult | null;
   trials: number;

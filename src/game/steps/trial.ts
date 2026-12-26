@@ -5,9 +5,10 @@ import { couponPart, plan } from '../geo';
 import { evaluate, sizeError, speedRange } from '../sim';
 import type { GasId } from '../schema';
 import { STEP_TEXT } from '../texts';
-import { btn, el, fmt, plural } from '../../ui/dom';
+import { advice, changes, testKey } from './advice';
+import { $, btn, el, fmt, plural } from '../../ui/dom';
 import { edge } from '../../ui/draw';
-import { notes, seg, slider, starRow, table, text } from '../../ui/kit';
+import { seg, slider, starRow, table, text } from '../../ui/kit';
 const COUPON_PRICE = 150;
 /** Проба: ползунки меняют живой разрез, пробный рез даёт балл, кромку под микроскопом и ширину щели для поправки. */
 export function trialStep(g: Game): StepView {
@@ -17,14 +18,23 @@ export function trialStep(g: Game): StepView {
     key = order.mat + order.t,
     part = couponPart(),
     result = () => evaluate(order.mat, order.t, set, g.save.head),
-    same = () => run.tested === JSON.stringify(set);
+    same = () => run.tested === testKey(set, g.save.head);
   let coupon = false,
     k = 0;
   const live = () => {
     ctx.process.exhibits.cut({ set, mat: order.mat, t: order.t, result: result(), head: g.save.head, run: true });
     utility.gas(set.g, set.bar);
   };
+  const tips = advice({
+    card: id => ui.card(id),
+    fix: tab => {
+      g.headTab = tab;
+      g.open('head');
+    },
+  });
   const out = el('div'),
+    fit = el('div'),
+    lead = text('', 'dim'),
     main = btn('', () => (run.trial?.through && same() ? toCut() : void trial())),
     again = btn('Ещё проба', () => void trial(), 'ghost');
   const toCut = () => {
@@ -55,7 +65,7 @@ export function trialStep(g: Game): StepView {
       await g.cutter.start({ plan: p, d: g.thick(order.t), result: r, bar: set.bar, gas: set.g });
       machine.tower('ready');
       run.trial = r;
-      run.tested = JSON.stringify(set);
+      run.tested = testKey(set, g.save.head);
       run.trials++;
       if (run.trials > 1) g.spend('Обрезки на пробы', COUPON_PRICE);
       if (r.score >= 90) g.save.recipes[key] = { ...set };
@@ -65,15 +75,29 @@ export function trialStep(g: Game): StepView {
     if (!ok) return;
     g.idle();
     show();
+    $('body').scrollTop = 0;
     void g.go('xCut');
   };
-  const show = () => {
+  /** После правки режима замечания остаются: меняются только кнопки и отметки. */
+  const mark = () => {
     const r = run.trial,
       fresh = same();
     main.textContent = r?.through && fresh ? 'Резать лист' : 'Пробный рез';
     again.hidden = !(r?.through && fresh);
-    if (!r) return out.replaceChildren();
-    if (!fresh) return out.replaceChildren(text(`Режим изменился. Прошлая проба: ${r.score} из 100.`, 'msg'));
+    lead.textContent = !r
+      ? STEP_TEXT.trial.lead
+      : fresh
+        ? r.notes.some(n => n.bad)
+          ? 'Замечания пробы ниже, у своих регуляторов.'
+          : 'Режим удачный, менять ничего не нужно.'
+        : 'Настройки изменены. Замечания от прошлой пробы.';
+    tips.mark(changes(run.tested, set, g.save.head));
+  };
+  const show = () => {
+    const r = run.trial;
+    tips.fill(r?.notes ?? [], g.save.head);
+    mark();
+    if (!r) return;
     const err = text('', 'msg'),
       size = () => {
         const e = sizeError(r, run.cam);
@@ -85,7 +109,8 @@ export function trialStep(g: Game): StepView {
     size();
     out.replaceChildren(
       el('div', 'res', edge(r, MATERIALS[order.mat]), el('div', 'score', el('b', '', String(r.score)), 'из 100', starRow(r.stars))),
-      notes(r.notes, id => ui.card(id)),
+    );
+    fit.replaceChildren(
       ...(r.through
         ? [
             table([['Ширина щели на пробе', fmt(r.kerf, 2) + ' мм']]),
@@ -110,7 +135,7 @@ export function trialStep(g: Game): StepView {
   };
   const changed = () => {
     live();
-    show();
+    mark();
   };
   const range = { ...LIMITS, v: speedRange(order.mat, order.t) };
   set.v = Math.min(range.v[1], Math.max(range.v[0], set.v));
@@ -157,15 +182,23 @@ export function trialStep(g: Game): StepView {
     title: 'Подберите режим',
     step: g.index('trial'),
     body: [
-      text(STEP_TEXT.trial.lead, 'dim'),
       out,
+      lead,
+      tips.slots.top,
+      tips.slots.head,
       text('Газ', 'lab'),
       gas.el,
       fact,
+      tips.slots.g,
       S.p.el,
+      tips.slots.p,
       S.v.el,
+      tips.slots.v,
       S.f.el,
+      tips.slots.f,
       S.bar.el,
+      tips.slots.bar,
+      fit,
       recipe &&
         btn(
           'Взять режим из журнала',

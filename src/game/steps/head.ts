@@ -2,20 +2,23 @@ import type { Game, StepView } from '../flow';
 import type { HeadState, Pt } from '../schema';
 import { bestNozzle } from '../sim';
 import { STEP_TEXT } from '../texts';
+import type { HeadTab as Tab } from './advice';
 import { btn, el, fmt } from '../../ui/dom';
 import { glassPad, tapeView } from '../../ui/draw';
 import { seg, slider, text } from '../../ui/kit';
-type Tab = 'nozzle' | 'glass' | 'center';
 const GLASS_PRICE = 900;
 /** Режущая голова: сопло, защитное стекло, центровка луча по скотчу. Слева в разрезе видно, что меняется. */
 export function headStep(g: Game): StepView {
   const { ctx, ui, save, order } = g,
     head = save.head;
-  let tab: Tab = 'nozzle',
+  // с пробы сюда приходят чинить что-то одно: открываем сразу нужную вкладку
+  const back = g.run.loaded;
+  let tab: Tab = g.headTab ?? 'nozzle',
     mark: Pt | null = null,
     nozzleSeen = false,
     k = 0,
     beam = 0;
+  g.headTab = null;
   void g.go('xHead');
   const want = bestNozzle(order.mat, order.t),
     fits = () => head.d === want.d && head.kind === want.kind,
@@ -110,16 +113,9 @@ export function headStep(g: Game): StepView {
       say();
       return [
         text('Стекло прикрывает линзы от брызг. Пятно греется под лучом, и фокус уплывает.'),
-        glassPad(head.glass, left => {
-          head.glass = left;
-          if (Math.random() < 0.12) ctx.audio.play('glassWipe', { gain: 0.6 });
-          say();
-          show();
-          refresh();
-        }),
         m,
         btn(
-          `Поставить новое, ${fmt(GLASS_PRICE)} ₽`,
+          `Поставить новое стекло, ${fmt(GLASS_PRICE)} ₽`,
           () => {
             head.glass = 0;
             g.spend('Защитное стекло', GLASS_PRICE);
@@ -127,8 +123,15 @@ export function headStep(g: Game): StepView {
             show();
             draw();
           },
-          'link',
+          'ghost',
         ),
+        glassPad(head.glass, left => {
+          head.glass = left;
+          if (Math.random() < 0.12) ctx.audio.play('glassWipe', { gain: 0.6 });
+          say();
+          show();
+          refresh();
+        }),
       ];
     },
     center: () => {
@@ -150,10 +153,6 @@ export function headStep(g: Game): StepView {
         }).el;
       return [
         text('На сопло клеят скотч и дают короткий импульс. Точка должна попасть в самую середину кольца.'),
-        tapeView(mark, head.d),
-        text(!mark ? 'Скотч чистый.' : centered() ? 'Точно по центру.' : 'Мимо центра. Подкрутите винты и дайте ещё импульс.', 'msg'),
-        knob(0, 'Винт X'),
-        knob(1, 'Винт Y'),
         btn(
           'Импульс на скотч',
           () => {
@@ -163,8 +162,12 @@ export function headStep(g: Game): StepView {
             show();
             draw();
           },
-          'link',
+          'ghost',
         ),
+        tapeView(mark, head.d),
+        text(!mark ? 'Скотч чистый.' : centered() ? 'Точно по центру.' : 'Мимо центра. Подкрутите винты и дайте ещё импульс.', 'msg'),
+        knob(0, 'Винт X'),
+        knob(1, 'Винт Y'),
       ];
     },
   };
@@ -177,14 +180,14 @@ export function headStep(g: Game): StepView {
       .querySelectorAll('.tabs button')
       .forEach((b, i) => b.classList.toggle('ok', done[(['nozzle', 'glass', 'center'] as Tab[])[i]]()));
     foot.className = all() ? 'main' : 'ghost';
-    foot.textContent = all() ? 'Голова готова' : 'Оставить как есть';
+    foot.textContent = back ? 'Вернуться к пробе' : all() ? 'Голова готова' : 'Оставить как есть';
   };
   const draw = () => {
     foot = btn('', () => {
       const fine = all();
       g.persist();
-      g.open(g.run.loaded ? 'trial' : 'load');
-      if (!fine) ui.say('Ну, посмотрим на пробе, что выйдет.');
+      g.open(back ? 'trial' : 'load');
+      if (!fine && !back) ui.say('Ну, посмотрим на пробе, что выйдет.');
     });
     ui.panel({
       title: 'Режущая голова',

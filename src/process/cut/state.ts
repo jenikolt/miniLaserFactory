@@ -6,6 +6,7 @@ import type { CutResult, CutSet, HeadState, MatId } from '../../game/schema';
 import { MATERIALS } from '../../game/data';
 import { clamp, damp } from '../../core/anim';
 import { LASER, type U } from '../glsl';
+import { shift } from '../nozzle';
 
 export const XB = -0.28,
   XL = -1.24,
@@ -94,6 +95,7 @@ export class CutState {
     this.run = o.run;
     const need = s.g === 'o2' ? 'double' : 'single',
       off = Math.hypot(...h.off),
+      [ox, oz] = shift(h),
       over = s.g === 'o2' ? clamp((s.bar - 1.4) / 1.2, 0, 1) : clamp((s.bar - 19) / 4, 0, 1),
       weak = s.g === 'o2' ? 0 : clamp((8 - s.bar) / 6, 0, 1),
       depth = s.f > 0 ? s.f * Math.min(0.12, T / t) : -Math.min(-s.f, t) * (T / t) - 0.35 * (1 - Math.exp(-Math.max(0, -s.f - t) * 0.3));
@@ -114,8 +116,8 @@ export class CutState {
       uPow: clamp(0.35 + (s.p / 6) * 0.65, 0.3, 1) * (1 - h.glass * 0.35),
       uHaze: clamp(h.glass * 0.8 + Math.abs(r.focus) * 0.08, 0, 1),
       uV: 0.13 + 0.5 * Math.sqrt(s.v / 30),
-      uOffX: clamp(h.off[0] * 0.34, -0.17, 0.17),
-      uOffZ: clamp(h.off[1] * 0.34, -0.17, 0.17),
+      uOffX: ox,
+      uOffZ: oz,
       uBar: clamp(s.bar / 18, 0.1, 1),
     };
     this.col.setHex(MATERIALS[o.mat].color);

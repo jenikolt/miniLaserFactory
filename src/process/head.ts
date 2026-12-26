@@ -7,7 +7,7 @@ import { bake } from '../core/bake';
 import { clamp, damp, lerp } from '../core/anim';
 import { additive, dim, dimTree, HEAT, LASER, NOISE, OUT, patched, type Dim, type U } from './glsl';
 import { exhibit, meshes } from './model';
-import { half, type P2 } from './nozzle';
+import { half, shift, type P2 } from './nozzle';
 import { glow, streaks } from './fx';
 import { updateDims } from './source';
 
@@ -227,12 +227,13 @@ export class HeadExhibit {
   }
   update(dt: number) {
     const { cur: c, to, u } = this,
+      [sx, sz] = shift(to.head, bore(to.head.d)),
       s = 6;
     c.ex = damp(c.ex, clamp(to.explode, 0, 1), s, dt);
     c.f = damp(c.f, to.f, s, dt);
     c.glass = damp(c.glass, to.head.glass, s, dt);
-    c.ox = damp(c.ox, clamp(to.head.off[0] * 0.17, -0.13, 0.13), s, dt);
-    c.oz = damp(c.oz, clamp(to.head.off[1] * 0.17, -0.13, 0.13), s, dt);
+    c.ox = damp(c.ox, sx, s, dt);
+    c.oz = damp(c.oz, sz, s, dt);
     c.on = damp(c.on, +to.beam, 8, dt);
     c.hot = damp(c.hot, to.beam ? to.head.glass : 0, 1.4, dt);
     u.uT.value = (u.uT.value + dt) % 1000;

@@ -13,6 +13,7 @@ import type { Item, Plan, Shape } from './schema';
 import { Cutter, thick } from './cutter';
 import { loadSave, type Run, type Save } from './state';
 import { STEPS, type StepId } from './texts';
+import type { HeadTab } from './steps/advice';
 export interface StepView {
   leave?(): void;
   update?(dt: number): void;
@@ -32,6 +33,8 @@ export class Game {
   turn = 0;
   private view: StepView | null = null;
   locked = false;
+  /** Вкладка, на которой надо открыть шаг «Голова». */
+  headTab: HeadTab | null = null;
   constructor(
     public ctx: Ctx,
     public ui: UIRoot,
@@ -156,7 +159,7 @@ export class Game {
     e.machine.head(...MACHINE.park, 0.12);
     if (!r) return e.operator.place('office');
     // лист уже на столе, если его загрузили и ещё не разобрали
-    if (r.loaded && ['trial', 'cut'].includes(r.step)) {
+    if (r.loaded && ['head', 'trial', 'cut'].includes(r.step)) {
       e.sheet.put(this.spec);
       void e.machine.table('in');
     } else if (r.step === 'unload') this.cutSheet();

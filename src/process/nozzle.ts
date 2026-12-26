@@ -21,6 +21,12 @@ export function half(prof: P2[], seg = 28) {
 }
 /** Отверстие d мм → радиус в макете. */
 export const bore = (d: number) => 0.03 + d * 0.026;
+/** Сдвиг луча от оси сопла в долях отверстия: луч касается стенки тогда же, когда это считает модель реза. */
+export function shift(h: HeadState, hole = bore(h.d)): [number, number] {
+  const k = hole / (h.d / 2),
+    lim = Math.min(1, (hole * 1.15) / (Math.hypot(...h.off) * k || 1));
+  return [h.off[0] * k * lim, h.off[1] * k * lim];
+}
 function profiles(d: number, kind: HeadState['kind']): P2[][] {
   const r = bore(d);
   if (kind === 'single')
