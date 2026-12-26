@@ -264,9 +264,15 @@ export async function boot(canvas: HTMLCanvasElement) {
     },
   };
   for (const g of stage.groups.values()) g.visible = true;
-  await Promise.race([stage.renderer.compileAsync(stage.scene, stage.camera), new Promise(r => setTimeout(r, 9000))]).catch(e =>
-    console.warn('Прогрев шейдеров', e),
-  );
+  // первый шаг назначает карту отражений: без неё шейдеры собрались бы дважды
+  step(0.03);
+  // программа шейдера зависит от того, куда рисуем: постобработка рисует в свою цель, без неё — прямо на экран
+  const aim = quality.level ? new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }) : null;
+  stage.renderer.setRenderTarget(aim);
+  const warm = stage.renderer.compileAsync(stage.scene, stage.camera);
+  stage.renderer.setRenderTarget(null);
+  await Promise.race([warm, new Promise(r => setTimeout(r, 9000))]).catch(e => console.warn('Прогрев шейдеров', e));
+  aim?.dispose();
   // первый кадр каждого зала прогревает материалы и текстуры до начала игры
   for (const p of ['xCut', 'title'] as const) {
     rig.place(p);
