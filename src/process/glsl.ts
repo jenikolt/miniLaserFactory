@@ -29,7 +29,7 @@ export const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
 export interface U {
   [k: string]: { value: any };
 }
-/** Прозрачный слой, который складывается со светом сцены. */
+/** Слой света. Альфа в шейдере — насколько он закрывает фон: 0 — чистое сложение, больше — насыщеннее на светлом. */
 export function additive(uniforms: U, vertexShader: string, fragmentShader: string, side: THREE.Side = THREE.FrontSide) {
   return new THREE.ShaderMaterial({
     uniforms,
@@ -38,7 +38,9 @@ export function additive(uniforms: U, vertexShader: string, fragmentShader: stri
     side,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
   });
 }
 /** Обычный материал с вставками в шейдер. Ключ нужен three, чтобы не путать программы. */

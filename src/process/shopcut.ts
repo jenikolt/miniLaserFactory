@@ -94,7 +94,7 @@ export class ShopCut {
       additive(
         { uPts: { value: this.pts } },
         `uniform vec4 uPts[${TRAIL}]; varying vec2 vQ; varying float vK; void main(){ vec4 p=uPts[gl_InstanceID]; vK=p.w; vQ=position.xz; vec3 q=p.xyz+position*(.011+.006*exp(-p.w*4.)); gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); if(p.w>1.6) gl_Position=vec4(2.,2.,2.,1.); }`,
-        `varying vec2 vQ; varying float vK; ${HEAT} void main(){ float a=smoothstep(1.,.2,length(vQ)); gl_FragColor=vec4(heatRamp(clamp(.95-vK*.62,0.,1.))*a*.55,1.); ${OUT} }`,
+        `varying vec2 vQ; varying float vK; ${HEAT} void main(){ float a=smoothstep(1.,.2,length(vQ)); gl_FragColor=vec4(heatRamp(clamp(.95-vK*.62,0.,1.))*a*.55,0.); ${OUT} }`,
         THREE.DoubleSide,
       ),
     );

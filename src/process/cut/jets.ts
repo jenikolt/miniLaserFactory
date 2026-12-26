@@ -34,7 +34,7 @@ export function makeBeam(st: CutState) {
         float dens=clamp(.045/vR,.25,1.6), a=core*dens*.5;
         if(d>0.){ float xf=frontX(min(d,1.)); a*=smoothstep(xf-.012,xf+.02,vL.x); a*=d<uQ?mix(1.,.45,min(1.,d)):0.; if(d>1.) a*=.32*exp(-(d-1.)*uTh*6.); }
         a*=smoothstep(2.3,2.0,vL.y)*uRun*(.45+.55*uPow); a*=.94+.06*sin(uTime*70.+vL.y*30.);
-        vec3 c=mix(uLaser,vec3(1.,.62,.42),core*smoothstep(.09,.02,vR)); gl_FragColor=vec4(c*a*1.5,1.); ${OUT} }`,
+        vec3 c=mix(uLaser,vec3(1.,.62,.42),core*smoothstep(.09,.02,vR)); gl_FragColor=vec4(c*a*1.5,min(.7,a*.6)); ${OUT} }`,
     ),
   );
   m.frustumCulled = false;

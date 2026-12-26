@@ -53,6 +53,7 @@ export class CutZone {
   }
   private base(k: Kit) {
     const { ctx } = this;
+    this.root.scale.setScalar(0.92);
     if (ctx.assets.has('x_block')) k.model('x_block', [0, 0, 0]);
     else {
       k.box('deep', [2.6, 0.24, 1.4], [0, 0, 0], { r: 0.03 });
