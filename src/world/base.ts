@@ -1,9 +1,8 @@
 // Подставка макета, плита пола и вся разметка: дорожка, зоны, зебра, потёртости, контактные тени.
-import * as THREE from 'three';
-import { rng } from '../core/anim';
-import { AT, CRANE, GATE, HALL, MACHINE, OFFICE, WALKWAY, type V3 } from '../core/layout';
+import { AT, GATE, HALL, MACHINE, OFFICE, WALKWAY, type V3 } from '../core/layout';
 import type { Ctx } from '../core/types';
-import { canvasTex, FONT, INK, Kit, type Draw, type Mat } from './kit';
+import { dirt } from './dirt';
+import { FONT, INK, Kit, type Draw, type Mat } from './kit';
 import { zebra } from './surfaces';
 
 /** Канал со шлангами охлаждения от чиллера к станку: вырез в полу. */
@@ -18,7 +17,7 @@ const W = HALL.x1 - HALL.x0,
   FLAT: V3 = [-Math.PI / 2, 0, 0];
 
 /** Прямоугольники пола вокруг выреза: [x0, z0, x1, z1]. */
-const TILES: [number, number, number, number][] = [
+export const TILES: [number, number, number, number][] = [
   [HALL.x0, HALL.z0, HALL.x1, TRENCH.z0],
   [HALL.x0, TRENCH.z1, HALL.x1, HALL.z1],
   [HALL.x0, TRENCH.z0, TRENCH.x0, TRENCH.z1],
@@ -53,9 +52,18 @@ function plinth(k: Kit) {
   foot(x0, z0, x1, z1);
   foot(YARD.x0 - RIM, YARD.z0 - RIM, x1, z0 + 0.12);
   // верхняя рама с валиком, стык досок «в ус» заменяют угловые накладки
-  const lip = 0.04,
-    board = (a: number, b: number, c: number, d: number) =>
-      k.box('wood', [c - a, 0.13, d - b], [(a + c) / 2, -0.25, (b + d) / 2], { r: 0.035 });
+  const lip = 0.04;
+  let no = 0;
+  // длинные стороны набраны из досок: рисунок волокна у каждой свой
+  const board = (a: number, b: number, c: number, d: number) => {
+    const long = c - a > d - b,
+      n = Math.max(1, Math.round((long ? c - a : d - b) / 6.5));
+    for (let i = 0; i < n; i++) {
+      const at = (v: number, w: number, q: number) => v + ((w - v) * q) / n,
+        [xa, za, xb, zb] = long ? [at(a, c, i), b, at(a, c, i + 1), d] : [a, at(b, d, i), c, at(b, d, i + 1)];
+      k.box('woodDark', [xb - xa, 0.13, zb - za], [(xa + xb) / 2, -0.25, (za + zb) / 2], { r: 0.024, board: no++ });
+    }
+  };
   board(x0 - lip, HALL.z1 - 0.02, x1 + lip, z1 + lip);
   board(HALL.x1 - 0.02, YARD.z0 - RIM - lip, x1 + lip, HALL.z1 - 0.02);
   board(x0 - lip, z0 - lip, HALL.x0 - 0.2, HALL.z1 - 0.02);
@@ -105,10 +113,6 @@ function slab(k: Kit) {
     [TRENCH.x1 - TRENCH.x0, 0.02, TRENCH.z1 - TRENCH.z0],
     [(TRENCH.x0 + TRENCH.x1) / 2, TRENCH.y - 0.02, (TRENCH.z0 + TRENCH.z1) / 2],
   );
-  // деформационные швы плиты
-  const seam = (x: number, z: number, w: number, d: number) => flat(k, 'grey', x, z, w, d, 0.0015);
-  for (let x = -8.7; x < 13; x += 4.35) seam(x, (HALL.z1 - 3.4) / 2, 0.022, HALL.z1 + 3.4);
-  for (const z of [-3.4, 1.2, 5.75]) seam(0, z, W, 0.022);
 }
 
 /** Плоская полоса на полу: середина, размеры, высота слоя. */
@@ -230,126 +234,4 @@ function marks(k: Kit) {
   flat(k, z, AT.cabinet[0], -6.05, 1.5, 0.1, Y);
   // путь ящиков к воротам
   for (const x of [GATE.x - 0.92, GATE.x + 0.92]) flat(k, z, x, (HALL.z0 + 2.6) / 2, 0.09, 2.6 - HALL.z0, Y);
-}
-
-/** Потёртости, следы погрузчика и мягкие тени под крупными вещами: одна полупрозрачная картинка на весь пол. */
-function dirt(k: Kit) {
-  const S = 1024 / W,
-    H = Math.round(D * S),
-    X = (v: number) => (v - HALL.x0) * S,
-    Z = (v: number) => (v - HALL.z0) * S,
-    tex = canvasTex(1024, H, x => {
-      const r = rng(24);
-      // светлые натоптанные места и тёмные пятна
-      for (let i = 0; i < 46; i++) {
-        const cx = r() * 1024,
-          cz = Z(-3 + r() * 10),
-          q = 14 + r() * 46,
-          g = x.createRadialGradient(cx, cz, 0, cx, cz, q);
-        const c = i % 3 ? '235,240,228' : '40,46,38';
-        g.addColorStop(0, `rgba(${c},.1)`);
-        g.addColorStop(1, `rgba(${c},0)`);
-        x.fillStyle = g;
-        x.fillRect(cx - q, cz - q, q * 2, q * 2);
-      }
-      x.lineCap = 'round';
-      for (let i = 0; i < 90; i++) {
-        x.strokeStyle = i % 2 ? `rgba(35,40,34,${0.05 + r() * 0.09})` : `rgba(240,240,228,${0.06 + r() * 0.12})`;
-        x.lineWidth = 0.6 + r() * 1.2;
-        const cx = r() * 1024,
-          cz = Z(-2.6 + r() * 9.8),
-          a = (r() - 0.5) * 1.2,
-          l = 6 + r() * 34;
-        x.beginPath();
-        x.moveTo(cx, cz);
-        x.quadraticCurveTo(cx + l * 0.5, cz + a * l * 0.3, cx + l, cz + a * l);
-        x.stroke();
-      }
-      // следы шин: от стеллажа вдоль южного края и разворот
-      const track = (pts: [number, number][], o: number) => {
-        for (const s of [-0.36, 0.36]) {
-          x.strokeStyle = `rgba(28,32,28,${o})`;
-          x.lineWidth = 0.13 * S;
-          x.lineCap = 'butt';
-          x.beginPath();
-          pts.forEach(([a, b], i) => {
-            const n = pts[Math.min(pts.length - 1, i + 1)],
-              p = pts[Math.max(0, i - 1)],
-              l = Math.hypot(n[0] - p[0], n[1] - p[1]) || 1,
-              px = X(a - ((n[1] - p[1]) / l) * s),
-              pz = Z(b + ((n[0] - p[0]) / l) * s);
-            i ? x.lineTo(px, pz) : x.moveTo(px, pz);
-          });
-          x.stroke();
-        }
-      };
-      const arc = (cx: number, cz: number, q: number, a: number, b: number) =>
-        Array.from({ length: 15 }, (_, i): [number, number] => {
-          const w = a + ((b - a) * i) / 14;
-          return [cx + Math.cos(w) * q, cz + Math.sin(w) * q];
-        });
-      track([[12.4, 6.55], [4, 6.5], [-3, 6.6], [-7.2, 6.45], ...arc(-7.2, 4.85, 1.6, Math.PI / 2, Math.PI), [-8.8, 3], [-8.9, 1.2]], 0.13);
-      track([...arc(-5.6, 4.1, 2.5, 2.2, 0.9), [-1.5, 6.8], [3, 6.9]], 0.08);
-      // тени: приём с shadowBlur работает и в iOS Safari, ctx.filter — нет
-      const ao = (x0: number, z0: number, x1: number, z1: number, blur = 0.45, o = 0.36) => {
-        x.save();
-        x.shadowColor = `rgba(20,30,26,${o})`;
-        x.shadowBlur = blur * S;
-        x.shadowOffsetX = 4000;
-        x.fillStyle = '#000';
-        x.fillRect(X(x0) - 4000, Z(z0), (x1 - x0) * S, (z1 - z0) * S);
-        x.restore();
-      };
-      const at = (p: readonly [number, number, number], w: number, d: number, blur?: number, o?: number) =>
-        ao(p[0] - w / 2, p[2] - d / 2, p[0] + w / 2, p[2] + d / 2, blur, o);
-      const c = MACHINE.cabin;
-      ao(c.x - c.w / 2, c.z - c.d / 2, c.x + c.w / 2, c.z + c.d / 2, 0.55, 0.45);
-      at(MACHINE.out, 3.3, 1.8, 0.4, 0.4);
-      at(AT.rack, 3.3, 1.9, 0.4, 0.36);
-      at(AT.scrap, 3, 1.5, 0.4, 0.4);
-      at([CRANE.x, 0, CRANE.z], 0.5, 0.5, 0.35);
-      at(AT.console, 0.9, 0.5, 0.35);
-      at(AT.filter, 1.5, 1.3);
-      at(AT.compressor, 2, 1);
-      at(AT.oxygen, 1.5, 0.6);
-      at(AT.nitrogen, 0.9, 0.9);
-      at(AT.cabinet, 1.2, 0.6);
-      at(AT.source, 1.3, 0.9);
-      at(AT.chiller, 1.2, 0.9);
-      at(AT.service, 1.8, 0.8, 0.4, 0.29);
-      at(AT.sort, 2.6, 1.3, 0.4, 0.25);
-      at(AT.deburr, 2.2, 1.3, 0.4, 0.4);
-      at(AT.qc, 1.9, 0.95, 0.4, 0.29);
-      at(AT.pack, 1.6, 0.8, 0.4, 0.29);
-      ao(10.45, HALL.z0, 11.95, 2.6, 0.4, 0.32);
-      ao(HALL.x0, HALL.z0 - 1, HALL.x1, HALL.z0 + 0.06, 0.9, 0.5);
-      ao(HALL.x0 - 1, HALL.z0, HALL.x0 + 0.06, HALL.z1, 0.9, 0.5);
-    });
-  const m = new THREE.MeshLambertMaterial({ name: 'floorDirt', map: tex, transparent: true, depthWrite: false });
-  const geo: THREE.BufferGeometry[] = TILES.map(([a, b, c, d]) => {
-    const g = new THREE.PlaneGeometry(c - a, d - b).rotateX(-Math.PI / 2).translate((a + c) / 2, 0.008, (b + d) / 2),
-      p = g.attributes.position,
-      u = g.attributes.uv;
-    for (let i = 0; i < p.count; i++) u.setXY(i, (p.getX(i) - HALL.x0) / W, 1 - (p.getZ(i) - HALL.z0) / D);
-    return g;
-  });
-  const g = merge(geo),
-    o = new THREE.Mesh(g, m);
-  o.renderOrder = -1;
-  o.name = 'floorDirt';
-  k.root.add(o);
-}
-function merge(list: THREE.BufferGeometry[]) {
-  const P: number[] = [],
-    U: number[] = [];
-  for (const q of list) {
-    const g = q.toNonIndexed();
-    P.push(...g.attributes.position.array);
-    U.push(...g.attributes.uv.array);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-  g.computeVertexNormals();
-  return g;
 }

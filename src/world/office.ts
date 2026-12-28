@@ -23,11 +23,11 @@ export function buildOffice(ctx: Ctx) {
     const cut = x0 + 0.9 + ((i * 1.83) % (w - 1.8)),
       z = z0 + rw * (i + 0.5),
       y = 0.012 + (i % 3) * 0.0012;
-    for (const [a, b] of [
+    for (const [j, [a, b]] of [
       [x0, cut],
       [cut, x1],
-    ])
-      k.box('wood', [b - a - 0.008, 0.014, rw - 0.008], [(a + b) / 2, y - 0.0005, z], { cast: false });
+    ].entries())
+      k.box('wood', [b - a - 0.008, 0.014, rw - 0.008], [(a + b) / 2, y - 0.0005, z], { cast: false, board: i * 2 + j, fine: 1.3 });
   }
   k.box('dark', [w, 0.014, d], [cx, 0, cz], { cast: false });
   k.box('brass', [w + 0.08, 0.022, 0.06], [cx, 0, z1], { cast: false }); // порог

@@ -37,6 +37,10 @@ export interface PieceOpts {
   /** Подвижная сетка: не склеивать. */
   dyn?: boolean;
   name?: string;
+  /** Номер доски (дерево): своё место рисунка, чтобы сучки соседних досок не совпадали. */
+  board?: number;
+  /** Во сколько раз рисунок доски мельче обычного. */
+  fine?: number;
 }
 export interface SignOpts {
   /** Светится (яркость идёт за питанием цеха). */
@@ -80,6 +84,13 @@ export function boxGeo(w: number, h: number, d: number, r = 0, at: V3 = [0, 0, 0
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return g;
+}
+/** Сдвинуть рисунок доски: у каждого номера своё место на карте, масштаб одинаков вдоль и поперёк волокна. */
+export function boardUV(g: THREE.BufferGeometry, n: number, fine = 1) {
+  const u = g.attributes.uv,
+    a = (n * 0.6180339 + 0.17) % 1,
+    b = (n * 0.7548777 + 0.41) % 1;
+  for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * fine + a * 9, u.getY(i) * fine + b * 9);
 }
 /** Цилиндр или конус, низ в нуле; r — фаска торцов. */
 export function cylGeo(rt: number, rb: number, h: number, seg = 24, r = 0): THREE.BufferGeometry {
@@ -346,8 +357,10 @@ export class Kit {
   }
   box(m: Mat, [w, h, d]: V3, [x, y, z]: V3, o: PieceOpts = {}) {
     const grain = typeof m === 'string' && WOOD.has(m),
-      c: V3 = [x, y + h / 2, z];
-    return this.geo(m, boxGeo(w, h, d, o.r ?? 0, c, grain), c, o);
+      c: V3 = [x, y + h / 2, z],
+      g = boxGeo(w, h, d, o.r ?? 0, c, grain);
+    if (o.board !== undefined) boardUV(g, o.board, o.fine);
+    return this.geo(m, g, c, o);
   }
   cyl(m: Mat, [rt, rb, h, seg]: [number, number, number, number?], p: V3, o: PieceOpts & { axis?: 'x' | 'y' | 'z' } = {}) {
     const g = cylGeo(rt, rb, h, seg ?? Math.max(10, Math.min(40, Math.round(14 + Math.max(rt, rb) * 40))), o.r);

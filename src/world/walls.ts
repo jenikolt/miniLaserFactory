@@ -1,8 +1,8 @@
 // Стены в разрезе (штукатурка, утеплитель, наружная панель), окна, колонны, обрезанные концы ферм, крупная надпись.
-import * as THREE from 'three';
 import { GATE, HALL, OFFICE, type V3 } from '../core/layout';
 import type { Ctx, MatName } from '../core/types';
-import { canvasTex, FONT, INK, Kit, type Mat } from './kit';
+import { viewMaterial } from './view';
+import { FONT, INK, Kit, type Mat } from './kit';
 import { wool, zebra } from './surfaces';
 
 interface Hole {
@@ -17,14 +17,14 @@ export const COLS = { back: [-10.2, -4.02, 0.22, 2.75, 9.72, 12.72], left: [-6.1
 const TRUSS = { y0: 3.96, y1: 4.46, len: 1.15 } as const;
 export const TRUSS_TIP = TRUSS.len;
 
-const WINDOWS_BACK: Hole[] = [
+export const WINDOWS_BACK: Hole[] = [
   [-11.65, 2.2],
   [-8.55, 2.5],
   [-5.65, 2.5],
   [-1.9, 3.2],
   [1.5, 1.8],
 ].map(([c, w]) => ({ a: c - w / 2, b: c + w / 2, y0: 3.42, y1: 4.22 }));
-const WINDOWS_LEFT: Hole[] = [-4.55, -1.4, 1.8, 5.3].map(c => ({ a: c - 1.12, b: c + 1.12, y0: 2.05, y1: 3.92 }));
+export const WINDOWS_LEFT: Hole[] = [-4.55, -1.4, 1.8, 5.3].map(c => ({ a: c - 1.12, b: c + 1.12, y0: 2.05, y1: 3.92 }));
 
 export function buildWalls(ctx: Ctx) {
   const k = new Kit(ctx, ctx.group('hall')),
@@ -95,20 +95,9 @@ function layers(put: Put, a: number, b: number, holes: Hole[], h: number) {
   run(a - T.wool, 0, h, 'panelWall', T.wool, T.out);
 }
 
-/** Окна: переплёт и общая картинка за стеклом. Возвращает материал вида: днём светлый, ночью синий. */
+/** Окна: переплёт и общая картинка за стеклом. Возвращает смену дня и ночи за стеклом. */
 function windows(ctx: Ctx, k: Kit) {
-  const tex =
-      ctx.assets.texture('view_day') ??
-      canvasTex(256, 256, (x, w, h) => {
-        const g = x.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, '#a9d0e4');
-        g.addColorStop(0.62, '#e8f1ea');
-        g.addColorStop(0.64, '#a8bfa5');
-        g.addColorStop(1, '#8fab90');
-        x.fillStyle = g;
-        x.fillRect(0, 0, w, h);
-      }),
-    view = new THREE.MeshBasicMaterial({ name: 'view', map: tex, side: THREE.DoubleSide });
+  const { mat: view, shift } = viewMaterial(ctx);
   const pane = (q: Hole, side: boolean, from: number, to: number) => {
     const w = q.b - q.a,
       hh = q.y1 - q.y0,
@@ -118,9 +107,9 @@ function windows(ctx: Ctx, k: Kit) {
       f = new Kit(ctx, g),
       p = f.plane(view, w, hh, [0, hh / 2, -deep], { recv: false }),
       u = p.geometry.attributes.uv;
-    // каждое окно показывает свою часть общей панорамы
-    const lo = 0.34,
-      hi = side ? 0.86 : 0.8;
+    // каждое окно показывает свою часть общей панорамы: внизу окна ближнего цеха (ночью горят), вверху небо
+    const lo = 0.2,
+      hi = side ? 0.74 : 0.64;
     for (let i = 0; i < u.count; i++) {
       const along = side ? 1 - (c + (i % 2 ? -w / 2 : w / 2) - from) / (to - from) : (c + (i % 2 ? w / 2 : -w / 2) - from) / (to - from);
       u.setXY(i, along, i < 2 ? hi : lo);
@@ -152,7 +141,7 @@ function windows(ctx: Ctx, k: Kit) {
     label: 'Окна',
     say: () => (ctx.env.night > 0.5 ? 'Ночная смена. В цехе светло, как днём.' : says[i++ % says.length]),
   });
-  return view;
+  return shift;
 }
 function windowHits(k: Kit) {
   const g = k.group([0, 0, 0], [0, 0, 0], true),
