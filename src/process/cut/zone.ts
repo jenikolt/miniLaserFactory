@@ -19,6 +19,8 @@ export class CutZone {
   private slats: THREE.Object3D[] = [];
   /** Мировая точка фронта: здесь музей подсвечивается от реза. */
   hot = new THREE.Vector3();
+  /** Толщина и сдвиг сопла, при которых снята тень. */
+  private shade = new THREE.Vector3(9, 9, 9);
   constructor(private ctx: Ctx) {
     const st = this.st,
       k = new Kit(ctx, this.root);
@@ -84,7 +86,12 @@ export class CutZone {
     flows[1].set(run);
     flows[2].set(run);
     for (const f of flows) f.u.uT.value += dt;
-    this.nozzles.show(st.head);
+    const fresh = this.nozzles.show(st.head),
+      s0 = this.shade;
+    if (fresh || Math.abs(T - s0.x) + Math.abs(off.x - s0.y) + Math.abs(off.y - s0.z) > 0.002) {
+      s0.set(T, off.x, off.y);
+      this.ctx.shadowsDirty('exhibit');
+    }
     this.nozzles.root.position.set(XB + off.x, TIP, off.y);
     for (const s of this.slats) s.scale.y = TOP - T - 0.28;
     const fl = 0.9 + 0.1 * Math.sin(u.uTime.value * 47) * Math.sin(u.uTime.value * 31),

@@ -1,7 +1,7 @@
 // Металл в зоне реза: одна сетка, форму считает вершинный шейдер по состоянию, вид кромки — фрагментный.
 import * as THREE from 'three';
 import { rng } from '../../core/anim';
-import { additive, HEAT, NOISE, OUT, patched } from '../glsl';
+import { additive, HEAT, NOISE, OUT, patched, TEMPER } from '../glsl';
 import { CUT, XB, XR, type CutState } from './state';
 
 /** Участки сетки: 0 разрез целого листа, 1 фронт, 2 кромка, 3 разрез под непрорезанным дном, 4 дно канавки, 5 верх, 6 низ, 7 левый торец, 8 правый торец. */
@@ -74,11 +74,7 @@ export function makeBlock(st: CutState) {
       )
       .replace('#include <begin_vertex>', 'vec3 transformed=S; vL=S; vP=position.z;');
     s.fragmentShader = s.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>\nvarying vec3 vL; varying float vP;\n${NOISE}${HEAT}${CUT}
-      vec3 temper(float k){ vec3 a=vec3(.86,.62,.24),b=vec3(.42,.16,.4),c=vec3(.16,.3,.62); return k<.5?mix(a,b,k*2.):mix(b,c,k*2.-1.); }`,
-      )
+      .replace('#include <common>', `#include <common>\nvarying vec3 vL; varying float vP;\n${NOISE}${HEAT}${TEMPER}${CUT}`)
       .replace(
         '#include <color_fragment>',
         /* glsl */ `int part=int(vP+.5); float mx=vL.x-uX, d=clamp((TOP-vL.y)/uTh,0.,1.); vec4 A=vec4(0.),B=vec4(0.); hist(vL.x,A,B);
@@ -86,7 +82,7 @@ export function makeBlock(st: CutState) {
         float grain=vn(vec2(mx*7.,vL.y*210.+vL.z*190.));
         if(part==0||part==3||part==7||part==8){
           // разрез: светлая шлифовка и штриховка, как на чертеже
-          float ph=(mx*(part>6?0.:1.)+vL.z*(part>6?1.:0.)+vL.y)*11.; float ln=abs(fract(ph)-.5)*2., aw=fwidth(ph)*2.;
+          float ph=(mx*(part>6?0.:1.)+vL.z*(part>6?1.:0.)+vL.y)*11.; float ln=abs(fract(ph)-.5)*2., aw=max(fwidth(ph)*2.,1e-4);
           col=mix(col*.80,col*1.04,smoothstep(.10-aw,.10+aw,ln)); rough=.5; metal=.4;
           float q=part==3?uQ:1.;
           float dx=part==3?length(vec2(max(0.,vL.x-frontX(1.)-.3),max(0.,d-B.b)*uTh*1.4)):max(0.,frontX(d)-vL.x)+max(0.,d-uQ)*uTh;
@@ -96,10 +92,10 @@ export function makeBlock(st: CutState) {
         } else if(part==5||part==6){
           float zz=vL.z*38.; col*=.90+.16*vn(vec2(mx*3.,vL.z*260.)); rough=.46; metal=.25;
           float w=B.g*.25*1.12, cut=step(XB,vL.x), e=max(0.,-vL.z-w-A.g*.08), er=vL.x<XB?length(vec2(vL.x-XB,vL.z))-w:e;
-          float band=.02+.34*A.g+.05*A.a; float k=er/band; if(vL.x>XB-.3) col=mix(col,col*temper(clamp(1.-k,0.,1.))*1.7,smoothstep(1.,.35,k)*clamp(A.g*1.6+A.a*.35,0.,1.)*(vL.x<XB?smoothstep(XB-.3,XB-.05,vL.x)*.6:1.));
+          float band=.02+.34*A.g+.05*A.a; float k=er/band; if(vL.x>XB-.3) col=mix(col,col*temper(clamp(1.-k,0.,1.))*1.7,(1.-smoothstep(.35,1.,k))*clamp(A.g*1.6+A.a*.35,0.,1.)*(vL.x<XB?smoothstep(XB-.3,XB-.05,vL.x)*.6:1.));
           T=.55*exp(-max(0.,er)/(.025+.09*uHeat))*exp(-max(0.,vL.x-XB)/(.10+.45*uHeat));
           // брызги, приварившиеся к верху
-          float sp=step(1.-.10*A.g-.12*(1.-opened(B.b)),h1(floor(mx*34.),floor(vL.z*34.)))*smoothstep(.34,.05,e)*step(XB,vL.x); vec2 c=fract(vec2(mx,vL.z)*34.)-.5; sp*=smoothstep(.42,.25,length(c)); col=mix(col,vec3(.16,.13,.12),sp); bump+=c*sp*2.;
+          float sp=step(1.-.10*A.g-.12*(1.-opened(B.b)),h1(floor(mx*34.),floor(vL.z*34.)))*(1.-smoothstep(.05,.34,e))*step(XB,vL.x); vec2 c=fract(vec2(mx,vL.z)*34.)-.5; sp*=(1.-smoothstep(.25,.42,length(c))); col=mix(col,vec3(.16,.13,.12),sp); bump+=c*sp*2.;
         } else if(part==2){
           float lag=A.r*.6, X=mx-lag*lagc(d/max(.05,B.b));
           // штрихи: сверху частые и ровные, книзу крупнее; наклон — отставание, глубина — рваность
@@ -165,11 +161,11 @@ export function makeDross(st: CutState) {
       .replace(
         '#include <begin_vertex>',
         /* glsl */ `float x=XB+mod(seed.x*1.56+uX,1.56); vec4 A=vec4(0.),B=vec4(0.); hist(x,A,B); float xf=frontX(1.)+uW;
-        float grow=smoothstep(xf-.02,xf+.16,x)*smoothstep(XR,XR-.05,x), big=step(.72,seed.y);
+        float grow=smoothstep(xf-.02,xf+.16,x)*(1.-smoothstep(XR-.05,XR,x)), big=step(.72,seed.y);
         float side=fract(seed.x*97.)<.5?1.:-1., D=sideDross(A.b,B.r,side); if(side<0.) D*=smoothstep(.1,.35,abs(B.r*2.-1.));
         float sz=D*(.016+.045*seed.z*seed.z+.03*big)*grow*opened(B.b); sz*=step(seed.w*.55,D+.02);
         float w=halfW(A,B,1.,x-uX); vec3 sc=vec3(.85+.4*seed.w,1.1+1.5*big*D+.5*seed.y,.95)*sz;
-        vec3 transformed=position*sc*(.72+.5*vn(position.xy*1.7+seed.xy*31.)+.14*vn(position.zy*3.7+seed.zw*17.)); transformed.xz*=1.-.45*smoothstep(0.,-1.,position.y)*big;
+        vec3 transformed=position*sc*(.72+.5*vn(position.xy*1.7+seed.xy*31.)+.14*vn(position.zy*3.7+seed.zw*17.)); transformed.xz*=1.-.45*(1.-smoothstep(-1.,0.,position.y))*big;
         transformed+=vec3(x,TOP-uTh-sc.y*.55,side*(-w-.004+sc.z*.25));
         vT=uHot*exp(-max(0.,x-xf)/.22);`,
       );
@@ -192,7 +188,7 @@ export function makeGhost(st: CutState) {
       void main(){ float d=-position.y, xf=frontX(d)+uW, x=mix(xf,XR,position.x); vec4 A=vec4(0.),B=vec4(0.); hist(x,A,B); vK=smoothstep(.1,.35,abs(B.r*2.-1.))*opened(B.b); vQ=vec2((x-xf),d*uTh);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(x,TOP-d*uTh,halfW(A,vec4(1.-B.r,B.gba),d,x-uX),1.); }`,
       `varying vec2 vQ; varying float vK; uniform float uTh; void main(){ float e=min(min(vQ.y,uTh-vQ.y),${(XR - XB).toFixed(2)}-vQ.x); e=min(e,vQ.x);
-        float a=(smoothstep(.014,.006,e)*.5+.035)*vK; gl_FragColor=vec4(vec3(.75,.9,.95)*a,a*.3); ${OUT} }`,
+        float a=((1.-smoothstep(.006,.014,e))*.5+.035)*vK; gl_FragColor=vec4(vec3(.75,.9,.95)*a,a*.3); ${OUT} }`,
       THREE.DoubleSide,
     ),
   );

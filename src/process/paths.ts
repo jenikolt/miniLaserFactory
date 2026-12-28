@@ -86,7 +86,7 @@ export function photons(n: number, uniforms: U, body: string, seed = 9) {
       uniforms,
       `attribute vec4 seed; varying vec3 vC; varying vec2 vQ; ${NOISE}${PATH}${body}
       void main(){ vec3 p,c; float s; dot4(seed,float(gl_InstanceID),p,s,c); vC=c; vQ=position.xy; vec4 m=modelViewMatrix*vec4(p,1.); m.xy+=position.xy*s; m.z+=s; gl_Position=s>0.?projectionMatrix*m:vec4(2.,2.,2.,1.); }`,
-      `varying vec3 vC; varying vec2 vQ; void main(){ float r=length(vQ), a=exp(-r*r*5.)*smoothstep(1.,.7,r)+smoothstep(.38,.2,r)*.8; gl_FragColor=vec4(vC*a,0.); ${OUT} }`,
+      `varying vec3 vC; varying vec2 vQ; void main(){ float r=length(vQ), a=exp(-r*r*5.)*(1.-smoothstep(.7,1.,r))+(1.-smoothstep(.2,.38,r))*.8; gl_FragColor=vec4(vC*a,0.); ${OUT} }`,
     ),
   );
   m.frustumCulled = false;

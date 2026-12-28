@@ -189,7 +189,8 @@ function marks(k: Kit) {
   const z = zebra(),
     b = DANGER,
     t = 0.13;
-  flat(k, z, (b.x0 + b.x1) / 2, b.z1, b.x1 - b.x0 + t, t, Y);
+  // южная полоса выше: через неё проходит уголок зоны лома
+  flat(k, z, (b.x0 + b.x1) / 2, b.z1, b.x1 - b.x0 + t, t, Y + 0.003);
   flat(k, z, (b.x0 + b.x1) / 2, b.z0, b.x1 - b.x0 + t, t, Y);
   flat(k, z, b.x0, (b.z0 + b.z1) / 2, t, b.z1 - b.z0 - t, Y);
   flat(k, z, b.x1, (b.z0 + b.z1) / 2, t, b.z1 - b.z0 - t, Y);

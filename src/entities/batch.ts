@@ -66,7 +66,7 @@ export class Batch {
       loose: (r() - 0.5) * 0.02,
       burr: 1,
     }));
-    this.mesh = dyn(new THREE.InstancedMesh(onSheet(partGeometry(shape, d), items), rolledMat(mat, ctx.quality.level), items.length));
+    this.mesh = dyn(new THREE.InstancedMesh(onSheet(partGeometry(shape, d), items), rolledMat(mat), items.length));
     this.burr = dyn(new THREE.InstancedMesh(burrGeometry(shape, 0.004 + dross * 0.02), ctx.mats.get('iron'), items.length));
     for (const m of [this.mesh, this.burr]) {
       m.frustumCulled = false;

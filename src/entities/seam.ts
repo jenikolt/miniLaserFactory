@@ -76,10 +76,8 @@ export function seamMesh(g: THREE.BufferGeometry, u: SeamState) {
   return m;
 }
 const rolled = new Map<THREE.Material, THREE.Material>();
-/** Металл деталей и обрезков, у которых рисунок проката продолжает лист: место в листе — в атрибуте aSheet экземпляра. */
-export function rolledMat(src: THREE.Material, level: number): THREE.Material {
-  // на слабых устройствах лишняя программа дороже совпадения рисок
-  if (!level) return src;
+/** Металл деталей и обрезков, у которых рисунок проката продолжает лист: место в листе — в атрибуте aSheet экземпляра. Без этого контуры деталей видны ещё до реза. */
+export function rolledMat(src: THREE.Material): THREE.Material {
   let m = rolled.get(src);
   if (m) return m;
   m = src.clone();

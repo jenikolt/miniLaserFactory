@@ -45,6 +45,11 @@ export function createLights(ctx: Ctx): LightRig {
     hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1),
     cam = sun.shadow.camera,
     envs = createEnvs(ctx.renderer);
+  // three к этому времени уже поднял новый контекст: его обработчик подписан раньше
+  ctx.renderer.domElement.addEventListener('webglcontextrestored', () => {
+    envs.make();
+    envName = '';
+  });
   scene.userData.light = LOOK;
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(q.shadow);
@@ -95,7 +100,7 @@ export function createLights(ctx: Ctx): LightRig {
     sun.shadow.radius = key === 'shop' ? 2.6 : 5;
     sun.updateMatrixWorld();
     sun.target.updateMatrixWorld();
-    ctx.shadowsDirty();
+    ctx.shadowsDirty(key === 'shop' ? 'shop' : 'exhibit');
   };
   /** Лампы — под настоящими светильниками: вершины glowLamp выше 2.1 м собираем в комки и раскладываем на LAMPS мест. */
   const placeLamps = () => {
@@ -168,7 +173,7 @@ export function createLights(ctx: Ctx): LightRig {
       hemi.intensity = num(D.hemi, N.hemi, n);
       scene.environmentIntensity = num(D.env, N.env, n);
       const want: EnvName = s ? 'studio' : n > 0.5 ? 'night' : 'day';
-      if (want !== envName) scene.environment = envs[(envName = want)];
+      if (want !== envName) scene.environment = envs.map((envName = want));
       const pose = POSES[ctx.rig.pose];
       if (s) {
         const [x, , z] = pose.t;

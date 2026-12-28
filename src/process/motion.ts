@@ -33,7 +33,9 @@ export class MotionExhibit {
   private bar: THREE.Mesh;
   private lamp = glow(0x66ffb0, 0.16);
   private col = new THREE.Color();
-  constructor(ctx: Ctx) {
+  /** Место каретки, при котором снята тень. */
+  private shade = 9;
+  constructor(private ctx: Ctx) {
     const m = exhibit(ctx, 'x_motion'),
       root = (this.root = m.root),
       part = (n: string, i: number) => {
@@ -115,6 +117,10 @@ export class MotionExhibit {
     for (const o of this.riders) o.position.x = x;
     this.pinion.rotation.z = -x / R;
     this.probe.position.set(x, this.h, PZ);
+    if (Math.abs(x - this.shade) > 0.002) {
+      this.shade = x;
+      this.ctx.shadowsDirty('exhibit');
+    }
     u.uTip.value.set(x, this.h, PZ);
     u.uT.value = (u.uT.value + dt) % 1000;
     u.uErr.value = err;

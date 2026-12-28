@@ -27,14 +27,14 @@ export function makeBeam(st: CutState) {
       { ...st.u, uLaser: { value: LASER } },
       /* glsl */ `varying vec3 vL,vN,vV; varying float vR; ${NOISE}${CUT}
       void main(){ float y=mix(2.3,TOP-uTh-.34,position.y), h=y-uFoc, r0=.017+.012*uHaze, na=.125; float r=sqrt(r0*r0+na*na*h*h);
-        r=min(r,mix(.2,.085,smoothstep(1.8,TIP,y))+step(y,TIP)*1.); vR=r;
+        r=min(r,mix(.2,.085,(1.-smoothstep(TIP,1.8,y)))+step(y,TIP)*1.); vR=r;
         vec3 p=vec3(XB+r*sin(position.x),y,r*cos(position.x)); vL=p; vN=vec3(sin(position.x),0.,cos(position.x)); vec4 m=modelViewMatrix*vec4(p,1.); vV=(vec4(-m.xyz,0.)*modelViewMatrix).xyz; gl_Position=projectionMatrix*m; }`,
       /* glsl */ `varying vec3 vL,vN,vV; varying float vR; uniform vec3 uLaser; ${NOISE}${CUT}
       void main(){ float d=(TOP-vL.y)/uTh, f=abs(dot(normalize(vN),normalize(vec3(vV.x,0.,vV.z)))), core=pow(f,1.6);
         float dens=clamp(.045/vR,.25,1.6), a=core*dens*.5;
         if(d>0.){ float xf=frontX(min(d,1.)); a*=smoothstep(xf-.012,xf+.02,vL.x); a*=d<uQ?mix(1.,.45,min(1.,d)):0.; if(d>1.) a*=.32*exp(-(d-1.)*uTh*6.); }
-        a*=smoothstep(2.3,2.0,vL.y)*uRun*(.45+.55*uPow); a*=.94+.06*sin(uTime*70.+vL.y*30.);
-        vec3 c=mix(uLaser,vec3(1.,.62,.42),core*smoothstep(.09,.02,vR)); gl_FragColor=vec4(c*a*1.5,min(.7,a*.6)); ${OUT} }`,
+        a*=(1.-smoothstep(2.0,2.3,vL.y))*uRun*(.45+.55*uPow); a*=.94+.06*sin(uTime*70.+vL.y*30.);
+        vec3 c=mix(uLaser,vec3(1.,.62,.42),core*(1.-smoothstep(.02,.09,vR))); gl_FragColor=vec4(c*a*1.5,min(.7,a*.6)); ${OUT} }`,
     ),
   );
   m.frustumCulled = false;
@@ -70,7 +70,7 @@ export function makeGas(st: CutState) {
       return x; }
     vec4 look(vec4 s,float c,float k){
       vec3 col=uGas>.75?vec3(.25,.55,1.):uGas>.25?vec3(.55,.62,.7):vec3(.62,.86,.92);
-      float a=smoothstep(0.,.12,k)*smoothstep(1.,.7,k)*(s.w<.62?.42:.17)*(.55+.45*uBar); return vec4(col*a,step(.01,a)*(.0036+.002*s.x)); }`,
+      float a=smoothstep(0.,.12,k)*(1.-smoothstep(.7,1.,k))*(s.w<.62?.42:.17)*(.55+.45*uBar); return vec4(col*a,step(.01,a)*(.0036+.002*s.x)); }`,
   });
 }
 /** Капли расплава: вниз из реза; при недорезе — фонтан вверх. */

@@ -58,11 +58,11 @@ void main() {
   vec3 v = normalize( p - cameraPosition ); float n = uArt[ 0 ].x;
   vec3 c = backdrop( v.y );
   vec4 b = vec4( ${x0.toFixed(2)}, ${HALL.z0.toFixed(2)}, ${x1.toFixed(2)}, ${z1.toFixed(2)} );
-  float d = box( p.xz, b ), far = smoothstep( 60.0, 14.0, length( p.xz ) );
+  float d = box( p.xz, b ), far = (1.0 - smoothstep( 14.0, 60.0, length( p.xz ) ));
   /* свет студии лежит пятном, у подставки — плотная тень, правее — мягкая от всего макета */
   float near = exp( -max( d, 0.0 ) * 2.6 ) * 0.52 + exp( -max( d, 0.0 ) * 0.42 ) * 0.30;
   float shade = 1.0 - smoothstep( -1.5, 3.2, box( p.xz - vec2( 2.6, 1.3 ), b ) );
-  float pool = smoothstep( 40.0, 4.0, length( p.xz - vec2( -4.0, 6.0 ) ) );
+  float pool = (1.0 - smoothstep( 4.0, 40.0, length( p.xz - vec2( -4.0, 6.0 ) ) ));
   c *= mix( 1.0, ( 1.0 + 0.10 * pool ) * ( 1.0 - near ) * ( 1.0 - 0.16 * shade * ( 1.0 - n ) ), far );
   c += vec3( 0.026, 0.017, 0.009 ) * n * far * exp( -max( d, 0.0 ) * 0.5 ) * uArt[ 0 ].x;
   gl_FragColor = vec4( c + ( hash( gl_FragCoord.xy ) - 0.5 ) * 0.004, 1.0 );

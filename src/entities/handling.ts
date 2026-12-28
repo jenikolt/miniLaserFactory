@@ -13,7 +13,7 @@ import { Plate } from './plate';
 const BED = MACHINE.bed,
   /** Сколько каркасов помещается в контейнер, потом его увозят и ставят пустой. */
   FULL = 5;
-type Prepare = Parameters<Entities['sheet']['prepare']>[0] & { heat?: number; ox?: number };
+type Prepare = Parameters<Entities['sheet']['prepare']>[0];
 export class Handling implements Pick<Entities, 'sheet'> {
   plate: Plate | null = null;
   batch: Batch | null = null;

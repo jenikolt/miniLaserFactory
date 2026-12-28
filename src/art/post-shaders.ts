@@ -18,7 +18,7 @@ void main() {
   float R = mix( 0.10, 0.85, smoothstep( 1.5, 40.0, -p.z ) ), sr = min( R / -p.z / uProj.y * 0.5, 0.16 ), a0 = ign( gl_FragCoord.xy ) * 6.2832, o = 0.0; vec2 asp = vec2( uPx.x / uPx.y, 1.0 );
   for ( int i = 0; i < 12; i ++ ) {
     float k = ( float( i ) + 0.5 ) / 12.0, a = a0 + float( i ) * 2.4; vec3 v = at( vUv + vec2( cos( a ), sin( a ) ) * k * sr * asp ) - p; float vv = dot( v, v );
-    o += max( dot( v, n ) - R * 0.03 + p.z * 0.0010, 0.0 ) * R / ( vv + 0.02 * R * R ) * smoothstep( R * R * 2.0, 0.0, vv );
+    o += max( dot( v, n ) - R * 0.03 + p.z * 0.0010, 0.0 ) * R / ( vv + 0.02 * R * R ) * (1.0 - smoothstep( 0.0, R * R * 2.0, vv ));
   }
   gl_FragColor = vec4( vec3( pow( clamp( 1.0 - o * 0.120, 0.0, 1.0 ), 1.25 ) ), 1.0 );
 }`;

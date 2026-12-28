@@ -130,7 +130,7 @@ export class Plate {
     this.slugs = shape.holes.map(c => {
       const m = new THREE.InstancedMesh(
         onSheet(ext(poly(c, THREE.Shape), this.d), items),
-        rolledMat(this.mat, this.ctx.quality.level),
+        rolledMat(this.mat),
         items.length,
       );
       m.receiveShadow = true;

@@ -3,10 +3,12 @@ import * as THREE from 'three';
 import type { Ctx, Process } from '../core/types';
 import { clamp, damp } from '../core/anim';
 import { glow, puffs, streaks } from './fx';
-import { additive, HEAT, NOISE, OUT, type U } from './glsl';
+import { additive, HEAT, NOISE, OUT, TEMPER, type U } from './glsl';
 
 type Opts = Parameters<Process['cutting']>[0];
 const TRAIL = 72,
+  /** Шаг точек следа, м: одинаковый на любой скорости, иначе медленный рез светит ярче. */
+  STEP = 0.008,
   /** Сколько секунд остывает след. */
   COOL = 2.4,
   /** Дно ванны ниже верха листа, м. */
@@ -24,6 +26,7 @@ export class ShopCut {
     uBlind: { value: 0 },
     uPierce: { value: 0 },
     uHeat: { value: 0 },
+    uOx: { value: 0 },
     /** Яркость: днём сцена светлая, искрам нужно больше. */
     uGain: { value: 1 },
   };
@@ -38,14 +41,21 @@ export class ShopCut {
   private trail: THREE.Mesh;
   private pts = Array.from({ length: TRAIL }, () => new THREE.Vector4(0, -99, 0, 9));
   private head = 0;
+  private uHead = { value: 0 };
   private last = new THREE.Vector3(0, -99, 0);
-  private to = { gas: 0, rough: 0, blind: 0, heat: 0 };
+  /** Последняя точка следа. */
+  private mark = new THREE.Vector2(0, -99);
+  /** Луч был погашен: следующий след — новый. */
+  private lift = true;
+  private to = { gas: 0, rough: 0, blind: 0, heat: 0, ox: 0 };
   private on = false;
   private pierce = false;
   private flash = 0;
   private k = 0;
   private t = 0;
   private sleep = true;
+  /** Сколько цех был скрыт: на столько старше станет след. */
+  private away = 0;
   constructor(private ctx: Ctx) {
     const common = /* glsl */ `uniform vec3 uP; uniform float uD,uGas,uRough,uBlind,uPierce,uHeat,uGain; uniform vec2 uDir;
       vec3 tone(float k,float r){ vec3 o=mix(vec3(1.9,.74,.07),vec3(1.35,.20,.01),smoothstep(.1,.8,k)), n=mix(vec3(2.7,2.6,2.4),vec3(2.4,1.25,.45),smoothstep(.25,1.,k)); return mix(n,o,uGas)*(.6+.6*r)*uGain; }`;
@@ -112,11 +122,11 @@ export class ShopCut {
       this.su,
       `uniform vec3 uC; uniform float uS; varying vec2 vQ; void main(){ vQ=position.xy*2.; vec4 m=viewMatrix*vec4(uC,1.); m.xy+=vQ*uS; gl_Position=projectionMatrix*m; }`,
       `uniform float uK,uT,uGas; varying vec2 vQ; ${NOISE}
-      float ray(float a,float n,float w,float ph){ float c=abs(sin(a*n*.5+ph)); return smoothstep(w,0.,c); }
+      float ray(float a,float n,float w,float ph){ float c=abs(sin(a*n*.5+ph)); return (1.-smoothstep(0.,w,c)); }
       void main(){ float r=length(vQ), a=atan(vQ.y,vQ.x), t=floor(uT*24.);
         float core=exp(-r*r*150.)*7.+exp(-r*r*34.)*1.5, l1=.62+.38*h1(floor(a*1.27),t), l2=.4+.5*h1(floor(a*2.1),t+7.);
         float rays=ray(a,4.,.05+.012/max(r,.04),.35)*exp(-r*3.6/l1)*1.3+ray(a,7.,.05+.010/max(r,.04),1.1+t*.7)*exp(-r*6.5/l2)*.9;
-        float v=(core+rays*smoothstep(1.,.6,r))*uK; vec3 c=mix(vec3(1.,.96,.9),vec3(1.,.82,.5),clamp(r*2.2+uGas*.25,0.,1.)); gl_FragColor=vec4(c*v,0.); ${OUT} }`,
+        float v=(core+rays*(1.-smoothstep(.6,1.,r)))*uK; vec3 c=mix(vec3(1.,.96,.9),vec3(1.,.82,.5),clamp(r*2.2+uGas*.25,0.,1.)); gl_FragColor=vec4(c*v,0.); ${OUT} }`,
     );
     m.depthTest = false;
     return this.layer(new THREE.PlaneGeometry(1, 1), m, ORDER + 1);
@@ -128,28 +138,47 @@ export class ShopCut {
       additive(
         this.pu,
         `uniform vec3 uP; uniform float uD; varying vec2 vQ; void main(){ vQ=position.xz; gl_Position=projectionMatrix*viewMatrix*vec4(uP+vec3(position.x*.95,-uD-.05,position.z*.95),1.); }`,
-        `uniform float uK,uGas; varying vec2 vQ; void main(){ float r=length(vQ), a=(exp(-r*r*26.)*2.6+exp(-r*r*4.5)*.75)*smoothstep(1.,.7,r)*uK; gl_FragColor=vec4(mix(vec3(1.,.80,.55),vec3(1.,.46,.12),uGas)*a,0.); ${OUT} }`,
+        `uniform float uK,uGas; varying vec2 vQ; void main(){ float r=length(vQ), a=(exp(-r*r*26.)*2.6+exp(-r*r*4.5)*.75)*(1.-smoothstep(.7,1.,r))*uK; gl_FragColor=vec4(mix(vec3(1.,.80,.55),vec3(1.,.46,.12),uGas)*a,0.); ${OUT} }`,
         THREE.DoubleSide,
       ),
       ORDER - 1,
     );
   }
-  /** Остывающий след: пятна вдоль пройденного шва. */
+  /** Остывающий след: лента по точкам шва. Сначала светится шов, по мере остывания вдоль него проступает побежалость:
+   * у шва синяя, дальше пурпурная и соломенная. Ширина и сила — от перегрева и окисления; дальше след держит шов на листе. */
   private makeTrail() {
     const q = new THREE.InstancedBufferGeometry();
     q.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1]), 3));
     q.setIndex([0, 2, 1, 0, 3, 2]);
     q.instanceCount = TRAIL;
+    const { uGain, uHeat, uOx } = this.u;
     return this.layer(
       q,
       additive(
-        { uPts: { value: this.pts }, uGain: this.u.uGain },
-        `uniform vec4 uPts[${TRAIL}]; varying vec2 vQ; varying float vK; void main(){ vec4 p=uPts[gl_InstanceID]; vK=p.w/${COOL.toFixed(1)}; vQ=position.xz; vec3 q=p.xyz+position*(.010+.012*exp(-p.w*3.)); gl_Position=vK<1.?projectionMatrix*viewMatrix*vec4(q,1.):vec4(2.,2.,2.,1.); }`,
-        `uniform float uGain; varying vec2 vQ; varying float vK; ${HEAT} void main(){ float a=smoothstep(1.,.15,length(vQ)); gl_FragColor=vec4(heatRamp(clamp(1.-vK*.85,0.,1.))*a*uGain,a*(1.-vK)*.7); ${OUT} }`,
+        { uPts: { value: this.pts }, uHead: this.uHead, uGain, uHeat, uOx },
+        /* glsl */ `uniform vec4 uPts[${TRAIL}]; uniform float uHead,uHeat; varying vec2 vQ; varying float vF;
+        vec4 pt(int i){ return uPts[(i+${TRAIL})%${TRAIL}]; }
+        bool near(vec2 a,vec2 b){ float l=distance(a,b); return l>1e-5&&l<${(STEP * 2).toFixed(3)}; }
+        void main(){ int i=gl_InstanceID, h=int(uHead+.5); vec4 b=pt(i-1), p=pt(i), e=position.z>0.?p:b; vec2 d=p.xz-b.xz; bool line=near(p.xz,b.xz);
+          // соседние отрезки сходятся по общей касательной: на углах нет ни щелей, ни нахлёста
+          if(position.z>0.){ vec2 c=pt(i+1).xz; if(i!=h&&near(c,p.xz)) d=c-b.xz; } else { vec2 c=pt(i-2).xz; if(near(c,b.xz)) d=p.xz-c; }
+          float n=length(d), r=mod(uHead-float(i)+${TRAIL}.,${TRAIL}.)+(position.z>0.?0.:1.); d=n>1e-5?d/n:vec2(1.,0.); vF=1.-smoothstep(.75,1.,r/${TRAIL - 1}.);
+          vQ=vec2(position.x*max(.010+.012*exp(-e.w*3.),.008+.008*uHeat),e.w); line=line&&p.w<${COOL.toFixed(1)}&&r<${TRAIL}.5;
+          gl_Position=line?projectionMatrix*viewMatrix*vec4(e.x-d.y*vQ.x,e.y,e.z+d.x*vQ.x,1.):vec4(2.,2.,2.,1.); }`,
+        /* glsl */ `uniform float uGain,uHeat,uOx; varying vec2 vQ; varying float vF; ${HEAT}${TEMPER}
+        void main(){ float x=abs(vQ.x), k=min(1.,vQ.y/${COOL.toFixed(1)}), a=1.-smoothstep(.15,1.,x/(.010+.012*exp(-vQ.y*3.)));
+          vec3 hot=heatRamp(1.-k*(1.-.3*uHeat))*a*uGain*1.5*(1.-smoothstep(.8,1.,k)); float ha=a*(1.-k);
+          float e=1.-x/(.008+.008*uHeat), film=clamp(.75*uHeat+.35*uOx,0.,.7)*smoothstep(0.,.45,e)*smoothstep(.12,.45,k)*(1.-smoothstep(.75,1.,k));
+          gl_FragColor=vec4(temper(clamp(e*1.2-.1,0.,1.))*(.6*uGain-.1)*film*(1.-ha)+hot,max(film,ha))*vF; ${OUT} }`,
         THREE.DoubleSide,
       ),
       ORDER - 1,
     );
+  }
+  private push(x: number, y: number, z: number, age: number) {
+    this.uHead.value = this.head = (this.head + 1) % TRAIL;
+    this.pts[this.head].set(x, y + 0.002, z, age);
+    this.mark.set(x, z);
   }
   set(o: Opts) {
     this.on = o.on && !!o.pos;
@@ -166,9 +195,16 @@ export class ShopCut {
     this.to.rough = r ? clamp(r.lag * 0.7 + r.dross * 0.5, 0, 1) : 0.1;
     this.to.blind = r && !r.through ? 1 : 0;
     this.to.heat = r?.heat ?? 0;
+    this.to.ox = r?.ox ?? 0;
+  }
+  /** Цех скрыт: считать нечего, но время идёт. */
+  skip(dt: number) {
+    if (!this.sleep) this.away += dt;
   }
   update(dt: number) {
     if (this.sleep) return;
+    const gone = this.away;
+    this.away = 0;
     this.t += dt;
     const { u, ctx } = this,
       p = u.uP.value as THREE.Vector3,
@@ -180,25 +216,36 @@ export class ShopCut {
     u.uRough.value = damp(u.uRough.value, this.to.rough, s, dt);
     u.uBlind.value = damp(u.uBlind.value, this.to.blind, s, dt);
     u.uHeat.value = damp(u.uHeat.value, this.to.heat, s, dt);
+    u.uOx.value = damp(u.uOx.value, this.to.ox, s, dt);
     u.uPierce.value = damp(u.uPierce.value, +(this.on && this.pierce), 14, dt);
     // направление хода и след
     const dx = p.x - this.last.x,
       dz = p.z - this.last.z,
       go = Math.hypot(dx, dz);
-    for (const q of this.pts) q.w += dt;
-    if (this.on) {
-      if (go > 1e-4 && go < 0.12) {
+    for (const q of this.pts) q.w += dt + gone;
+    if (!this.on) this.lift = true;
+    else {
+      const m = this.mark;
+      // луч зажёгся в новом месте: след начинается заново и не тянется через переезд
+      if (this.lift || go >= 0.12) {
+        this.lift = false;
+        this.push(p.x, p.y, p.z, 0);
+      } else if (go > 1e-4) {
         dir.x = damp(dir.x, dx / go, 10, dt);
         dir.y = damp(dir.y, dz / go, 10, dt);
-        for (let i = 0, n = Math.min(8, Math.ceil(go / 0.008)); i < n; i++) {
-          const f = (i + 1) / n;
-          this.pts[(this.head = (this.head + 1) % TRAIL)].set(this.last.x + dx * f, p.y + 0.002, this.last.z + dz * f, 0);
+        const far = Math.hypot(p.x - m.x, p.z - m.y),
+          n = Math.floor(far / STEP),
+          ax = m.x,
+          az = m.y;
+        for (let i = 1; i <= n; i++) {
+          const f = (i * STEP) / far;
+          this.push(ax + (p.x - ax) * f, p.y, az + (p.z - az) * f, dt * (1 - i / n));
         }
       }
       this.last.copy(p);
     }
     for (const f of [this.under, this.over, this.smoke]) {
-      f.u.uT.value += dt;
+      f.u.uT.value += dt + gone;
       f.set(this.on);
     }
     this.flash = Math.max(0, this.flash - dt * 3.2);

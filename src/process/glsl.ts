@@ -15,6 +15,10 @@ vec3 heatRamp(float t){
   c=mix(c,vec3(1.7,.68,.12),smoothstep(.55,.82,t));
   return mix(c,vec3(1.95,1.5,.85),smoothstep(.8,1.,t)); }
 `;
+/** Цвета побежалости: 0 соломенный (слабый нагрев), 0.5 пурпурный, 1 синий. */
+export const TEMPER = /* glsl */ `
+vec3 temper(float k){ vec3 a=vec3(.86,.62,.24),b=vec3(.42,.16,.4),c=vec3(.16,.3,.62); return k<.5?mix(a,b,k*2.):mix(b,c,k*2.-1.); }
+`;
 /** Вывод цвета в линейном пространстве: сам решает, идёт ли кадр прямо на экран или в цель постобработки. */
 export const OUT = /* glsl */ `
 #include <tonemapping_fragment>

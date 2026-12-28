@@ -35,21 +35,28 @@ export function createProcess(ctx: Ctx): Part {
   let lit = false;
   return {
     update(dt) {
-      shop.update(dt);
+      const museum = ctx.env.studio > 0;
+      if (museum) shop.skip(dt);
+      else shop.update(dt);
       let seen = false;
       if (hall.visible) {
         fr.setFromProjectionMatrix(mx.multiplyMatrices(ctx.camera.projectionMatrix, ctx.camera.matrixWorldInverse));
-        for (const { e, top, ball } of list) if ((top.visible = fr.intersectsSphere(ball))) e.update(dt);
+        for (const { e, top, ball } of list) {
+          const on = fr.intersectsSphere(ball);
+          // экспонат вошёл в кадр: в прежней карте теней его нет
+          if (on && !top.visible) ctx.shadowsDirty('exhibit');
+          if ((top.visible = on)) e.update(dt);
+        }
         seen = list[2].top.visible;
       }
       // зона реза подсвечивает музей тем же светом, что и рез в цехе
-      if (shop.busy) return;
+      if (shop.busy && !museum) return;
       const k = seen ? x.cut.light() : 0;
       if (k > 0.01) {
         arc.pos.copy(x.cut.hot);
         arc.k = 0.55 * k * (0.92 + 0.08 * Math.sin(x.cut.st.u.uTime.value * 53));
         lit = true;
-      } else if (lit) {
+      } else if (lit || (museum && arc.k > 0)) {
         arc.k = 0;
         lit = false;
       }

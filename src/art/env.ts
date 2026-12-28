@@ -50,11 +50,23 @@ const SETS: Record<EnvName, { top: number; mid: number; low: number; cards: Card
     ],
   },
 };
-export function createEnvs(r: THREE.WebGLRenderer): Record<EnvName, THREE.Texture> {
+/** Карты отражений. Содержимое целей живёт только на видеокарте: после потери контекста их надо снять заново через make(). */
+export function createEnvs(r: THREE.WebGLRenderer) {
+  let own = shoot(r);
+  return {
+    map: (n: EnvName) => own[n].texture,
+    /** Прежние цели умерли вместе с контекстом: dispose() для них — только ошибки WebGL. */
+    make() {
+      own = shoot(r);
+    },
+  };
+}
+/** Снять все студии; временные сетки, материалы и цели генератора освобождаются здесь же, готовые карты — у вызвавшего. */
+function shoot(r: THREE.WebGLRenderer) {
   const gen = new THREE.PMREMGenerator(r),
     box = new THREE.BoxGeometry(24, 20, 24),
     plane = new THREE.PlaneGeometry(1, 1),
-    out = {} as Record<EnvName, THREE.Texture>;
+    out = {} as Record<EnvName, THREE.WebGLRenderTarget>;
   for (const name of Object.keys(SETS) as EnvName[]) {
     const s = SETS[name],
       scene = new THREE.Scene(),
@@ -80,9 +92,13 @@ export function createEnvs(r: THREE.WebGLRenderer): Record<EnvName, THREE.Textur
       m.lookAt(0, 1, 0);
       scene.add(m);
     }
-    out[name] = gen.fromScene(scene, 0.025, 0.1, 60).texture;
+    out[name] = gen.fromScene(scene, 0.025, 0.1, 60);
     g.dispose();
+    band.geometry.dispose();
+    for (const o of scene.children) ((o as THREE.Mesh).material as THREE.Material).dispose();
   }
+  box.dispose();
+  plane.dispose();
   gen.dispose();
   return out;
 }

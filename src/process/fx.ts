@@ -81,7 +81,7 @@ export function streaks(o: StreakSpec) {
       vec4 p=position.y>0.?a:c; p.xy+=o*p.w; vQ=position.xy; vC=vec4(l.rgb,1.);
       gl_Position=on>.5?p:vec4(2.,2.,2.,1.); }`,
     fragmentShader: /* glsl */ `varying vec4 vC; varying vec2 vQ;
-    void main(){ float e=1.-abs(vQ.x), a=min(1.,e*1.7)*(.35+.65*(vQ.y*.5+.5))*smoothstep(1.,.8,abs(vQ.y));
+    void main(){ float e=1.-abs(vQ.x), a=min(1.,e*1.7)*(.35+.65*(vQ.y*.5+.5))*(1.-smoothstep(.8,1.,abs(vQ.y)));
       gl_FragColor=vec4(vC.rgb*a,a*${(1 - (o.add ?? 0.6)).toFixed(3)}*min(1.,max(vC.r,max(vC.g,vC.b))*2.)); ${OUT} }`,
   });
   return new Flow(u, quads(o.n, o.seed), mat, o.order ?? 6);
@@ -108,7 +108,7 @@ export function puffs(o: PuffSpec) {
       vC=look(seed,cy,k); vS=seed.z*17.+cy; float r=(seed.w-.5)*2.4*k+seed.w*6.; vQ=position.xy;
       vec4 m=modelViewMatrix*vec4(at(seed,cy,age),1.); m.xy+=mat2(cos(r),sin(r),-sin(r),cos(r))*position.xy*size(seed,cy,k)*on; gl_Position=projectionMatrix*m; }`,
     fragmentShader: /* glsl */ `varying vec4 vC; varying vec2 vQ; varying float vS; ${NOISE}
-    void main(){ float a=smoothstep(1.,.15,length(vQ))*(.45+.8*fbm(vQ*1.7+vS)); gl_FragColor=vec4(vC.rgb,vC.a*a); ${OUT} }`,
+    void main(){ float a=(1.-smoothstep(.15,1.,length(vQ)))*(.45+.8*fbm(vQ*1.7+vS)); gl_FragColor=vec4(vC.rgb,vC.a*a); ${OUT} }`,
   });
   return new Flow(u, quads(o.n, o.seed), mat, o.order ?? 5);
 }

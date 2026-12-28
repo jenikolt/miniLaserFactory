@@ -5,7 +5,7 @@ import type { HeadState } from '../game/schema';
 import { Kit } from '../world/kit';
 import { bake } from '../core/bake';
 import { clamp, damp, lerp } from '../core/anim';
-import { additive, dim, dimTree, HEAT, LASER, NOISE, OUT, patched, type Dim, type U } from './glsl';
+import { additive, dim, dimTree, HEAT, LASER, NOISE, OUT, patched, TEMPER, type Dim, type U } from './glsl';
 import { exhibit, meshes } from './model';
 import { half, shift, type P2 } from './nozzle';
 import { glow, streaks } from './fx';
@@ -108,6 +108,8 @@ export class HeadExhibit {
   private spot = glow(0xffa060, 0.3, false);
   private haze = glow(0xff5030, 0.8);
   private sparks;
+  /** Разнос, при котором снята тень. */
+  private shade = -1;
   constructor(private ctx: Ctx) {
     const { root, body } = this,
       m = exhibit(ctx, 'x_head');
@@ -164,7 +166,7 @@ export class HeadExhibit {
     });
     body.add(this.beam(), this.hit, this.spot, this.haze, this.sparks.mesh);
   }
-  /** Пятна грязи: тёмные, под лучом раскаляются. */
+  /** Нагар: рыхлые пятна с ореолом, брызги металла, радужные кольца перегретого покрытия. Число и размер — по head.glass; под лучом раскаляются. */
   private dirt() {
     return patched(
       new THREE.MeshStandardMaterial({ color: 0x1b1410, roughness: 0.8, transparent: true, depthWrite: false }),
@@ -175,15 +177,27 @@ export class HeadExhibit {
           .replace('#include <common>', '#include <common>\nvarying vec2 vD;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvD=position.xz;');
         s.fragmentShader = s.fragmentShader
-          .replace('#include <common>', `#include <common>\nvarying vec2 vD; uniform float uGlass,uHotG,uT;\n${NOISE}${HEAT}`)
+          .replace('#include <common>', `#include <common>\nvarying vec2 vD; uniform float uGlass,uHotG,uT;\n${NOISE}${HEAT}${TEMPER}`)
           .replace(
             '#include <color_fragment>',
-            `float g=uGlass, sp=0.; for(int i=0;i<16;i++){ float f=float(i), r=.20*sqrt(h1(f,1.)), a=f*2.4; vec2 c=vec2(cos(a),sin(a))*r; float R=(.012+.045*h1(f,4.))*smoothstep(f/17.,f/17.+.25,g); sp=max(sp,smoothstep(R,R*.55,length(vD-c)+.012*(vn(vD*90.+f)-.5))); }
-          float film=g*.42*smoothstep(.2,.9,vn(vD*16.)*.6+vn(vD*41.)*.5); diffuseColor.a=clamp(sp*.94+film,0.,1.);`,
+            /* glsl */ `float g=uGlass, sp=0., so=0., ring=0.; vec3 tint=vec3(0.);
+          for(int i=0;i<16;i++){
+            float f=float(i), th=f/18., r=.20*sqrt(h1(f,1.)), a=f*2.4; vec2 c=vec2(cos(a),sin(a))*r;
+            // первые пятна видны уже при слабом загрязнении, дальше растут
+            float R=(.014+.042*h1(f,4.))*smoothstep(th,th+.05,g)*(.4+.6*smoothstep(th,th+.35,g)); if(R<1e-3) continue;
+            float D=(length(vD-c)+.012*(vn(vD*90.+f)-.5))/R;
+            sp=max(sp,1.-smoothstep(.55,1.,D)); so=max(so,(1.-smoothstep(.8,2.2,D))*(.25+.75*h1(f,5.)));
+            float k=step(h1(f,6.),.35)*smoothstep(.45,.8,g)*smoothstep(.85,1.05,D)*(1.-smoothstep(1.2,1.6,D)); if(k>ring){ ring=k; tint=temper(clamp((1.6-D)*1.3,0.,1.)); }
+          }
+          // застывшие брызги металла
+          vec2 q=vD*62., e=fract(q)-.5; float n=h1(floor(q.x),floor(q.y)), dot0=step(1.-.13*g,n)*(1.-smoothstep(.16,.30,length(e+(vec2(fract(n*91.),fract(n*37.))-.5)*.4)));
+          float film=g*(.42*smoothstep(.2,.9,vn(vD*16.)*.6+vn(vD*41.)*.5)+.22*exp(-dot(vD,vD)*45.));
+          diffuseColor.rgb=mix(mix(diffuseColor.rgb,vec3(.30,.29,.28),dot0*(1.-sp)),tint*.55,ring*(1.-sp));
+          diffuseColor.a=clamp(max(max(sp*.94,dot0*.9),max(ring*.5,so*.42*smoothstep(0.,.3,g)))+film,0.,1.);`,
           )
           .replace(
             '#include <emissivemap_fragment>',
-            `{ float r=length(vD); totalEmissiveRadiance+=heatRamp(uHotG*(sp*.75+.25)*smoothstep(.22,.05,r)*(.8+.2*vn(vD*30.+uT*2.)))*(sp*.9+.35*film); }`,
+            `{ float r=length(vD); totalEmissiveRadiance+=heatRamp(uHotG*(sp*.75+.25)*(1.-smoothstep(.05,.22,r))*(.8+.2*vn(vD*30.+uT*2.)))*(sp*.9+.35*film); }`,
           );
       },
     );
@@ -215,7 +229,7 @@ export class HeadExhibit {
         /* glsl */ `uniform float uOn,uGlass,uT; uniform vec3 uLaser; varying vec3 vN,vV; varying float vR,vJ;
         void main(){ float f=abs(dot(normalize(vN),normalize(vec3(vV.x,0.,vV.z)))), dens=clamp(.10/vR,.42,1.7);
           float a=(pow(f,1.4)*.5+.10*pow(1.-f,3.))*dens*uOn; float under=step(3.,vJ); a*=1.-under*uGlass*.45; a*=.95+.05*sin(vJ*26.-uT*14.); if(vJ>4.) a*=1.-.75*(vJ-4.);
-          vec3 c=mix(uLaser,vec3(1.,.66,.45),pow(f,3.)*smoothstep(.12,.02,vR)); gl_FragColor=vec4(c*a*1.35,min(.8,a*.85)); ${OUT} }`,
+          vec3 c=mix(uLaser,vec3(1.,.66,.45),pow(f,3.)*(1.-smoothstep(.02,.12,vR))); gl_FragColor=vec4(c*a*1.35,min(.8,a*.85)); ${OUT} }`,
       ),
     );
     m.frustumCulled = false;
@@ -243,6 +257,10 @@ export class HeadExhibit {
     // разнос; вся стойка уменьшается, чтобы поместиться в кадре; корпус отходит назад
     this.root.scale.setScalar(lerp(0.98, 0.78, c.ex));
     this.nodes.forEach((g, i) => (g.position.y = this.rest[i] + NODE[i][1] * c.ex));
+    if (Math.abs(c.ex - this.shade) > 0.001) {
+      this.shade = c.ex;
+      this.ctx.shadowsDirty('exhibit');
+    }
     this.lens.position.y = this.lensY + c.f * 0.012;
     this.shell.position.set(0, this.shellY + 0.4 * c.ex, -0.08 * c.ex);
     this.showTip(to.head);

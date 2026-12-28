@@ -92,9 +92,10 @@ export function nozzleSet(ctx: Ctx) {
   };
   return {
     root,
+    /** Поставить сопло; true — вид сменился. */
     show(h: HeadState) {
       const key = h.kind + h.d;
-      if (key === now) return;
+      if (key === now) return false;
       now = key;
       let g = made.get(key);
       if (!g) {
@@ -102,6 +103,7 @@ export function nozzleSet(ctx: Ctx) {
         root.add(g);
       }
       for (const q of made.values()) q.visible = q === g;
+      return true;
     },
   };
 }
