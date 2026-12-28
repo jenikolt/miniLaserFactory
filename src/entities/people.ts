@@ -10,6 +10,7 @@ import { Person, VIA, type Act, type P2 } from './person';
 import { fuse } from './fuse';
 import { label } from './label';
 import { rough } from './rough';
+import { forkWear, tone } from './wear';
 /** Куда отойти оператору, когда камера смотрит на его рабочее место в упор. */
 const ASIDE: Partial<Record<StationId | 'rest', { p: P2; face: number; pose: string[] }>> = {
   console: { p: [2.6, 1.6], face: 2.2, pose: ['console'] },
@@ -77,6 +78,7 @@ export class People implements Pick<Entities, 'operator'> {
     this.wheels = [node(m, 'wheelF'), node(m, 'wheelR')];
     this.forkY = this.forks.position.y;
     fuse(m, [], 1.5);
+    tone(m, forkWear);
     this.fork.position.set(FORK.x, 0, FORK.z);
     this.fork.rotation.y = FORK.yaw;
     finish.pusher = {
@@ -204,7 +206,14 @@ export class People implements Pick<Entities, 'operator'> {
   private recall(s: string) {
     if (s === 'rest' && this.f.on) this.f.goal = FORK.x;
   }
-  update(dt: number, t: number) {
+  /** hidden — виден музей: до конца идут только поход и жест оператора и работа упаковщицы с тележкой. */
+  update(dt: number, t: number, hidden = false) {
+    if (hidden) {
+      if (this.pushing) this.push();
+      if (this.hero.busy) this.hero.update(dt);
+      if (this.busy) this.packer.update(dt);
+      return;
+    }
     for (let i = this.after.length - 1; i >= 0; i--) {
       const a = this.after[i];
       if ((a.t -= dt) <= 0) {

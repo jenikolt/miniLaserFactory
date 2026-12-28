@@ -8,6 +8,7 @@ import { fuse } from './fuse';
 import { Rough, Track, dyn, eachMesh, lamp, node, paint, take, v3 } from './kit';
 import { rough } from './rough';
 import { ConsoleScreen } from './screen';
+import { slatWear, tone } from './wear';
 const BED = MACHINE.bed,
   OUT = MACHINE.out,
   CAB = MACHINE.cabin,
@@ -68,6 +69,7 @@ export class Machine implements Pick<Entities, 'machine'> {
     fuse(this.hood);
     this.table = dyn(put('table', BED[0], BED[1] - TEETH, BED[2]));
     fuse(this.table);
+    tone(this.table, slatWear);
     this.gantry = dyn(put('gantry', 0, RAIL, CAB.z));
     const car = take(ctx, 'head_car', rough(ctx, 'head_car'));
     this.gantry.add(car);
@@ -347,7 +349,8 @@ export class Machine implements Pick<Entities, 'machine'> {
     }
     this.chain.instanceMatrix.needsUpdate = true;
   }
-  update(dt: number, t: number) {
+  /** hidden — виден музей: голова и портал живут, лампы, завеса и экран пульта ждут возвращения. */
+  update(dt: number, t: number, hidden = false) {
     // холостой ход видно по скорости: голова приподнимается и плавно возвращается
     const dx = this.hx - this.lx,
       dy = this.hy - this.ly,
@@ -371,6 +374,7 @@ export class Machine implements Pick<Entities, 'machine'> {
       this.chainX = gx;
       this.layChain(gx);
     }
+    if (hidden) return this.scr.rest();
     // светофор
     const P = this.ctx.env.power,
       s = this.state,

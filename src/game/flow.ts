@@ -175,8 +175,9 @@ export class Game {
   private cutSheet(k = 1) {
     const { entities: e } = this.ctx,
       items = this.items,
-      p = this.program(items);
-    e.sheet.prepare({ shape: this.shape, items, plan: p, burn: 0.2, through: true });
+      p = this.program(items),
+      { heat, ox } = this.run.trial ?? { heat: 0.2, ox: 0 };
+    e.sheet.prepare({ shape: this.shape, items, plan: p, burn: Math.min(1, heat + ox * 0.4), through: true, heat, ox });
     e.sheet.advance(k < 1 ? p.total * k : p.total + 1, 0.03);
   }
   plan() {

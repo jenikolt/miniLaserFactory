@@ -54,7 +54,7 @@ export function trialStep(g: Game): StepView {
       await g.go('bed');
       await ui.fade(false, 250);
       await machine.hood(false);
-      sheet.prepare({ shape: part, items: [{ x: 0, y: 0 }], plan: p, burn: Math.min(1, r.heat + r.ox * 0.4), through: r.through });
+      sheet.prepare({ shape: part, items: [{ x: 0, y: 0 }], plan: p, burn: Math.min(1, r.heat + r.ox * 0.4), through: r.through, heat: r.heat, ox: r.ox });
       machine.tower('run');
       machine.screen({
         on: true,

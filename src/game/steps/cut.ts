@@ -155,7 +155,7 @@ export function cutStep(g: Game): StepView {
     const ok = await g.busy(async () => {
       void operator.go('console');
       sheet.put(g.spec);
-      sheet.prepare({ shape: g.shape, items, plan: program, burn: Math.min(1, res.heat + res.ox * 0.4), through: res.through });
+      sheet.prepare({ shape: g.shape, items, plan: program, burn: Math.min(1, res.heat + res.ox * 0.4), through: res.through, heat: res.heat, ox: res.ox });
       await machine.hood(false);
       machine.tower('run');
     });

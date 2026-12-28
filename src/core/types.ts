@@ -209,8 +209,8 @@ export interface Entities {
     fetch(s: SheetSpec): Promise<void>;
     /** Мгновенно положить лист или купон (для пробы: в кабину, угол листа x,y). */
     put(s: SheetSpec, o?: { coupon?: boolean; x?: number; y?: number }): void;
-    /** Подготовить рез: заготовка → каркас, детали, выпадающие обрезки, светящийся шов. burn 0..1 — нагар по краям; through=false — не прорезан. */
-    prepare(o: { shape: Shape; items: Item[]; plan: Plan; burn: number; through: boolean }): void;
+    /** Подготовить рез: заготовка → каркас, детали, выпадающие обрезки, светящийся шов. burn 0..1 — нагар по краям; through=false — не прорезан; heat и ox — нагрев и окисление из модели реза, от них побежалость. */
+    prepare(o: { shape: Shape; items: Item[]; plan: Plan; burn: number; through: boolean; heat?: number; ox?: number }): void;
     /** Продвинуть рез к моменту t программы; что вырезано за шаг. */
     advance(t: number, dt: number): ('slug' | 'part')[];
     /** Деталь i приподнялась углом и мешает голове (происшествие) или вернулась на место. */

@@ -32,6 +32,11 @@ export class ConsoleScreen {
   get on() {
     return this.s.on;
   }
+  /** Экран никому не виден: перерисуется в первом же кадре после возвращения. */
+  rest() {
+    this.wait = 0;
+    this.dirty = true;
+  }
   update(dt: number, power: number) {
     const lit = power > 0.55;
     if (lit !== this.lit) {

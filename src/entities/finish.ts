@@ -15,6 +15,7 @@ import { label } from './label';
 import { rough } from './rough';
 import { Sample } from './sample';
 import type { Truck } from './truck';
+import { boards } from './wear';
 type Spot = { x: number; y: number; z: number; yaw: number };
 /** Тележка с чистыми деталями: стоянка у шлифовки и место у ящика. */
 export const CART = { x: 3.4, z: 4.7, yaw: 0 },
@@ -91,6 +92,7 @@ export class Finish implements Pick<Entities, 'finish'> {
   private makeCrate() {
     const g = dyn(take(this.ctx, 'crate', rough(this.ctx, 'crate')));
     this.ctx.group('ship').add(g);
+    boards(g, 'wood', 19);
     fuse(g, ['wood']);
     this.tag.mesh.position.set(0, 0.285, 0.5555);
     g.add(this.tag.mesh);
@@ -543,9 +545,9 @@ export class Finish implements Pick<Entities, 'finish'> {
     this.cartObj.rotation.y = this.cart.yaw;
     this.crate.position.copy(this.crateAt);
   }
-  update(dt: number, t: number) {
+  update(dt: number, t: number, hidden = false) {
     this.place();
-    if (this.spin > 0) this.sample.belt(this.belt, t, this.spin);
+    if (this.spin > 0 && !hidden) this.sample.belt(this.belt, t, this.spin);
     this.cal.update(dt);
   }
 }

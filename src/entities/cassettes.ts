@@ -9,6 +9,7 @@ import type { Ctx, SheetSpec } from '../core/types';
 import { Rough, Track, dyn, eachMesh, node, take, v3 } from './kit';
 import { fuse } from './fuse';
 import { rough } from './rough';
+import { battered } from './wear';
 /** Полный вылет кассеты: лист целиком выходит из-под верхних ярусов. */
 export const PULL = 2.82;
 const N = 5,
@@ -105,6 +106,11 @@ export class Cassettes {
     rack.add(tags);
     this.cards = tags.geometry;
     this.cardX = (this.cards.attributes.position.array as Float32Array).slice();
+    // контейнер лома неподвижен и склеен со стеллажом: царапины на нём не стоят отдельного вызова отрисовки
+    const bin = take(ctx, 'scrap_bin', rough(ctx, 'scrap_bin'));
+    battered(ctx, bin);
+    bin.position.set(AT.scrap[0] - AT.rack[0], AT.scrap[1] - AT.rack[1], AT.scrap[2] - AT.rack[2]);
+    rack.add(bin);
     fuse(rack, [], 2.2);
     this.stock(DEFAULT);
   }

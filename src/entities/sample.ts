@@ -6,9 +6,17 @@ import type { Ctx, SheetSpec } from '../core/types';
 import type { CutResult, Shape } from '../game/schema';
 import { dyn } from './kit';
 import { partGeometry, thick } from './plate';
+import { TEMPER, temperWidth } from './seam';
 export class Sample {
   private g = dyn(new THREE.Group());
   private edge: THREE.MeshStandardMaterial;
+  private tint = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    name: 'heat-tint',
+  });
   private cv = document.createElement('canvas');
   private tex: THREE.CanvasTexture;
   constructor(
@@ -32,6 +40,8 @@ export class Sample {
     for (const c of [...this.g.children]) {
       c.removeFromParent();
       (c as THREE.Mesh).geometry?.dispose();
+      // матрицы капель грата — свой буфер; материалы и холст кромки служат следующей детали
+      (c as THREE.InstancedMesh).isInstancedMesh && (c as THREE.InstancedMesh).dispose();
     }
     if (!o) return;
     const d = thick(o.spec.t),
@@ -69,8 +79,18 @@ export class Sample {
     const P: number[] = [],
       C: number[] = [],
       I: number[] = [],
-      k = 0.12 + r.heat * 0.8,
-      W = 0.006 + r.heat * 0.02;
+      t = { burn: r.heat, heat: r.heat, ox: r.ox },
+      W = temperWidth(t) * 1.15,
+      k = 0.3 + 0.5 * Math.max(r.heat, r.ox),
+      // от кромки к чистому металлу; под кислородом у самой кромки тёмная окалина
+      dark = (c: number, a: number) => c + (0.033 - c) * r.ox * a,
+      row = [
+        [0, ...TEMPER[3].map(c => dark(c, 0.8)), k],
+        [0.28, ...TEMPER[2].map(c => dark(c, 0.55)), k],
+        [0.58, ...TEMPER[1], k * 0.85],
+        [1, ...TEMPER[0], 0],
+      ],
+      N = row.length;
     for (const ring of [s.outline, ...s.holes]) {
       const n = ring.length,
         b = P.length / 3,
@@ -85,22 +105,22 @@ export class Sample {
           l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1,
           nx = (-(c[1] - a[1]) / l) * side,
           ny = ((c[0] - a[0]) / l) * side;
-        P.push(p[0], d + 0.0008, -p[1], p[0] + nx * W, d + 0.0008, -(p[1] + ny * W));
-        C.push(0.25, 0.2, 0.34, k, 0.62, 0.4, 0.2, 0);
-        if (i < n) {
-          const q = b + i * 2;
-          I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3);
+        for (const [u, cr, cg, cb, al] of row) {
+          P.push(p[0] + nx * W * u, d + 0.0008, -(p[1] + ny * W * u));
+          C.push(cr, cg, cb, al);
         }
+        if (i < n)
+          for (let j = 0; j < N - 1; j++) {
+            const q = b + i * N + j;
+            I.push(q, q + 1, q + N, q + N, q + 1, q + N + 1);
+          }
       }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4));
     g.setIndex(I);
-    const m = new THREE.Mesh(
-      g,
-      new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, name: 'heat-tint' }),
-    );
+    const m = new THREE.Mesh(g, this.tint);
     m.renderOrder = 3;
     return m;
   }

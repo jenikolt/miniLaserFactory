@@ -25,7 +25,7 @@ export class Rough {
   /** y — нижняя грань. */
   box(mat: MatName, [w, h, d]: V3, [x, y, z]: V3, r = 0.012, rot?: V3) {
     const q = Math.min(r, w / 2.01, h / 2.01, d / 2.01);
-    return this.add(mat, q > 0.002 ? new RoundedBoxGeometry(w, h, d, 2, q) : new THREE.BoxGeometry(w, h, d), [x, y + h / 2, z], rot);
+    return this.add(mat, q > 0.002 ? new RoundedBoxGeometry(w, h, d, 1, q) : new THREE.BoxGeometry(w, h, d), [x, y + h / 2, z], rot);
   }
   cyl(mat: MatName, [rt, rb, h, seg = 18]: [number, number, number, number?], [x, y, z]: V3, rot?: V3) {
     return this.add(mat, new THREE.CylinderGeometry(rt, rb, h, seg), [x, y + h / 2, z], rot);

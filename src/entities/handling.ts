@@ -7,13 +7,13 @@ import { Batch } from './batch';
 import { PULL, type Cassettes } from './cassettes';
 import { Crane, TRAVEL } from './crane';
 import type { Finish } from './finish';
-import { Rough, Track, take, v3 } from './kit';
+import { Rough, Track, v3 } from './kit';
 import type { Machine } from './machine';
 import { Plate } from './plate';
-import { rough } from './rough';
 const BED = MACHINE.bed,
   /** Сколько каркасов помещается в контейнер, потом его увозят и ставят пустой. */
   FULL = 5;
+type Prepare = Parameters<Entities['sheet']['prepare']>[0] & { heat?: number; ox?: number };
 export class Handling implements Pick<Entities, 'sheet'> {
   plate: Plate | null = null;
   batch: Batch | null = null;
@@ -24,7 +24,6 @@ export class Handling implements Pick<Entities, 'sheet'> {
   private tipK: number[] = [];
   private tips = new Track();
   private lastX = 1e9;
-  private bin: THREE.Group;
   private heap: Plate[] = [];
   private fill = 1;
   private home: THREE.Group;
@@ -36,9 +35,6 @@ export class Handling implements Pick<Entities, 'sheet'> {
     private finish: Finish,
   ) {
     this.home = ctx.group('machine');
-    this.bin = take(ctx, 'scrap_bin', rough(ctx, 'scrap_bin'));
-    this.bin.position.set(...AT.scrap);
-    ctx.group('storage').add(this.bin);
     finish.onLeave = i => this.plate?.release(i);
     this.bed();
   }
@@ -118,13 +114,14 @@ export class Handling implements Pick<Entities, 'sheet'> {
       this.follow();
       this.ctx.shadowsDirty();
     },
-    prepare: o => {
+    // heat и ox порознь приходят от игры; нет их — след судим по общему нагару
+    prepare: (o: Prepare) => {
       if (!this.plate) this.sheet.put({ mat: 'steel', t: 2 });
       const p = this.plate!;
       this.dropBatch();
       this.cut.clear();
       this.tipK = o.items.map(() => 0);
-      p.prepare(o.shape, o.items, o.plan, o.burn, o.through);
+      p.prepare(o.shape, o.items, o.plan, { burn: o.burn, heat: o.heat ?? o.burn, ox: o.ox ?? 0 }, o.through);
       this.batch = new Batch(this.ctx, this.home, o.shape, o.items, p.d, p.mat, o.burn);
       this.finish.batch = p.coupon ? null : this.batch;
       this.follow();

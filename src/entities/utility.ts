@@ -87,14 +87,14 @@ export class Utility implements Pick<Entities, 'utility'> {
       for (const v of this.valves) v.to = (v.key === 'oxygen' && g === 'o2') || (v.key === 'nitrogen' && g === 'n2') ? 1 : 0;
     },
   };
-  update(dt: number, t: number) {
+  update(dt: number, t: number, hidden = false) {
     const P = this.ctx.env.power;
     // вне поворота рукоять показывает, есть ли питание; вертикально — включено
     if (!this.turning) this.leverK = this.ctx.env.powerTo > 0.3 ? 1 : 0;
     if (this.lever) this.lever.rotation.z = this.leverA - (1 - this.leverK) * 1.57;
     if (this.fan) {
       this.fanV = damp(this.fanV, this.state.chiller && P > 0.3 ? 13 : 0, 1.1, dt);
-      if (this.fanV > 0.02) this.fan.rotation.y += this.fanV * dt;
+      if (this.fanV > 0.02 && !hidden) this.fan.rotation.y += this.fanV * dt;
     }
     this.led.emissiveIntensity = damp(this.led.emissiveIntensity, this.state.source ? P * (1.7 + 0.5 * Math.sin(t * 2.2)) : 0, 6, dt);
     for (const k in this.needles) {

@@ -4,6 +4,7 @@ import { COUPON, SHEET } from '../core/layout';
 import { rng } from '../core/anim';
 import type { Ctx, SheetSpec } from '../core/types';
 import type { Item, Plan, Pt, Shape } from '../game/schema';
+import { SEAM_W, onSheet, rolledMat, seamMesh, seamState, type Trace } from './seam';
 /** Толщина листа в сцене: чуть больше настоящей, чтобы 1 и 10 мм различались глазом. */
 export const thick = (t: number) => 0.01 + t * 0.0042;
 type Ring = new () => THREE.Path;
@@ -39,6 +40,22 @@ interface Fall {
   z: number;
 }
 const M = new THREE.Matrix4();
+/** Кривизна ломаной в точке b, 1/м: плюс — поворот влево. Острый угол не в счёт: там лента просто ломается. */
+function bend(a: Pt, b: Pt, c: Pt) {
+  const ux = b[0] - a[0],
+    uy = b[1] - a[1],
+    vx = c[0] - b[0],
+    vy = c[1] - b[1],
+    k = Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+  return Math.abs(k) > 0.8 ? 0 : (2 * k) / (Math.hypot(ux, uy) + Math.hypot(vx, vy) || 1);
+}
+/** Точка внутри контура (чётность пересечений). */
+function inside(r: Pt[], x: number, y: number) {
+  let q = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++)
+    if (r[i][1] > y !== r[j][1] > y && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) q = !q;
+  return q;
+}
 export class Plate {
   /** Начало в середине нижней грани, местная ось Z — вверх. */
   readonly root = new THREE.Group();
@@ -56,13 +73,15 @@ export class Plate {
   private base: Float32Array;
   private slugs: THREE.InstancedMesh[] = [];
   private kerf: THREE.Mesh | null = null;
-  private ranges: [number, number][][] = [];
-  private u = { uT: { value: -1 }, uBurn: { value: 0.2 }, uRest: { value: 0 }, uFrom: { value: 0 } };
+  /** Отрезки шва каждой детали: первая и последняя вершины, номер отверстия или −1. */
+  private ranges: [number, number, number][][] = [];
+  private u = seamState();
+  private shape: Shape | null = null;
   private falling: Fall[] = [];
   private seg = 0;
   private fresh = false;
   constructor(
-    ctx: Ctx,
+    private ctx: Ctx,
     readonly spec: SheetSpec,
     readonly coupon = false,
   ) {
@@ -90,9 +109,10 @@ export class Plate {
     return this.plan !== null;
   }
   /** Заготовка превращается в каркас; детали хранит Batch, здесь — отверстия под них, обрезки и шов. */
-  prepare(shape: Shape, items: Item[], plan: Plan, burn: number, through: boolean) {
+  prepare(shape: Shape, items: Item[], plan: Plan, trace: Trace, through: boolean) {
     this.reset();
     this.plan = plan;
+    this.shape = shape;
     this.items = items;
     this.through = through;
     this.body.geometry.dispose();
@@ -108,7 +128,11 @@ export class Plate {
     this.body = this.solid(ext(s, this.d));
     this.base = (this.body.geometry.attributes.position.array as Float32Array).slice();
     this.slugs = shape.holes.map(c => {
-      const m = new THREE.InstancedMesh(ext(poly(c, THREE.Shape), this.d), this.mat, items.length);
+      const m = new THREE.InstancedMesh(
+        onSheet(ext(poly(c, THREE.Shape), this.d), items),
+        rolledMat(this.mat, this.ctx.quality.level),
+        items.length,
+      );
       m.receiveShadow = true;
       m.frustumCulled = false;
       items.forEach((it, i) => m.setMatrixAt(i, M.makeTranslation(it.x, it.y, 0)));
@@ -116,10 +140,11 @@ export class Plate {
       return m;
     });
     this.kerf = this.ribbon(plan, items.length);
-    this.u.uBurn.value = burn;
+    this.u.uBurn.value.set(trace.burn, trace.heat, trace.ox);
     this.root.add(this.kerf);
   }
-  private reset() {
+  /** Обрезки и шов принадлежат листу: освобождаем их сетки. Материалы общие. */
+  private strip() {
     for (const m of this.slugs) {
       m.removeFromParent();
       m.geometry.dispose();
@@ -128,18 +153,20 @@ export class Plate {
     if (this.kerf) {
       this.kerf.removeFromParent();
       this.kerf.geometry.dispose();
-      (this.kerf.material as THREE.Material).dispose();
     }
     this.slugs = [];
     this.kerf = null;
     this.falling = [];
+  }
+  private reset() {
+    this.strip();
     this.seg = 0;
     this.u.uT.value = -1;
     this.u.uRest.value = this.u.uFrom.value = 0;
   }
   /** Лента вдоль траектории: по времени реза шейдер открывает её и остужает. */
   private ribbon(plan: Plan, parts: number) {
-    const W = 0.034,
+    const W = SEAM_W,
       P: number[] = [],
       S: number[] = [],
       T: number[] = [],
@@ -159,9 +186,13 @@ export class Plate {
           x = (c[0] - a[0]) / l,
           y = (c[1] - a[1]) / l,
           t = s.t0 + (s.t1 - s.t0) * (s.cum[i] / L);
+        // на внутренней стороне дуги лента не шире радиуса, иначе она складывается сама на себя
+        const turn = i && i < n - 1 ? bend(p[i - 1], p[i], p[i + 1]) : i ? bend(p[i - 1], p[i], p[1]) : bend(p[n - 2], p[0], p[1]),
+          fit = Math.abs(turn) > 1e-3 ? Math.min(1, 0.92 / (Math.abs(turn) * W)) : 1;
         for (const q of [-1, 1]) {
-          P.push(p[i][0] - y * W * q, p[i][1] + x * W * q, z);
-          S.push(q);
+          const u = q * turn > 0 ? q * fit : q;
+          P.push(p[i][0] - y * W * u, p[i][1] + x * W * u, z);
+          S.push(u);
           T.push(t);
         }
         if (i) {
@@ -169,41 +200,14 @@ export class Plate {
           I.push(k - 2, k - 1, k, k, k - 1, k + 1);
         }
       }
-      this.ranges[s.part]?.push([b * 3, P.length]);
+      this.ranges[s.part]?.push([b, P.length / 3, s.hole]);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 1));
     g.setAttribute('aT', new THREE.Float32BufferAttribute(T, 1));
     g.setIndex(I);
-    const m = new THREE.Mesh(
-      g,
-      new THREE.ShaderMaterial({
-        uniforms: this.u,
-        transparent: true,
-        depthWrite: false,
-        premultipliedAlpha: true,
-        side: THREE.DoubleSide,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-        vertexShader:
-          'attribute float aS,aT; varying float vS,vT; void main(){ vS=aS; vT=aT; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-        fragmentShader: `uniform float uT,uBurn,uRest,uFrom; varying float vS,vT; void main(){
-          float age=uT-vT; if(age<0.) discard; if(vT<uFrom) age+=uRest;
-          float s=abs(vS), hot=exp(-age*1.5), core=1.-smoothstep(.1,.2,s), halo=pow(1.-s,2.);
-          vec3 h=mix(vec3(1.,.2,.02),vec3(1.,.8,.45),hot)*hot;
-          float a=clamp(core*.88+halo*uBurn*.75,0.,1.);
-          vec3 burn=mix(vec3(.02,.018,.02),vec3(.09,.05,.07),halo*uBurn);
-          gl_FragColor=vec4(burn*a+h*(core*3.2+halo*.9),a);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`,
-      }),
-    );
-    m.frustumCulled = false;
-    m.renderOrder = 2;
-    return m;
+    return seamMesh(g, this.u);
   }
   /** Продвинуть рез до момента t; cut(i) — деталь i отделилась. */
   advance(t: number, cut: (i: number) => void): ('slug' | 'part')[] {
@@ -216,18 +220,55 @@ export class Plate {
     while (this.seg < S.length && S[this.seg].t1 <= t + 1e-6) {
       const s = S[this.seg++];
       if (s.k !== 'cut' || !this.through) continue;
-      if (s.hole >= 0) this.falling.push({ part: s.part, hole: s.hole, v: 0, z: 0 });
-      else cut(s.part);
+      if (s.hole >= 0) {
+        this.falling.push({ part: s.part, hole: s.hole, v: 0, z: 0 });
+        this.release(s.part, s.hole);
+      } else cut(s.part);
       out.push(s.hole >= 0 ? 'slug' : 'part');
     }
     return out;
   }
-  /** Деталь забрали: гасим её отрезок шва, чтобы он не висел в воздухе. */
-  release(i: number) {
-    if (!this.kerf || !this.ranges[i]) return;
-    const a = this.kerf.geometry.attributes.position as THREE.BufferAttribute;
-    for (const [f, t] of this.ranges[i]) (a.array as Float32Array).fill(0, f, t);
-    a.needsUpdate = true;
+  /** Деталь забрали или обрезок выпал: половина шва над пустотой уходит, кайма на металле остаётся. */
+  release(i: number, hole = -1) {
+    const it = this.items[i];
+    if (!this.kerf || !this.ranges[i] || !it || !this.shape) return;
+    const g = this.kerf.geometry.attributes,
+      p = g.position as THREE.BufferAttribute,
+      s = g.aS as THREE.BufferAttribute,
+      ring = hole < 0 ? this.shape.outline : this.shape.holes[hole];
+    for (const [f, t, h] of this.ranges[i]) {
+      if (hole >= 0 && h !== hole) continue;
+      let ex = NaN,
+        ey = 0;
+      // с конца: врезка целиком над пустотой стягивается в точку, где она вышла на контур
+      for (let v = t - 2; v >= f; v -= 2) {
+        const sa = s.getX(v),
+          sb = s.getX(v + 1),
+          w = sb - sa;
+        // эта точка уже стянута раньше
+        if (w < 1e-4) continue;
+        const x = (p.getX(v) * sb - p.getX(v + 1) * sa) / w,
+          y = (p.getY(v) * sb - p.getY(v + 1) * sa) / w,
+          nx = ((p.getX(v + 1) - p.getX(v)) / w) * 0.25,
+          ny = ((p.getY(v + 1) - p.getY(v)) / w) * 0.25,
+          a = inside(ring, x - nx - it.x, y - ny - it.y),
+          b = inside(ring, x + nx - it.x, y + ny - it.y),
+          all = a && b;
+        if (!all || Number.isNaN(ex)) {
+          ex = x;
+          ey = y;
+        }
+        for (const [k, q] of [
+          [v, a],
+          [v + 1, b],
+        ] as const)
+          if (q) {
+            p.setXY(k, all ? ex : x, all ? ey : y);
+            s.setX(k, 0);
+          }
+      }
+    }
+    p.needsUpdate = s.needsUpdate = true;
   }
   /** Точка листа под изгибом: края между присосками свисают. */
   private sag(x: number, y: number, k: number) {
@@ -265,7 +306,11 @@ export class Plate {
       a[i + 2] = b[i + 2] + (z + 0.1) * k;
     }
     p.needsUpdate = true;
-    if (k >= 1) this.body.geometry.computeVertexNormals();
+    if (k >= 1) {
+      this.body.geometry.computeVertexNormals();
+      // в контейнере от листа нужен один каркас
+      this.strip();
+    }
   }
   update(dt: number) {
     // рез стоит — шов продолжает остывать

@@ -7,6 +7,7 @@ import type { Ctx } from '../core/types';
 import { dyn, node, take, wrap } from './kit';
 import { rough } from './rough';
 import { fuse } from './fuse';
+import { reflective, stripe, tone } from './wear';
 export type P2 = [number, number];
 /** Суставы: плечи (вперёд, в сторону), локти, бёдра, колени, корпус, голова, подъём таза. Вперёд — плюс. */
 export const J = {
@@ -76,7 +77,18 @@ export class Person {
     this.root.add(m);
     for (const k of ['body', 'head', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR']) this.n[k] = node(m, k);
     this.hip = this.n.body.position.y || 0.46;
+    // спецовка кладовщика: полосы на груди, рукавах и голенях; у оператора они есть в модели
+    if (model === 'storeman')
+      for (const [k, y] of [
+        ['body', 0.25],
+        ['armL', -0.12],
+        ['armR', -0.12],
+        ['shinL', -0.11],
+        ['shinR', -0.11],
+      ] as const)
+        stripe(ctx, this.n[k], 'green', y, y + 0.034, 'white');
     fuse(m, [], 1.5);
+    if (model === 'storeman' || model === 'operator') tone(m, reflective);
     parent.add(this.root);
   }
   node(n: string) {
@@ -84,6 +96,10 @@ export class Person {
   }
   get walking() {
     return this.way.length > 0;
+  }
+  /** Идёт, тормозит или доделывает жест со сроком. */
+  get busy() {
+    return this.walking || this.left !== Infinity || this.v > 0.02;
   }
   place(x: number, z: number, face: number, at?: string) {
     this.finish();

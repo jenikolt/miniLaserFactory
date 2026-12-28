@@ -63,13 +63,11 @@ export class Crane {
     // витой шланг вакуума вдоль троса: растягивается вместе с подъёмом
     const turns = 11,
       pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= turns * 10; i++) {
-      const f = (i / 10) * Math.PI * 2;
-      pts.push(new THREE.Vector3(Math.cos(f) * 0.055, -i / (turns * 10), Math.sin(f) * 0.055));
+    for (let i = 0; i <= turns * 7; i++) {
+      const f = (i / 7) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(f) * 0.055, -i / (turns * 7), Math.sin(f) * 0.055));
     }
-    this.hose = dyn(
-      new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 10, 0.012, 5), ctx.mats.get('hoseBlue')),
-    );
+    this.hose = dyn(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 7, 0.012, 5), ctx.mats.get('hoseBlue')));
     this.hose.castShadow = true;
     R.add(this.hose);
     ctx.taps.add({
