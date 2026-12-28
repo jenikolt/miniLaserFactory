@@ -157,16 +157,22 @@ try {
         cash: __mlf.ctx.game.save.cash,
         rows: [...document.querySelectorAll('#body dl div')].map(e => [
           e.querySelector('dt').textContent,
-          +e.querySelector('dd').textContent.replace('−', '-').replace(/[^\d-]/g, ''),
+          +e
+            .querySelector('dd')
+            .textContent.replace('−', '-')
+            .replace(/[^\d-]/g, ''),
         ]),
       }));
     };
-    const off = await measure(0.4, 'Отдать со скидкой'),
+    const off = await measure(0.4, 'Отдать: −2'),
       fit = await measure(undefined, 'Принять партию'),
       cut = off.rows.find(r => r[0].startsWith('Скидка за размер'));
     must(cut?.[1] < 0 && !fit.rows.some(r => r[0].startsWith('Скидка')), `размер вне допуска: скидка ${cut?.[1]} ₽`);
     for (const r of [off, fit])
-      must(r.rows.slice(0, -1).reduce((s, q) => s + q[1], 0) === r.rows.at(-1)[1] && r.cash === 20000 + r.rows.at(-1)[1], 'строки сходятся с кассой');
+      must(
+        r.rows.slice(0, -1).reduce((s, q) => s + q[1], 0) === r.rows.at(-1)[1] && r.cash === 20000 + r.rows.at(-1)[1],
+        'строки сходятся с кассой',
+      );
   } else {
     const state = () =>
         get(() => {
@@ -184,7 +190,10 @@ try {
         await pause(900);
         await run(0.3);
         const s = await state();
-        must(s.dark === 0 && (s.studio === 1) === s.pose.startsWith('x') && s.hall === (s.studio === 0) && ok(s), `${text}: ${JSON.stringify(s)}`);
+        must(
+          s.dark === 0 && (s.studio === 1) === s.pose.startsWith('x') && s.hall === (s.studio === 0) && ok(s),
+          `${text}: ${JSON.stringify(s)}`,
+        );
       },
       key = k => p.keyboard.press(k);
     await key('Escape');
@@ -269,7 +278,8 @@ try {
     await key('KeyX');
     await run(0.5);
     await (await menu()).click();
-    for (let i = 0; i < 60 && !(await p.locator('#foot button', { hasText: 'К работе' }).count()); i++) await p.locator('#foot button').last().click();
+    for (let i = 0; i < 60 && !(await p.locator('#foot button', { hasText: 'К работе' }).count()); i++)
+      await p.locator('#foot button').last().click();
     await click('К работе');
     await run(0.5);
     must((await keep()) === was && (await title()) === 'Всё готово к резу', 'экскурсия до конца: заказ прежний');
@@ -305,7 +315,13 @@ try {
     await get(() => localStorage.setItem('mlf:quality', '1.5'));
     await open('quality=abc', false);
     must((await level()) === (a.touch ? '1,2048,true' : '2,4096,true'), 'мусор в адресе и настройках: авто');
-    await p.addInitScript(() => Object.defineProperty(window, 'localStorage', { get: () => { throw new Error('закрыто'); } }));
+    await p.addInitScript(() =>
+      Object.defineProperty(window, 'localStorage', {
+        get: () => {
+          throw new Error('закрыто');
+        },
+      }),
+    );
     await open('quality=0');
     must((await level()) === '0,1024,true' && (await title()) === 'Выберите заказ', 'без хранилища игра запускается');
   }

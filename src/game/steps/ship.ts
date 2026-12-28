@@ -38,7 +38,7 @@ export function shipStep(g: Game): StepView {
       report = camReport(shape, items, run.cam, order.mat, order.t, plan(shape, items).cutLen),
       { stars: n, lines, total } = invoice(run, report),
       short = save.cash + total < 0,
-      lost = run.loss + (run.misfit === null ? 0 : SIZE_LOSS);
+      lost = [run.loss > 0 && `${run.loss} за решения при резе`, run.misfit !== null && `${SIZE_LOSS} за размер`].filter(q => !!q);
     save.cash = settleCash(save.cash, total);
     save.done++;
     if (order.id !== 'own') save.stars[order.id] = Math.max(save.stars[order.id] ?? 0, n);
@@ -69,7 +69,7 @@ export function shipStep(g: Game): StepView {
           ['Прибыль', `${total < 0 ? '−' : ''}${fmt(Math.abs(total))} ₽`, 'total'],
         ]),
         short && text('Денег в кассе не хватило. Недостачу цех простил, касса пуста.', 'dim'),
-        lost > 0 && text(`Снято баллов за решения по ходу смены: ${lost}.`, 'dim'),
+        lost.length > 0 && text(`Снято баллов: ${lost.join(', ')}.`, 'dim'),
         open.length > 0 && text('Почитать по теме', 'lab'),
         ...open.map(c => btn(c!.title, () => ui.card(c!.id), 'cardrow')),
       ],

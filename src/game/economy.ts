@@ -30,6 +30,10 @@ export const wallPower = (p: number) => p / 0.38 + 14;
 export const SIZE_OFF = 0.2;
 export const SIZE_LOSS = 20;
 const tens = (x: number) => Math.round(x / 10) * 10;
+/** Оплата при такой оценке кромки, ₽. */
+export const payFor = (o: Order, score: number) => (score >= o.edge ? o.pay : tens(o.pay * (0.45 + (0.45 * score) / Math.max(1, o.edge))));
+/** Скидка за размер вне допуска, ₽. */
+export const sizeCut = (pay: number) => Math.max(10, tens(pay * SIZE_OFF));
 
 /** Калькуляция заказа: оплата, металл, газ, электричество, расходники, потери. extra — потери от происшествий и повторных проб, ₽; misfit — ошибка размера, с которой партию отдали, мм. */
 export function bill(
@@ -53,7 +57,7 @@ export function bill(
     hours = (cutting + idle) / 3600,
     gas = gasFlow(bestNozzle(o.mat, o.t).d, set.bar) * (cutting / 3600) * GAS_PRICE[set.g],
     ok = res.score >= o.edge,
-    pay = ok ? o.pay : tens(o.pay * (0.45 + (0.45 * res.score) / Math.max(1, o.edge))),
+    pay = payFor(o, res.score),
     lines: BillLine[] = [
       { name: 'Оплата заказа', sum: pay, note: ok ? 'кромка принята' : `скидка: просили кромку от ${o.edge}, вышло ${res.score}` },
       ...(misfit === null
@@ -61,7 +65,7 @@ export function bill(
         : [
             {
               name: 'Скидка за размер',
-              sum: -Math.max(10, tens(pay * SIZE_OFF)),
+              sum: -sizeCut(pay),
               note: `${Math.round(SIZE_OFF * 100)} %, деталь ${misfit > 0 ? 'больше' : 'меньше'} на ${Math.abs(misfit).toFixed(2).replace('.', ',')} мм при допуске ±${String(o.tol).replace('.', ',')}`,
             },
           ]),

@@ -9,7 +9,9 @@ const src = fileURLToPath(new URL('../src/', import.meta.url));
 const names = ['data', 'sim', 'geo', 'parts', 'orders', 'texts', 'incidents', 'economy', 'cards', 'tour', 'ledger', 'state'];
 const out = await build({
   stdin: {
-    contents: names.map(n => `export * as ${n} from './${n}';`).join('\n') + `\nexport * as layout from '../core/layout';\nexport * as quality from '../core/quality';`,
+    contents:
+      names.map(n => `export * as ${n} from './${n}';`).join('\n') +
+      `\nexport * as layout from '../core/layout';\nexport * as quality from '../core/quality';`,
     resolveDir: src + 'game',
   },
   bundle: true,
@@ -339,7 +341,11 @@ test('происшествие: последствия одни при любо�
   let s = ready('fish');
   L.beginJob(s);
   s = reload(s);
-  assert.deepEqual(L.pending(s.run.job).map(i => i.id), ['tip'], 'до ответа вопрос остаётся');
+  assert.deepEqual(
+    L.pending(s.run.job).map(i => i.id),
+    ['tip'],
+    'до ответа вопрос остаётся',
+  );
   assert.equal(L.resumeAt(s.run.job), 0);
   assert.ok(!L.answer(s, 'tip', 'нет такого'));
   assert.ok(L.answer(s, 'tip', 'go'));
@@ -361,7 +367,10 @@ test('две остановки: замена стекла не меняет н�
   L.answer(s, a, L.pending(s.run.job)[0].choices.find(c => c.good).key);
   s = reload(s);
   L.beginJob(s);
-  assert.deepEqual(L.pending(s.run.job).map(i => i.id), [b]);
+  assert.deepEqual(
+    L.pending(s.run.job).map(i => i.id),
+    [b],
+  );
   L.answer(s, b, L.pending(s.run.job)[0].choices.find(c => c.good).key);
   assert.equal(s.head.glass, 0);
   assert.deepEqual(lose(s.run), [0, 900]);
@@ -374,7 +383,10 @@ test('новый лист после брака: свой журнал, преж
   s.run.accepted = true;
   L.scrapSheet(s.run, 5000);
   assert.ok(s.run.job === null && s.run.misfit === null && !s.run.accepted);
-  assert.deepEqual(L.beginJob(s).stops.map(q => q.choice), [undefined]);
+  assert.deepEqual(
+    L.beginJob(s).stops.map(q => q.choice),
+    [undefined],
+  );
   assert.deepEqual(lose(s.run), [14, 6400]);
 });
 test('прежнее сохранение без журнала: деньги и баллы не тронуты', () => {

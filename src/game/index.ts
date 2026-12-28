@@ -86,10 +86,17 @@ export function createGame(ctx: Ctx): Part {
     openMuseum(g, step() === 'trial' ? 'xCut' : step() === 'head' ? 'xHead' : 'xSource', resume);
   };
   hooks.nav.journal = () => openJournal(ctx, ui);
-  hooks.nav.menu = () => openMenu(
+  hooks.nav.menu = () =>
+    openMenu(
       g,
       tour,
-      endTour ? 'Вы уже на экскурсии.' : g.cutter.running ? 'Экскурсия подождёт: станок не оставляют без присмотра.' : g.locked ? 'Секунду, идёт работа.' : '',
+      endTour
+        ? 'Вы уже на экскурсии.'
+        : g.cutter.running
+          ? 'Экскурсия подождёт: станок не оставляют без присмотра.'
+          : g.locked
+            ? 'Секунду, идёт работа.'
+            : '',
     );
   const night = (n: number) => {
     ctx.env.nightTo = n;
@@ -128,12 +135,22 @@ export function createGame(ctx: Ctx): Part {
             : 'Денег на заказ ещё не потратили, касса не изменится.',
         ),
         lost > g.save.cash ? el('p', 'dim', 'Денег в кассе меньше, поэтому недостачу цех простит.') : '',
-        el('p', 'dim', 'Оплаты и звёзд не будет. Новое стекло и настройка головы останутся.'),
-        btn('Отказаться', () => {
-          ui.closeModal();
-          g.cancel();
-        }),
-        btn('Работать дальше', () => ui.closeModal(), 'ghost'),
+        el(
+          'p',
+          'dim',
+          g.run.extra.some(l => l.name === 'Защитное стекло')
+            ? 'Оплаты и звёзд не будет. Новое стекло и настройка головы останутся.'
+            : 'Оплаты и звёзд не будет. Настройка головы останется.',
+        ),
+        btn('Работать дальше', () => ui.closeModal()),
+        btn(
+          'Отказаться',
+          () => {
+            ui.closeModal();
+            g.cancel();
+          },
+          'ghost',
+        ),
       ].filter(q => typeof q !== 'string'),
     });
   };
@@ -143,9 +160,7 @@ export function createGame(ctx: Ctx): Part {
       title: 'Ход смены',
       body: [
         el('ol', 'steplist', ...STEPS.map((s, i) => el('li', i < now ? 'past' : i === now ? 'now' : '', el('b', '', s.name), s.why))),
-        ...(g.save.run && now < g.index('cut') && !g.locked
-          ? [btn('Отказаться от заказа', refuse, 'link')]
-          : []),
+        ...(g.save.run && now < g.index('cut') && !g.locked ? [btn('Отказаться от заказа', refuse, 'link')] : []),
       ],
     });
   };

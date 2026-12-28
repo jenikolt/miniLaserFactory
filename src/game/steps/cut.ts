@@ -33,10 +33,11 @@ export function cutStep(g: Game): StepView {
         text(
           past
             ? 'Лист уже начат. Станок продолжит с места последней остановки, ваши решения в силе.'
-            : 'Программа запущена, но до первой остановки не дошла. Станок пройдёт лист с начала.',
+            : 'Страница закрылась, и станок встал. Лист пройдём с начала, за это ничего не спишут.',
         ),
         view.el,
-        text(`${past ? `Готово ${cut} из ${order.n}. ` : ''}Режим прежний: ${fmt(run.set.p, 1)} кВт, ${fmt(run.set.v, 1)} м/мин.`, 'dim'),
+        past ? text(`Готово ${cut} из ${order.n}.`) : null,
+        text(`Режим прежний: ${fmt(run.set.p, 1)} кВт, ${fmt(run.set.v, 1)} м/мин.`, 'dim'),
       ],
       foot: [btn('Продолжить рез', () => void start())],
     });
@@ -155,7 +156,15 @@ export function cutStep(g: Game): StepView {
     const ok = await g.busy(async () => {
       void operator.go('console');
       sheet.put(g.spec);
-      sheet.prepare({ shape: g.shape, items, plan: program, burn: Math.min(1, res.heat + res.ox * 0.4), through: res.through, heat: res.heat, ox: res.ox });
+      sheet.prepare({
+        shape: g.shape,
+        items,
+        plan: program,
+        burn: Math.min(1, res.heat + res.ox * 0.4),
+        through: res.through,
+        heat: res.heat,
+        ox: res.ox,
+      });
       await machine.hood(false);
       machine.tower('run');
     });

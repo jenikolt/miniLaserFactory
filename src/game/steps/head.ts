@@ -110,21 +110,23 @@ export function headStep(g: Game): StepView {
               : head.glass > 0.55
                 ? 'Нагар въелся. Такое стекло меняют.'
                 : `Загрязнение ${fmt(head.glass * 100)} %. Протрите пятна салфеткой.`);
+      const fresh = btn(
+        `Поставить новое стекло, ${fmt(GLASS_PRICE)} ₽`,
+        () => {
+          head.glass = 0;
+          g.spend('Защитное стекло', GLASS_PRICE);
+          ctx.audio.play('nozzle');
+          show();
+          draw();
+        },
+        'ghost',
+      );
+      // новое стекло второй раз не продают
+      fresh.disabled = head.glass === 0;
       say();
       return [
         text('Стекло прикрывает линзы от брызг. Пятно греется под лучом, и фокус уплывает.'),
         m,
-        btn(
-          `Поставить новое стекло, ${fmt(GLASS_PRICE)} ₽`,
-          () => {
-            head.glass = 0;
-            g.spend('Защитное стекло', GLASS_PRICE);
-            ctx.audio.play('nozzle');
-            show();
-            draw();
-          },
-          'ghost',
-        ),
         glassPad(head.glass, left => {
           head.glass = left;
           if (Math.random() < 0.12) ctx.audio.play('glassWipe', { gain: 0.6 });
@@ -132,6 +134,7 @@ export function headStep(g: Game): StepView {
           show();
           refresh();
         }),
+        fresh,
       ];
     },
     center: () => {
@@ -192,7 +195,7 @@ export function headStep(g: Game): StepView {
     ui.panel({
       title: 'Режущая голова',
       step: g.index('head'),
-      body: [text(STEP_TEXT.head.lead, 'dim'), tabs(), ...body[tab]()],
+      body: [tab === 'glass' ? null : text(STEP_TEXT.head.lead, 'dim'), tabs(), ...body[tab]()],
       foot: [foot],
     });
     refresh();

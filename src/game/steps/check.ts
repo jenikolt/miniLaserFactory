@@ -5,7 +5,7 @@ import { MATERIALS } from '../data';
 import { STEP_TEXT } from '../texts';
 import { btn, el, fmt } from '../../ui/dom';
 import { edge } from '../../ui/draw';
-import { SIZE_OFF } from '../economy';
+import { payFor, SIZE_LOSS, sizeCut } from '../economy';
 import { charge, scrapSheet } from '../ledger';
 import { slider, table, text } from '../../ui/kit';
 /** Контроль: снять грат, свести губки штангенциркуля, решить судьбу партии. */
@@ -54,7 +54,8 @@ export function checkStep(g: Game): StepView {
     void operator.go('qc');
     finish.show({ shape: g.shape, spec: g.spec, result: { ...res, dross: 0 } });
     finish.caliper(0);
-    const out = el('div', 'readout', '— мм', el('small', '', `по чертежу ${fmt(nominal, 2)} ±${fmt(order.tol, 2)}`)),
+    const lead = text(STEP_TEXT.check.lead, 'dim'),
+      out = el('div', 'readout', '— мм', el('small', '', `по чертежу ${fmt(nominal, 2)} ±${fmt(order.tol, 2)}`)),
       verdict = el('div'),
       squeeze = slider({
         name: 'Губки штангенциркуля',
@@ -74,7 +75,10 @@ export function checkStep(g: Game): StepView {
           decide();
         },
       });
+    const off = sizeCut(payFor(order, Math.max(0, res.score - run.loss))),
+      sheet = Math.round((2.6 * 1.4 * order.t * MATERIALS[order.mat].rho * MATERIALS[order.mat].price) / 10) * 10;
     const decide = () => {
+      lead.remove();
       ctx.audio.play(fits ? 'good' : 'bad');
       const e = size - nominal;
       verdict.replaceChildren(
@@ -83,6 +87,7 @@ export function checkStep(g: Game): StepView {
             ? 'В допуске. Партию можно отдавать.'
             : `Деталь ${e > 0 ? 'больше' : 'меньше'} на ${fmt(Math.abs(e), 2)} мм. Поправка на ширину щели была ${fmt(run.cam.comp, 2)}, а нужна ${fmt(res.kerf / 2, 2)}.`,
         ),
+        fits ? '' : text(`Заказчик возьмёт и так, но снимет ${SIZE_LOSS} баллов. На новом листе поправка уже будет верной.`),
         table([
           ['Конусность кромки', fmt(res.taper, 2) + ' мм'],
           ['Ширина щели', fmt(res.kerf, 2) + ' мм'],
@@ -94,21 +99,25 @@ export function checkStep(g: Game): StepView {
           ? [btn('Принять партию', () => g.open('ship'))]
           : [
               btn(
-                `Отдать со скидкой ${Math.round(SIZE_OFF * 100)} %`,
+                `Отдать: −${fmt(off)}\u00a0₽`,
                 () => {
                   run.misfit = size - nominal;
                   g.open('ship');
                 },
-                'ghost',
+                off > sheet ? 'ghost' : 'main',
               ),
-              btn('Перерезать', () => {
-                run.cam.comp = Math.round((res.kerf / 2) * 100) / 100;
-                const kg = 2.6 * 1.4 * order.t * MATERIALS[order.mat].rho;
-                scrapSheet(run, Math.round((kg * MATERIALS[order.mat].price) / 10) * 10);
-                finish.reset();
-                finish.show(null);
-                g.open('load');
-              }),
+              btn(
+                `Перерезать: −${fmt(sheet)}\u00a0₽`,
+                () => {
+                  run.cam.comp = Math.round((res.kerf / 2) * 100) / 100;
+                  scrapSheet(run, sheet);
+                  finish.reset();
+                  finish.show(null);
+                  g.open('load');
+                  ui.say(`Лист в лом: ${fmt(sheet)} ₽ войдут в калькуляцию. Поправку исправили, берём новый.`);
+                },
+                off > sheet ? 'main' : 'ghost',
+              ),
             ],
       );
     };
@@ -116,7 +125,7 @@ export function checkStep(g: Game): StepView {
       document.getElementById('foot')!.replaceChildren(...list);
       ui.layout();
     };
-    ui.panel({ title: 'Проверьте размер', step: g.index('check'), body: [text(STEP_TEXT.check.lead, 'dim'), out, squeeze.el, verdict] });
+    ui.panel({ title: 'Проверьте размер', step: g.index('check'), body: [lead, out, squeeze.el, verdict] });
   };
   run.accepted ? measure() : rough();
   return {

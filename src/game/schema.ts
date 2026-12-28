@@ -128,7 +128,14 @@ export interface Incident {
   title: string;
   /** Что видит и слышит оператор. */
   text: string;
-  choices: { /** Постоянное имя ответа для сохранения. */ key: string; text: string; good: boolean; reply: string; /** Потеря баллов качества, ₽ и секунд. */ score?: number; cost?: number }[];
+  choices: {
+    /** Постоянное имя ответа для сохранения. */ key: string;
+    text: string;
+    good: boolean;
+    reply: string;
+    /** Потеря баллов качества, ₽ и секунд. */ score?: number;
+    cost?: number;
+  }[];
   card?: string;
 }
 export interface BillLine {
