@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Ctx } from '../../core/types';
 import { AT, CRANE, MACHINE } from '../../core/layout';
 import { Bits, FONT, INK, hop, once, plate, rows, sway, tap } from './bits';
+import { onto, serial, served, stick, worn } from './wear';
 import { gloves, laserSign } from './utility';
 
 export function buildMachine(ctx: Ctx) {
@@ -42,7 +43,17 @@ function cart(k: Bits, ctx: Ctx) {
   const x = -0.95,
     z = 1.0,
     ry = 0.12;
-  k.put('tool_cart', [x, 0, z], ry);
+  // выдвижные ящики облезли там, где их тянут за ручку
+  worn(
+    k,
+    k.put('tool_cart', [x, 0, z], ry),
+    'vermil',
+    [
+      [0.2, 0.24],
+      [-0.05, 0.4],
+    ],
+    0.11,
+  );
   // перчатки на борту тележки
   const g = k.at([x + 0.26, 0.885, z + 0.235], ry, true);
   gloves(g, 'yellow');
@@ -89,6 +100,24 @@ function names(k: Bits) {
     [c.x + 2.04, 0.34, c.z + 1.243],
   );
   k.sign(0.095, 0.095, laserSign, [c.x + 2.04, 0.55, c.z + 1.242]);
+  // дверцы обслуживания: сколы у замков, наклейки механика, заводские номера
+  const mark = { key: 'обслужено', ppm: 600 };
+  onto(k, 'cabin', [c.x, 0, c.z], g => {
+    worn(k, g, 'ivory', [
+      [-0.88, 0.47],
+      [-0.7, 0.47],
+    ]);
+    stick(k, g, 'z', [-1.25, 0.62], [0.2, 0.1], served('апрель'), mark);
+    stick(k, g, 'z', [-0.4, 0.62], [0.2, 0.08], serial('ЛУЧ-7 · СТАНОК', '№ 0024'), { ppm: 600 });
+  });
+  onto(k, 'deburr', AT.deburr, g => {
+    worn(k, g, 'ivory', [
+      [-0.11, 0.43],
+      [0.59, 0.43],
+    ]);
+    stick(k, g, 'z', [-0.48, 0.56], [0.2, 0.1], served('апрель'), mark);
+    stick(k, g, 'z', [0.25, 0.58], [0.2, 0.08], serial('ГЛАДЬ-1300', '№ 0311'), { ppm: 600 });
+  });
   // крышка наклонена на 43°
   const a = (43 * Math.PI) / 180;
   k.sign(
@@ -202,6 +231,10 @@ function dross(k: Bits, ctx: Ctx) {
       rot: [0, k.rnd() * 6, 0],
       s: [0.7 + k.rnd() * 0.8, 1, 0.7 + k.rnd() * 0.8],
     });
-  k.many('iron', new THREE.BoxGeometry(0.026, 0.004, 0.018), list, { cast: false });
-  k.many('steel', new THREE.CylinderGeometry(0.022, 0.022, 0.008, 12).translate(0, 0.004, 0), slugs, { cast: false });
+  // обычные сетки: ядро прибавит их к железу и стали цеха, отдельных вызовов не будет
+  for (const [mat, g, all] of [
+    ['iron', new THREE.BoxGeometry(0.026, 0.004, 0.018), list],
+    ['steel', new THREE.CylinderGeometry(0.022, 0.022, 0.008, 8).translate(0, 0.004, 0), slugs],
+  ] as ['iron' | 'steel', THREE.BufferGeometry, typeof list][])
+    for (const e of all) k.geo(mat, g, e.p, { rot: e.rot, cast: false }).scale.set(...e.s);
 }

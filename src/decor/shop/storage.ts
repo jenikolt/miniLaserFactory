@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Ctx, V3 } from '../../core/types';
 import { AT } from '../../core/layout';
+import { timber } from './wear';
 import { Bits, INK, front, once, plate, rows, sway, tap } from './bits';
 
 /** Бирка марки металла: картонка на проволоке. */
@@ -50,13 +51,13 @@ function pallet(k: Bits, ctx: Ctx) {
   const x = -11.25,
     z = 1.35,
     b = k.at([x, 0, z], Math.PI / 2);
-  b.put('sheet_pallet', [0, 0, 0]);
+  timber(k, b.put('sheet_pallet', [0, 0, 0]));
   tag(b, 'Ст3', '6 мм', [0.95, 0.2, 0.735]);
   tag(k, 'Ст3', '6 мм', [x + 0.35, 0.19, z + 1.415]);
   k.sign(0.62, 0.18, chalk('на четверг', '#2d4f7c'), [x + 0.1, 0.266, z + 0.55], [-Math.PI / 2, 0, 0.1], { cut: true });
   // прокладки между пачками
   for (let i = 0; i < 7; i++)
-    k.box('wood', [0.09, 0.07, 1.1], [-12.42 + (i % 3) * 0.13, 0.07 * Math.floor(i / 3), 0.55 + k.rnd() * 0.06], {
+    k.box('plywood', [0.09, 0.07, 1.1], [-12.42 + (i % 3) * 0.13, 0.07 * Math.floor(i / 3), 0.55 + k.rnd() * 0.06], {
       rot: [0, (k.rnd() - 0.5) * 0.08, 0],
     });
   tap(ctx, {
@@ -153,14 +154,14 @@ function westWall(k: Bits, ctx: Ctx) {
       tilt = 0.12 + i * 0.03;
     k.box(mats[i], [0.012, h, 1.5 - i * 0.22], [-12.84 + i * 0.05, 0.005, -0.9 + i * 0.12], { rot: [0, 0, tilt] });
   }
-  k.box('wood', [0.09, 0.07, 1.6], [-12.62, 0, -0.9]);
+  k.box('plywood', [0.09, 0.07, 1.6], [-12.62, 0, -0.9]);
 }
 
 /** Пустые поддоны и бухта упаковочной ленты у южного края, рядом с остатками. */
 function strap(k: Bits, ctx: Ctx) {
   const x = -7.75,
     z = 6.85;
-  for (let i = 0; i < 2; i++) k.put('pallet', [x, i * 0.143, z], i * 0.07 - 0.03);
+  for (let i = 0; i < 2; i++) timber(k, k.put('pallet', [x, i * 0.143, z], i * 0.07 - 0.03));
   const c = k.at([x + 0.18, 0.289, z], 0, true);
   c.cyl('cardboard', [0.13, 0.13, 0.1, 20], [0, 0, 0]);
   for (let i = 0; i < 4; i++) c.ring('steel', 0.16 + i * 0.022, 0.012, [0, 0.022 + i * 0.012, 0], { rot: [Math.PI / 2, 0, 0], seg: 24 });

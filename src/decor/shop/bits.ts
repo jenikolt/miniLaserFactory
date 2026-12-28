@@ -1,8 +1,8 @@
 // Набор обстановщика поверх Kit архитектора: модели по имени (с заместителем верного размера), местные системы, подписи-бирки, живые узлы.
 import * as THREE from 'three';
 import type { AreaId, Ctx, Tap, V3 } from '../../core/types';
-import { bake } from '../../core/bake';
 import { rng, tween, ease } from '../../core/anim';
+import { unite } from './live';
 import { FONT, INK, Kit, atlas, type Draw, type Mat, type PieceOpts } from '../../world/kit';
 export { FONT, INK };
 export type { Draw };
@@ -44,8 +44,10 @@ const SIZE: Record<string, V3> = {
 };
 
 export class Bits extends Kit {
-  /** Подвижные узлы: внутри каждого детали склеиваются по материалу в конце сборки (fuse). */
-  static live = new Set<THREE.Group>();
+  /** Подвижные узлы: в конце сборки все сливаются в одну сетку с костями (fuse). */
+  static live = new Set<THREE.Object3D>();
+  /** Повторяющиеся рисунки занимают в атласе одно место. */
+  static stamps = new Map<string, ReturnType<typeof atlas>>();
   rnd: () => number;
   constructor(ctx: Ctx, root: THREE.Object3D, seed = 1) {
     super(ctx, root);
@@ -70,8 +72,8 @@ export class Bits extends Kit {
     return new Bits(this.ctx, g, 1 + Math.floor(this.rnd() * 1e6));
   }
   /** Надпись на обечайке: полоса шириной w вокруг оси Y радиуса r, середина смотрит на +Z с поворотом ry; p — середина на оси. */
-  curved(w: number, h: number, r: number, draw: Draw, p: V3, ry = 0, ppm = 400) {
-    const { mat, uv } = atlas('plain', w * ppm, h * ppm, draw),
+  curved(w: number, h: number, r: number, draw: Draw, p: V3, ry = 0, o: { ppm?: number; cut?: boolean; key?: string } = {}) {
+    const { mat, uv } = this.stamp(w, h, draw, { ppm: 400, ...o }),
       g = new THREE.PlaneGeometry(w, h, 12, 1),
       a = g.attributes.position,
       n = g.attributes.normal,
@@ -83,6 +85,23 @@ export class Bits extends Kit {
       u.setXY(i, uv[0] + (uv[2] - uv[0]) * u.getX(i), uv[1] + (uv[3] - uv[1]) * u.getY(i));
     }
     return this.geo(mat, g, p, { rot: [0, ry, 0], cast: false });
+  }
+  private stamp(w: number, h: number, draw: Draw, o: { ppm?: number; cut?: boolean; key?: string }) {
+    let s = o.key ? Bits.stamps.get(o.key) : undefined;
+    if (!s) {
+      const ppm = o.ppm ?? 500;
+      s = atlas(o.cut ? 'cut' : 'plain', w * ppm, h * ppm, draw);
+      if (o.key) Bits.stamps.set(o.key, s);
+    }
+    return s;
+  }
+  /** Наклейка без места: его находит stick (wear.ts). key — общий рисунок у одинаковых. */
+  decal(w: number, h: number, draw: Draw, o: { ppm?: number; cut?: boolean; key?: string } = {}) {
+    const { mat, uv } = this.stamp(w, h, draw, o),
+      g = new THREE.PlaneGeometry(w, h),
+      u = g.attributes.uv;
+    for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) ? uv[2] : uv[0], u.getY(i) ? uv[3] : uv[1]);
+    return this.geo(mat, g, [0, 0, 0], { cast: false });
   }
   /** Модель основанием на точке p; пока её нет — коробка верного размера. */
   put(name: string, p: V3, ry = 0, s = 1) {
@@ -135,18 +154,18 @@ function probe(g: THREE.Object3D, o: THREE.Vector3, d: THREE.Vector3) {
   return h ? g.worldToLocal(h.point.clone()) : null;
 }
 
-/** Пометить подвижные узлы модели: остальное ядро склеит. */
+/** Подвижные узлы модели: остальное ядро склеит. */
 export function moving(g: THREE.Object3D, ...names: string[]) {
   for (const n of names) {
     const o = g.getObjectByName(n);
-    if (o) o.userData.dynamic = true;
+    if (o) Bits.live.add(o);
   }
   return g;
 }
 
-/** Склеить содержимое подвижных узлов: ведро со стружкой рисуется тремя вызовами, а не двадцатью. */
-export function fuse() {
-  for (const g of Bits.live) bake(g);
+/** Собрать подвижные узлы всего цеха в одну сетку. */
+export function fuse(ctx: Ctx) {
+  unite(ctx, [...Bits.live]);
   Bits.live.clear();
 }
 

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Ctx } from '../../core/types';
 import { AT } from '../../core/layout';
+import { scuffs, serial, served, stick, worn } from './wear';
 import { Bits, INK, front, hop, moving, once, plate, rows, sway, tap } from './bits';
 
 export type Devices = Record<'source' | 'chiller' | 'cabinet' | 'filter' | 'oxygen' | 'nitrogen' | 'compressor', THREE.Group>;
@@ -21,7 +22,6 @@ export function buildUtility(ctx: Ctx): Devices {
   moving(dev.oxygen, 'needle', 'valve');
   moving(dev.nitrogen, 'needle', 'valve');
   moving(dev.cabinet, 'breaker');
-  moving(dev.source, 'led');
   moving(dev.chiller, 'fan');
 
   const box = (
@@ -122,9 +122,7 @@ export function gloves(k: Bits, mat: 'leather' | 'yellow' | 'cloth' = 'leather')
     g.box('cloth', [0.085, 0.07, 0.035], [0, -0.06, 0], { r: 0.012 });
     g.box(mat, [0.095, 0.1, 0.034], [0, -0.155, 0], { r: 0.014 });
     for (let i = 0; i < 4; i++)
-      g.box(mat, [0.02, 0.075 - Math.abs(i - 1.4) * 0.012, 0.024], [-0.036 + i * 0.024, -0.222 + Math.abs(i - 1.4) * 0.012, 0.002], {
-        r: 0.009,
-      });
+      g.box(mat, [0.02, 0.075 - Math.abs(i - 1.4) * 0.012, 0.024], [-0.036 + i * 0.024, -0.222 + Math.abs(i - 1.4) * 0.012, 0.002]);
     g.box(mat, [0.024, 0.065, 0.024], [s * 0.055, -0.155, 0.004], { r: 0.01, rot: [0, 0, s * 0.5] });
   }
 }
@@ -186,6 +184,38 @@ function details(k: Bits, ctx: Ctx, dev: Devices) {
     [0, 0.86, 0],
     -0.42,
   );
+
+  // баллоны: клеймо на плече, у дна краска стёрта о стойку
+  const rack = new Bits(ctx, dev.oxygen),
+    passport = rows([
+      ['КИСЛОРОД', 0.36, INK.paper],
+      ['40 л · 150 бар', 0.28, INK.paper],
+      ['проверен до 06.29', 0.18, INK.paper],
+    ]);
+  for (let i = 0; i < 4; i++) {
+    const x = -0.54 + i * 0.36;
+    rack.curved(0.23, 0.15, 0.1368, passport, [x, 0.96, -0.04], 0.1, { key: 'баллон', cut: true, ppm: 700 });
+    rack.curved(0.36, 0.15, 0.1368, scuffs(5, '#86a0b3'), [x, 0.16, -0.04], 0.5 - i * 0.35, { key: 'потёртость', cut: true });
+  }
+  new Bits(ctx, dev.nitrogen).curved(0.3, 0.09, 0.3945, serial('СОСУД № 1187 · 230 л', 'проверен до 09.28'), [0, 0.62, 0], -0.42);
+  // шкаф: что показывают лампы; сколы там, где берутся за ручку и рубильник
+  on(dev.cabinet, 0.44, 0.05, -0.3, 1.435, [['ЛАЗЕР  ·  ЧИЛЛЕР  ·  ВЫТЯЖКА', 0.72]]);
+  worn(k, dev.cabinet, 'ivory', [
+    [-0.13, 1.03],
+    [0.38, 1.17],
+  ]);
+  worn(k, dev.source, 'vermil', [[-0.09, 0.7]]);
+  worn(k, dev.chiller, 'ivory', [[0.28, 0.66]]);
+  worn(k, dev.compressor, 'yellow', [[-0.36, 1.08]]);
+  // таблички с номерами и наклейки механика
+  stick(k, dev.source, 'z', [-0.31, 0.3], [0.26, 0.09], serial('ЛУЧ-7 · ИСТОЧНИК', '№ 0007 · 6 кВт'));
+  stick(k, dev.compressor, 'z', [-0.25, 0.375], [0.19, 0.08], serial('РЕСИВЕР 270 л', '№ 3318'));
+  for (const [g, x, y] of [
+    [dev.cabinet, 0.3, 0.82],
+    [dev.chiller, 0.37, 0.98],
+    [dev.compressor, -0.68, 0.98],
+  ] as [THREE.Object3D, number, number][])
+    stick(k, g, 'z', [x, y], [0.2, 0.1], served('апрель'), { key: 'обслужено', ppm: 600 });
 
   // перчатки на баллоне
   {

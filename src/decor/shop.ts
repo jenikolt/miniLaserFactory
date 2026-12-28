@@ -13,7 +13,7 @@ export function createShop(ctx: Ctx): Part {
   buildMachine(ctx);
   buildFinish(ctx);
   buildShip(ctx);
-  fuse();
+  fuse(ctx);
   ctx.scene.userData.shop = dev;
   return { update: dt => updateFinish(dt) };
 }

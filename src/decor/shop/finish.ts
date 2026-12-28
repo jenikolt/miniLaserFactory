@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import type { Ctx, V3 } from '../../core/types';
 import { AT } from '../../core/layout';
 import { ORDERS } from '../../game/orders';
-import { Bits, INK, front, hop, once, plate, rows, sway, top, tap } from './bits';
+import { Bits, INK, front, hop, moving, once, plate, rows, sway, top, tap } from './bits';
+import { cartons, dent, scuffs, stencil, stick, timber } from './wear';
 import { gloves } from './utility';
 import { chalk, tag } from './storage';
 
@@ -134,7 +135,7 @@ function deburr(k: Bits, ctx: Ctx) {
     fz = 7.02,
     fan = k.put('fan_floor', [fx, 0, fz], Math.PI - 0.25),
     bl = fan.getObjectByName('blades');
-  if (bl) bl.userData.dynamic = true;
+  moving(fan, 'blades');
   tap(ctx, {
     id: 'fan_floor',
     obj: k.hit([0.7, 0.8, 0.6], [fx, 0.4, fz]),
@@ -170,8 +171,11 @@ function orderLabel(i: number) {
 }
 /** Коробка с наклейкой заказчика на передней стенке. */
 export function stickBox(k: Bits, model: 'box_a' | 'box_b', p: V3, ry: number, i: number) {
-  const g = k.put(model, p, ry),
+  const g = cartons(k, k.put(model, p, ry), model === 'box_a'),
     y = model === 'box_a' ? 0.17 : 0.13;
+  // трафарет — на правой стенке, замятие — у верхнего ребра
+  stick(k, g, 'x', [0, y], [0.13, 0.15], stencil(i % 2 ? 'ВЕРХ' : 'ХРУПКОЕ'), { key: i % 2 ? 'верх' : 'хрупкое', cut: true });
+  if (model === 'box_a') stick(k, g, 'z', [-0.15 + (i % 3) * 0.14, 0.312], [0.09, 0.05], dent, { key: 'замятие', cut: true });
   k.at(p, ry).sign(0.24, 0.12, orderLabel(i), [0.02, y, front(g, 0.02, y) + 0.003]);
 }
 
@@ -198,7 +202,8 @@ function pack(k: Bits, ctx: Ctx) {
     },
   });
   // стопка плоского картона между ОТК и упаковкой
-  for (let i = 0; i < 4; i++) k.put('box_flat', [x - 1.44, i * 0.115, z + 0.35 + (i % 2) * 0.02], (k.rnd() - 0.5) * 0.12);
+  for (let i = 0; i < 4; i++)
+    cartons(k, k.put('box_flat', [x - 1.44, i * 0.115, z + 0.35 + (i % 2) * 0.02], (k.rnd() - 0.5) * 0.12), false);
 }
 
 function south(k: Bits, ctx: Ctx) {
@@ -208,7 +213,7 @@ function south(k: Bits, ctx: Ctx) {
     [9.45, 7.02, -0.05],
   ];
   stacks.forEach(([x, z, ry], n) => {
-    k.put('pallet', [x, 0, z], ry);
+    timber(k, k.put('pallet', [x, 0, z], ry));
     const b = k.at([x, 0.145, z], ry);
     const spots: [number, number][] = [
       [-0.32, 0.17],
@@ -236,6 +241,11 @@ function south(k: Bits, ctx: Ctx) {
   );
   k.curved(0.28, 0.19, 0.2845, oil, [-6.35, 0.4, 6.45], 0.4);
   k.curved(0.28, 0.19, 0.2845, oil, [-5.7, 0.4, 6.6], -0.1);
+  for (const [x, z, ry] of [
+    [-6.35, 6.45, 0.7],
+    [-5.7, 6.6, 0.1],
+  ])
+    k.curved(0.5, 0.16, 0.2835, scuffs(5, '#86a0b3'), [x, 0.14, z], ry, { key: 'потёртость', cut: true });
   k.put('barrel', [-6.35, 0, 6.45], 0.4);
   k.put('barrel', [-5.7, 0, 6.6], -0.1);
   tap(ctx, {
