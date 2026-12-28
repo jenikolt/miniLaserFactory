@@ -16,7 +16,10 @@ export class Rig implements IRig {
   private jolt = 0;
   private time = 0;
   private waiters: (() => void)[] = [];
-  private far = 0;
+  /** Номер последнего запроса: завершить затемнение вправе только он. */
+  private req = 0;
+  /** Свой экран затемнён, зал ещё не сменился. */
+  private dark = false;
   constructor(
     private ctx: Ctx,
     private stage: Stage,
@@ -68,21 +71,29 @@ export class Rig implements IRig {
     w.forEach(f => f());
   }
   async go(p: PoseId, o: { instant?: boolean } = {}) {
-    const from = this.pose;
+    const from = this.pose,
+      n = ++this.req;
     this.release();
-    if (o.instant) this.place(p);
-    else if (isExhibit(p) !== isExhibit(from)) {
-      const n = ++this.far;
-      await this.ctx.ui.fade(true, 260);
-      if (n !== this.far) return;
+    if (!o.instant && isExhibit(p) !== isExhibit(from)) {
+      this.dark = true;
+      await this.ctx.ui.fade(true, 260, 'rig');
+      // за это время попросили другое: экран откроет новый запрос
+      if (n !== this.req) return;
+      this.dark = false;
       this.place(p);
       this.cur.d *= 1.25;
       this.cur.az += 0.22;
       this.ctx.events.emit('pose', { from, to: p });
-      void this.ctx.ui.fade(false, 420);
+      void this.ctx.ui.fade(false, 420, 'rig');
       return;
-    } else {
-      this.far++;
+    }
+    if (this.dark) {
+      // переезд между залами отменён на полпути
+      this.dark = false;
+      void this.ctx.ui.fade(false, 220, 'rig');
+    }
+    if (o.instant) this.place(p);
+    else {
       this.pose = p;
       this.aim(p);
       this.speed = 3.2;

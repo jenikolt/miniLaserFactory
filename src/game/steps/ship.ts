@@ -1,7 +1,8 @@
 import type { Game, StepView } from '../flow';
-import { bill } from '../economy';
+import { SIZE_LOSS } from '../economy';
 import { plan } from '../geo';
-import { camReport, stars } from '../sim';
+import { invoice, settleCash } from '../ledger';
+import { camReport } from '../sim';
 import { card } from '../cards';
 import { STEP_TEXT } from '../texts';
 import { btn, el, fmt } from '../../ui/dom';
@@ -33,13 +34,12 @@ export function shipStep(g: Game): StepView {
     ],
   });
   const settle = () => {
-    const score = Math.max(0, run.trial!.score - run.loss),
-      // кромка хуже, чем просили, стоит звезды
-      n = Math.max(0, stars(score) - (score < order.edge ? 1 : 0)),
-      items = g.items,
+    const items = g.items,
       report = camReport(shape, items, run.cam, order.mat, order.t, plan(shape, items).cutLen),
-      { lines, total } = bill(order, run.cam, report, run.set, { ...run.trial!, score }, run.extra);
-    save.cash = Math.max(0, save.cash + total);
+      { stars: n, lines, total } = invoice(run, report),
+      short = save.cash + total < 0,
+      lost = run.loss + (run.misfit === null ? 0 : SIZE_LOSS);
+    save.cash = settleCash(save.cash, total);
     save.done++;
     if (order.id !== 'own') save.stars[order.id] = Math.max(save.stars[order.id] ?? 0, n);
     save.trophies = [{ part: order.part, mat: order.mat, ...(order.part === 'sketch' ? { shape } : {}) }, ...save.trophies].slice(0, 6);
@@ -68,7 +68,8 @@ export function shipStep(g: Game): StepView {
           ),
           ['Прибыль', `${total < 0 ? '−' : ''}${fmt(Math.abs(total))} ₽`, 'total'],
         ]),
-        run.loss > 0 && text(`Снято баллов за решения по ходу смены: ${run.loss}.`, 'dim'),
+        short && text('Денег в кассе не хватило. Недостачу цех простил, касса пуста.', 'dim'),
+        lost > 0 && text(`Снято баллов за решения по ходу смены: ${lost}.`, 'dim'),
         open.length > 0 && text('Почитать по теме', 'lab'),
         ...open.map(c => btn(c!.title, () => ui.card(c!.id), 'cardrow')),
       ],

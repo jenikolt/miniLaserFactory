@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import type { AreaId, Quality } from './types';
+import { chooseLevel } from './quality';
 export const FOV = 26;
 export function pickQuality(): Quality {
   const mobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent),
-    q = new URLSearchParams(location.search).get('quality') ?? saved();
-  const level = Math.max(0, Math.min(2, q !== null && q !== '' ? +q : mobile ? 1 : 2)) as 0 | 1 | 2;
+    level = chooseLevel(new URLSearchParams(location.search).get('quality'), saved(), mobile);
   return { mobile, level, shadow: [1024, 2048, 4096][level] };
 }
 function saved() {
@@ -59,9 +59,9 @@ export class Stage {
     return g;
   }
   resize() {
-    const w = innerWidth,
-      h = innerHeight,
-      pr = Math.min(devicePixelRatio, [1, 1.5, 2][this.quality.level]) * this.scale;
+    const w = Math.max(1, innerWidth),
+      h = Math.max(1, innerHeight),
+      pr = Math.min(devicePixelRatio || 1, [1, 1.5, 2][this.quality.level]) * this.scale;
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h, false);
     this.frame();
@@ -69,8 +69,8 @@ export class Stage {
   }
   /** Середина кадра — в середине свободной части. */
   frame() {
-    const w = innerWidth,
-      h = innerHeight,
+    const w = Math.max(1, innerWidth),
+      h = Math.max(1, innerHeight),
       f = this.free,
       c = this.camera;
     c.aspect = w / h;

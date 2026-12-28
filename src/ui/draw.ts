@@ -210,14 +210,61 @@ export function glassPad(dirt: number, on: (left: number) => void) {
   c.setAttribute('aria-label', 'Защитное стекло: протрите пятна');
   let sd = 11;
   const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
-    spots = Array.from({ length: Math.round(6 + dirt * 34) }, () => {
+    // пятен столько, сколько загрязнения: на чистом стекле их нет
+    spots = Array.from({ length: dirt > 0.005 ? Math.max(1, Math.round(dirt * 40)) : 0 }, () => {
       const a = rnd() * 6.283,
-        r = Math.sqrt(rnd()) * (R - 10);
-      return { x: W / 2 + Math.cos(a) * r, y: H / 2 + Math.sin(a) * r, r: 4 + rnd() * 13, k: 1, hard: rnd() < dirt * 0.25 };
+        r = Math.sqrt(rnd()) * (R - 14),
+        hard = rnd() < dirt * 0.25;
+      return {
+        x: W / 2 + Math.cos(a) * r,
+        y: H / 2 + Math.sin(a) * r,
+        r: 5 + rnd() * 12,
+        k: 1,
+        hard,
+        // рыхлый нагар или брызги металла
+        splash: !hard && rnd() < 0.45,
+        bits: Array.from({ length: 6 }, () => [rnd() * 6.283, 0.35 + rnd() * 0.6, 0.6 + rnd() * 1.7]),
+      };
     }),
-    total = spots.length;
+    total = spots.length,
+    /** Разводы от салфетки: короткие светлые штрихи по ходу руки. */
+    streaks: [Pt, Pt][] = [];
   let down = false,
     last: Pt = [0, 0];
+  const dot = (px: number, py: number, r: number, stops: [number, string][]) => {
+    const q = x.createRadialGradient(px, py, 0, px, py, r);
+    for (const [k, v] of stops) q.addColorStop(k, v);
+    x.fillStyle = q;
+    x.fillRect(px - r, py - r, r * 2, r * 2);
+  };
+  const spot = (s: (typeof spots)[number]) => {
+    x.globalAlpha = s.k;
+    if (s.hard) {
+      // въевшийся ожог: чёрная середина и радужное кольцо перегретого покрытия
+      const r = s.r * 1.7;
+      dot(s.x, s.y, r, [
+        [0, 'rgba(18,11,8,.95)'],
+        [0.4, 'rgba(44,28,20,.85)'],
+        [0.55, 'rgba(176,122,44,.5)'],
+        [0.7, 'rgba(150,72,128,.4)'],
+        [0.84, 'rgba(70,112,176,.32)'],
+        [1, 'rgba(70,112,176,0)'],
+      ]);
+      return;
+    }
+    dot(s.x, s.y, s.r, [
+      [0, s.splash ? 'rgba(46,36,32,.95)' : 'rgba(58,44,34,.8)'],
+      [s.splash ? 0.4 : 0.6, s.splash ? 'rgba(60,46,38,.7)' : 'rgba(70,52,40,.5)'],
+      [1, 'rgba(70,52,40,0)'],
+    ]);
+    if (!s.splash) return;
+    x.fillStyle = 'rgba(40,32,30,.9)';
+    for (const [a, d, r] of s.bits) {
+      x.beginPath();
+      x.arc(s.x + Math.cos(a) * s.r * (0.6 + d), s.y + Math.sin(a) * s.r * (0.6 + d), r, 0, 7);
+      x.fill();
+    }
+  };
   const draw = () => {
     x.clearRect(0, 0, W, H);
     const g = x.createRadialGradient(W / 2 - 30, H / 2 - 40, 10, W / 2, H / 2, R);
@@ -232,15 +279,19 @@ export function glassPad(dirt: number, on: (left: number) => void) {
     x.beginPath();
     x.arc(W / 2, H / 2, R, 0, 7);
     x.fill();
-    for (const s of spots) {
-      if (s.k <= 0) continue;
-      const q = x.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r);
-      q.addColorStop(0, `rgba(${s.hard ? '20,12,8' : '58,44,34'},${0.9 * s.k})`);
-      q.addColorStop(0.6, `rgba(70,52,40,${0.55 * s.k})`);
-      q.addColorStop(1, 'rgba(70,52,40,0)');
-      x.fillStyle = q;
-      x.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
+    x.save();
+    x.clip();
+    x.lineCap = 'round';
+    x.lineWidth = 20;
+    x.strokeStyle = 'rgba(255,255,255,.07)';
+    for (const [a, b] of streaks) {
+      x.beginPath();
+      x.moveTo(...a);
+      x.lineTo(...b);
+      x.stroke();
     }
+    for (const s of spots) if (s.k > 0) spot(s);
+    x.restore();
     x.strokeStyle = 'rgba(255,255,255,.7)';
     x.lineWidth = 5;
     x.beginPath();
@@ -249,6 +300,8 @@ export function glassPad(dirt: number, on: (left: number) => void) {
   };
   const wipe = (p: Pt) => {
     const d = Math.min(30, Math.hypot(p[0] - last[0], p[1] - last[1]));
+    streaks.push([last, p]);
+    if (streaks.length > 60) streaks.shift();
     last = p;
     let hit = false;
     for (const s of spots)

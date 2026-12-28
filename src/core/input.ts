@@ -106,13 +106,18 @@ export function bindInput(ctx: Ctx, rig: Rig, taps: Taps, ui: UIRoot) {
     { passive: false },
   );
   addEventListener('keydown', e => {
-    const n = e.target as HTMLElement;
-    if (n?.matches?.('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const n = e.target as HTMLElement,
+      range = !!n?.matches?.('input[type=range]');
+    if ((!range && n?.matches?.('input,textarea,select,[contenteditable]')) || e.ctrlKey || e.metaKey || e.altKey) return;
     poke();
     if (e.code === 'Escape') {
-      if (!e.repeat) ui.modal ? ui.closeModal() : ui.hooks.back();
+      // окно закрывает себя и само: одно нажатие — одно действие
+      e.preventDefault();
+      if (!e.repeat) ui.modal ? ui.closeModal() : ui.started && ui.hooks.back();
       return;
     }
+    // ползунок двигают стрелками, остальные клавиши — команды игры
+    if (range && /^(Arrow|Home$|End$|Page|Tab$|Space$|Enter$)/.test(e.code)) return;
     if (!free() || (n?.matches?.('button') && /^(Space|Enter|Tab)$/.test(e.code))) return;
     if (!e.repeat && ctx.gesture?.key?.(e.code, true)) e.preventDefault();
     else if (/^Arrow/.test(e.code)) {

@@ -6,10 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 const src = fileURLToPath(new URL('../src/', import.meta.url));
-const names = ['data', 'sim', 'geo', 'parts', 'orders', 'texts', 'incidents', 'economy', 'cards', 'tour'];
+const names = ['data', 'sim', 'geo', 'parts', 'orders', 'texts', 'incidents', 'economy', 'cards', 'tour', 'ledger', 'state'];
 const out = await build({
   stdin: {
-    contents: names.map(n => `export * as ${n} from './${n}';`).join('\n') + `\nexport * as layout from '../core/layout';`,
+    contents: names.map(n => `export * as ${n} from './${n}';`).join('\n') + `\nexport * as layout from '../core/layout';\nexport * as quality from '../core/quality';`,
     resolveDir: src + 'game',
   },
   bundle: true,
@@ -314,6 +314,128 @@ test('происшествия: следствие решения, не боль
   }
   const k = risks(o, good, ideal(o.mat, o.t), head(o.mat, o.t), evaluate(o.mat, o.t, ideal(o.mat, o.t)));
   assert.ok(Object.values(k).every(v => v >= 0 && v <= 0.5));
+});
+
+/* ---------- учёт: журнал листа, отказ, скидки ---------- */
+const L = G.ledger;
+/** Сохранение с заказом, готовым к резу. */
+const ready = (id, o = {}) => {
+  const order = ORDERS.find(q => q.id === id),
+    run = { ...G.state.newRun({ ...order }), step: 'cut', set: ideal(order.mat, order.t), ...o.run },
+    h = head(order.mat, order.t, o.head);
+  run.cam = { gap: 12, joints: 0, order: 'spread', comp: nominalKerf(order.mat, order.t) / 2, ...o.cam };
+  run.trial = evaluate(order.mat, order.t, run.set, h);
+  return { cash: 50000, done: 0, stars: {}, trophies: [], recipes: {}, on: [], head: h, run, sketch: null, tour: false, ...o.save };
+};
+/** Перезагрузка страницы: запись проходит через JSON и загрузку. */
+const reload = s => G.state.loadSave({ save: { get: () => JSON.parse(JSON.stringify(s)) } });
+const report = r => {
+  const s = getPart(r.order.part),
+    { items } = nest(s, r.order.n, r.cam.gap / 1000, r.cam.order);
+  return camReport(s, items, r.cam, r.order.mat, r.order.t, plan(s, items).cutLen);
+};
+const lose = r => [r.loss, L.spent(r)];
+test('происшествие: последствия одни при любом числе перезагрузок', () => {
+  let s = ready('fish');
+  L.beginJob(s);
+  s = reload(s);
+  assert.deepEqual(L.pending(s.run.job).map(i => i.id), ['tip'], 'до ответа вопрос остаётся');
+  assert.equal(L.resumeAt(s.run.job), 0);
+  assert.ok(!L.answer(s, 'tip', 'нет такого'));
+  assert.ok(L.answer(s, 'tip', 'go'));
+  assert.deepEqual(lose(s.run), [14, 1400]);
+  for (let i = 0; i < 3; i++) {
+    s = reload(s);
+    L.beginJob(s);
+    assert.deepEqual(L.pending(s.run.job), []);
+    assert.ok(!L.answer(s, 'tip', 'go') && !L.answer(s, 'tip', 'estop'));
+  }
+  assert.deepEqual(lose(s.run), [14, 1400]);
+  assert.ok(L.resumeAt(s.run.job) > 0.4, 'продолжаем с места остановки');
+});
+test('две остановки: замена стекла не меняет набор, порядок сохраняется', () => {
+  let s = ready('fish', { head: { glass: 0.5 } });
+  const list = L.beginJob(s).stops.map(q => q.id);
+  assert.deepEqual([...list].sort(), ['glass', 'tip']);
+  const [a, b] = list;
+  L.answer(s, a, L.pending(s.run.job)[0].choices.find(c => c.good).key);
+  s = reload(s);
+  L.beginJob(s);
+  assert.deepEqual(L.pending(s.run.job).map(i => i.id), [b]);
+  L.answer(s, b, L.pending(s.run.job)[0].choices.find(c => c.good).key);
+  assert.equal(s.head.glass, 0);
+  assert.deepEqual(lose(s.run), [0, 900]);
+});
+test('новый лист после брака: свой журнал, прежние расходы на месте', () => {
+  const s = ready('fish');
+  L.beginJob(s);
+  L.answer(s, 'tip', 'go');
+  s.run.misfit = 0.4;
+  s.run.accepted = true;
+  L.scrapSheet(s.run, 5000);
+  assert.ok(s.run.job === null && s.run.misfit === null && !s.run.accepted);
+  assert.deepEqual(L.beginJob(s).stops.map(q => q.choice), [undefined]);
+  assert.deepEqual(lose(s.run), [14, 6400]);
+});
+test('прежнее сохранение без журнала: деньги и баллы не тронуты', () => {
+  const s = ready('fish', { run: { loss: 14, extra: [{ name: 'Деталь встала на ребро', sum: -1400 }] } });
+  delete s.run.job;
+  delete s.run.misfit;
+  const r = reload(s);
+  assert.ok(r.run.job === null && r.run.misfit === null && r.cash === 50000);
+  assert.deepEqual(lose(r.run), [14, 1400]);
+  assert.equal(reload({ ...s, run: null }).run, null);
+});
+test('отказ: потраченное списывается один раз, касса не уходит в минус', () => {
+  const s = ready('fish');
+  L.charge(s.run, 'Защитное стекло', 900);
+  L.cancelOrder(s);
+  L.cancelOrder(s);
+  assert.deepEqual([s.cash, s.run, s.done, s.stars], [49100, null, 0, {}]);
+  assert.equal(reload(s).cash, 49100);
+  const poor = ready('fish', { save: { cash: 500 } });
+  L.charge(poor.run, 'Обрезки на пробы', 150);
+  L.charge(poor.run, 'Обрезки на пробы', 150);
+  L.charge(poor.run, 'Лист в брак', 3000);
+  assert.equal(poor.run.extra.length, 2);
+  L.cancelOrder(poor);
+  assert.equal(poor.cash, 0);
+  const free = ready('fish');
+  L.cancelOrder(free);
+  assert.equal(free.cash, 50000);
+});
+test('скидка за размер и за кромку считаются порознь', () => {
+  const s = ready('snow'),
+    r = s.run,
+    pay = i => i.lines.filter(l => /Оплата|Скидка/.test(l.name)).reduce((q, l) => q + l.sum, 0),
+    make = o => L.invoice({ ...r, ...o }, report(r)),
+    bad = { ...r.trial, score: 20 },
+    clean = make({}),
+    size = make({ misfit: sizeError(r.trial, { comp: 0.4 }) }),
+    edge = make({ trial: bad }),
+    both = make({ trial: bad, misfit: 0.6 });
+  assert.equal(pay(clean), r.order.pay);
+  assert.ok(pay(size) < r.order.pay && size.score === clean.score - G.economy.SIZE_LOSS);
+  assert.equal(size.lines[0].sum, r.order.pay, 'за размер кромку не штрафуют');
+  assert.ok(pay(both) < pay(edge) && pay(both) < pay(size));
+  for (const i of [clean, size, edge, both])
+    assert.equal(
+      i.lines.reduce((q, l) => q + l.sum, 0),
+      i.total,
+    );
+  for (const o of ORDERS) {
+    const q = ready(o.id).run;
+    assert.ok(pay(L.invoice({ ...q, misfit: -0.2 }, report(q))) < o.pay, o.id);
+  }
+});
+test('уровень качества: только 0, 1 и 2', () => {
+  const { parseQuality: p, chooseLevel: c } = G.quality;
+  assert.deepEqual(['0', '1', '2'].map(p), [0, 1, 2]);
+  for (const v of ['abc', '1.5', '-1', '3', '', ' 1', 'NaN', null, undefined]) assert.equal(p(v), null, String(v));
+  assert.equal(c('0', '2', false), 0);
+  assert.equal(c('abc', '1', false), 1);
+  assert.equal(c(null, '7', true), 1);
+  assert.equal(c('', null, false), 2);
 });
 
 /* ---------- тексты ---------- */

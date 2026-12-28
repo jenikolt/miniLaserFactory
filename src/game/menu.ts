@@ -2,11 +2,13 @@
 import type { Game } from './flow';
 import { btn, el } from '../ui/dom';
 import { seg, slider, text } from '../ui/kit';
-export function openMenu(g: Game, tour: () => void) {
+import { parseQuality } from '../core/quality';
+/** why — почему экскурсия сейчас недоступна; пусто — доступна. */
+export function openMenu(g: Game, tour: () => void, why = '') {
   const { ctx, ui } = g;
   let q = 'auto';
   try {
-    q = localStorage.getItem('mlf:quality') ?? 'auto';
+    q = String(parseQuality(localStorage.getItem('mlf:quality')) ?? 'auto');
   } catch {
     /* приватный режим */
   }
@@ -41,17 +43,20 @@ export function openMenu(g: Game, tour: () => void) {
     },
     'link',
   );
+  const guide = btn(
+    'Экскурсия по цеху',
+    () => {
+      ui.closeModal();
+      tour();
+    },
+    'ghost',
+  );
+  guide.disabled = !!why;
   ui.openModal({
     title: 'Меню',
     body: [
-      btn(
-        'Экскурсия по цеху',
-        () => {
-          ui.closeModal();
-          tour();
-        },
-        'ghost',
-      ),
+      guide,
+      ...(why ? [text(why, 'dim')] : []),
       el('h3', '', 'Звук'),
       vol('all', 'Громкость', 0.8),
       vol('radio', 'Радио', 0.5),

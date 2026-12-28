@@ -11,6 +11,7 @@ import { nest, plan, sceneSpeed } from './geo';
 import { getPart, setSketch } from './parts';
 import type { Item, Plan, Shape } from './schema';
 import { Cutter, thick } from './cutter';
+import { cancelOrder, charge, resumeAt } from './ledger';
 import { loadSave, type Run, type Save } from './state';
 import { STEPS, type StepId } from './texts';
 import type { HeadTab } from './steps/advice';
@@ -59,8 +60,9 @@ export class Game {
   get items() {
     return nest(this.shape, this.order.n, this.run.cam.gap / 1000, this.run.cam.order).items;
   }
-  get program(): Plan {
-    return plan(this.shape, this.items, { v: sceneSpeed(this.run.set.v), from: [...MACHINE.park] });
+  /** Программа для готового раскроя. */
+  program(items = this.items): Plan {
+    return plan(this.shape, items, { v: sceneSpeed(this.run.set.v), from: [...MACHINE.park] });
   }
   get matName() {
     return `${MATERIALS[this.order.mat].name}, ${this.order.t} мм`;
@@ -160,18 +162,22 @@ export class Game {
     // лист уже на столе, если его загрузили и ещё не разобрали
     if (r.loaded && ['head', 'trial', 'cut'].includes(r.step)) {
       e.sheet.put(this.spec);
+      if (r.step === 'cut' && resumeAt(r.job)) this.cutSheet(resumeAt(r.job));
       void e.machine.table('in');
-    } else if (r.step === 'unload') this.cutSheet();
+    } else if (r.step === 'unload') {
+      e.sheet.put(this.spec);
+      this.cutSheet();
+      void e.machine.table('out');
+    }
     e.operator.place(STEPS[this.index(r.step)].at as StationId);
   }
-  /** Уже вырезанный лист на выдвинутом столе. */
-  private cutSheet() {
+  /** Довести лист на столе до доли k программы без анимации. */
+  private cutSheet(k = 1) {
     const { entities: e } = this.ctx,
-      p = this.program;
-    e.sheet.put(this.spec);
-    e.sheet.prepare({ shape: this.shape, items: this.items, plan: p, burn: 0.2, through: true });
-    e.sheet.advance(p.total + 1, 0.03);
-    void e.machine.table('out');
+      items = this.items,
+      p = this.program(items);
+    e.sheet.prepare({ shape: this.shape, items, plan: p, burn: 0.2, through: true });
+    e.sheet.advance(k < 1 ? p.total * k : p.total + 1, 0.03);
   }
   plan() {
     this.screens.drawPlan?.(Object.keys(this.save.stars));
@@ -200,13 +206,13 @@ export class Game {
     );
   }
   /** Экран пульта с картой раскроя. */
-  mapScreen(title: string, done: number, k?: number) {
+  mapScreen(title: string, items: Item[], done: number, k?: number) {
     this.ctx.entities.machine.screen({
       on: true,
       title,
       right: `${this.run.set.p.toFixed(1)} кВт  ${this.run.set.v.toFixed(1)} м/мин`,
       part: this.shape,
-      items: this.items,
+      items,
       done,
       head: this.cutter.running ? this.cutter.head : undefined,
       k,
@@ -216,12 +222,18 @@ export class Game {
     this.ui.say(text, undefined, card);
   }
   spend(name: string, sum: number) {
-    const e = this.run.extra.find(l => l.name === name);
-    e ? (e.sum -= sum) : this.run.extra.push({ name, sum: -sum });
+    charge(this.run, name, sum);
     this.persist();
   }
+  /** Отказ от заказа: потраченное списано и записано раньше, чем обновится экран. */
+  cancel() {
+    this.pause();
+    cancelOrder(this.save);
+    this.persist();
+    this.open('order');
+  }
   next = (id: StepId, text: string) => btn(text, () => this.open(id));
-  nestView = (way = false) => nestView(this.shape, this.items, way);
+  nestView = (way = false, items = this.items) => nestView(this.shape, items, way);
   thick = thick;
   part = getPart;
 }

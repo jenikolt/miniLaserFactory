@@ -78,6 +78,8 @@ try {
         trials: 1,
         extra: [],
         loss: 0,
+        misfit: null,
+        job: null,
         dross: 0,
         accepted: false,
         loaded: true,

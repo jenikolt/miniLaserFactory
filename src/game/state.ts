@@ -1,7 +1,14 @@
 // Сохранение: касса, звёзды, состояние головы и незаконченный заказ.
 import type { Ctx } from '../core/types';
-import type { BillLine, Cam, CutResult, CutSet, HeadState, MatId, Order, Shape } from './schema';
+import type { BillLine, Cam, CutResult, CutSet, HeadState, Incident, MatId, Order, Shape } from './schema';
 import type { StepId } from './texts';
+/** Производственная попытка: один лист и его программа. Проба на обрезке сюда не входит. */
+export interface Job {
+  /** Номер смены при пуске: от него порядок ответов. */
+  seed: number;
+  /** Остановки назначены при пуске; choice — принятый ответ. */
+  stops: { id: Incident['id']; at: number; choice?: string }[];
+}
 export interface Run {
   step: StepId;
   order: Order;
@@ -13,8 +20,12 @@ export interface Run {
   trials: number;
   /** Потери от происшествий и повторов. */
   extra: BillLine[];
-  /** Снятые баллы: происшествия, непринятый размер, грат. */
+  /** Баллы, снятые за ответы на происшествия. */
   loss: number;
+  /** Партию отдали со скидкой: ошибка размера, мм. null — размер в допуске или решения ещё нет. */
+  misfit: number | null;
+  /** Начатый лист; null — программа ещё не пошла. */
+  job: Job | null;
   dross: number;
   accepted: boolean;
   loaded: boolean;
@@ -47,7 +58,7 @@ const FRESH: Save = {
 const OLD = 'mini-laser-factory';
 export function loadSave(ctx: Ctx): Save {
   const s = ctx.save.get<Partial<Save> | null>('game', null);
-  if (s) return { ...structuredClone(FRESH), ...s };
+  if (s) return { ...structuredClone(FRESH), ...s, run: fixRun(s.run) };
   // первая версия игры хранила одну запись: переносим кассу и звёзды
   try {
     const o = JSON.parse(localStorage.getItem(OLD) ?? 'null');
@@ -74,7 +85,17 @@ export const newRun = (order: Order): Run => ({
   trials: 0,
   extra: [],
   loss: 0,
+  misfit: null,
+  job: null,
   dross: 0,
   accepted: false,
   loaded: false,
 });
+/** Запись прежней версии: потери и баллы остаются как есть, а журнала листа в ней не было — рез начнётся с целого листа. */
+export function fixRun(r?: Partial<Run> | null): Run | null {
+  if (!r?.order) return null;
+  const run = { ...newRun(r.order), ...r };
+  if (!Array.isArray(run.job?.stops)) run.job = null;
+  if (typeof run.misfit !== 'number') run.misfit = null;
+  return run;
+}

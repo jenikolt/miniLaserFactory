@@ -1,12 +1,13 @@
 import type { Ctx, Part, PoseId } from '../core/types';
 import { AT, MACHINE, isExhibit } from '../core/layout';
 import type { UIRoot } from '../ui';
-import { btn, el } from '../ui/dom';
+import { btn, el, fmt } from '../ui/dom';
 import { openJournal } from '../ui/journal';
 import { Game } from './flow';
 import { openMenu } from './menu';
 import { openMuseum } from './museum';
 import { openTour } from './guide';
+import { settleCash, spent } from './ledger';
 import { HINTS, STEPS, type StepId } from './texts';
 import { orderStep } from './steps/order';
 import { camStep } from './steps/cam';
@@ -55,8 +56,9 @@ export function createGame(ctx: Ctx): Part {
     ui.toast(g.cutter.running ? 'Дождитесь конца реза: станок не оставляют без присмотра.' : 'Секунду, идёт работа.');
     return false;
   };
+  /** Из разрезов тоже можно: экскурсия вернёт к тому же шагу. */
   const tour = () => {
-    if (away || !free()) return;
+    if (endTour || !free()) return;
     away = true;
     endTour = openTour(g, resume);
   };
@@ -84,7 +86,11 @@ export function createGame(ctx: Ctx): Part {
     openMuseum(g, step() === 'trial' ? 'xCut' : step() === 'head' ? 'xHead' : 'xSource', resume);
   };
   hooks.nav.journal = () => openJournal(ctx, ui);
-  hooks.nav.menu = () => openMenu(g, tour);
+  hooks.nav.menu = () => openMenu(
+      g,
+      tour,
+      endTour ? 'Вы уже на экскурсии.' : g.cutter.running ? 'Экскурсия подождёт: станок не оставляют без присмотра.' : g.locked ? 'Секунду, идёт работа.' : '',
+    );
   const night = (n: number) => {
     ctx.env.nightTo = n;
     ctx.save.set('night', n);
@@ -107,6 +113,30 @@ export function createGame(ctx: Ctx): Part {
     const k = ({ KeyH: 'home', KeyX: 'xray', KeyJ: 'journal', KeyN: 'night', KeyM: 'mute' } as const)[code as 'KeyH'];
     if (k) hooks.nav[k]();
   };
+  /** Отказ: сначала показать, во что он обойдётся. */
+  const refuse = () => {
+    const lost = spent(g.run),
+      left = settleCash(g.save.cash, -lost);
+    ui.openModal({
+      title: 'Отказаться от заказа?',
+      body: [
+        el(
+          'p',
+          '',
+          lost > 0
+            ? `На заказ уже потрачено ${fmt(lost)} ₽. Их спишут из кассы: было ${fmt(g.save.cash)} ₽, станет ${fmt(left)} ₽.`
+            : 'Денег на заказ ещё не потратили, касса не изменится.',
+        ),
+        lost > g.save.cash ? el('p', 'dim', 'Денег в кассе меньше, поэтому недостачу цех простит.') : '',
+        el('p', 'dim', 'Оплаты и звёзд не будет. Новое стекло и настройка головы останутся.'),
+        btn('Отказаться', () => {
+          ui.closeModal();
+          g.cancel();
+        }),
+        btn('Работать дальше', () => ui.closeModal(), 'ghost'),
+      ].filter(q => typeof q !== 'string'),
+    });
+  };
   hooks.steps = () => {
     const now = g.index(step());
     ui.openModal({
@@ -114,7 +144,7 @@ export function createGame(ctx: Ctx): Part {
       body: [
         el('ol', 'steplist', ...STEPS.map((s, i) => el('li', i < now ? 'past' : i === now ? 'now' : '', el('b', '', s.name), s.why))),
         ...(g.save.run && now < g.index('cut') && !g.locked
-          ? [btn('Отказаться от заказа', () => (ui.closeModal(), g.open('order')), 'link')]
+          ? [btn('Отказаться от заказа', refuse, 'link')]
           : []),
       ],
     });

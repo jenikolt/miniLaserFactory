@@ -112,7 +112,10 @@ export function createUI(ctx: Ctx, stage: Stage): UIRoot {
   let bubT = 0,
     toastT = 0,
     modal: { root: HTMLDialogElement; onClose?(): void } | null = null;
-  const v = new THREE.Vector3();
+  const v = new THREE.Vector3(),
+    dark = new Set<string>(),
+    // в проверках затемнение мгновенное; ?qa&fade оставляет настоящую задержку
+    quick = ctx.qa && !new URLSearchParams(location.search).has('fade');
   const ui: UIRoot = {
     started: false,
     hooks,
@@ -155,11 +158,12 @@ export function createUI(ctx: Ctx, stage: Stage): UIRoot {
     card(id) {
       openCard(ctx, ui, id);
     },
-    fade(on, ms = 400) {
+    fade(on, ms = 400, who = 'game') {
       const f = $('fade');
-      f.style.transitionDuration = ctx.qa ? '0s' : ms + 'ms';
-      f.classList.toggle('on', on);
-      return new Promise(ok => (ctx.qa ? ok() : setTimeout(ok, ms)));
+      on ? dark.add(who) : dark.delete(who);
+      f.style.transitionDuration = quick ? '0s' : ms + 'ms';
+      f.classList.toggle('on', dark.size > 0);
+      return new Promise(ok => (quick ? ok() : setTimeout(ok, ms)));
     },
     update(dt) {
       if (toastT > 0 && (toastT -= dt) <= 0) toast.classList.remove('show');

@@ -3,6 +3,7 @@ import { COUPON } from '../../core/layout';
 import { COMP, GASES, LIMITS, MATERIALS } from '../data';
 import { couponPart, plan } from '../geo';
 import { evaluate, ideal, sizeError, speedRange } from '../sim';
+import { charge } from '../ledger';
 import type { GasId } from '../schema';
 import { STEP_TEXT } from '../texts';
 import { advice, changes, testKey } from './advice';
@@ -67,7 +68,7 @@ export function trialStep(g: Game): StepView {
       run.trial = r;
       run.tested = testKey(set, g.save.head);
       run.trials++;
-      if (run.trials > 1) g.spend('Обрезки на пробы', COUPON_PRICE);
+      if (run.trials > 1) charge(run, 'Обрезки на пробы', COUPON_PRICE);
       if (r.score >= 90) g.save.recipes[key] = { ...set };
       g.persist();
       ctx.audio.play(r.stars === 3 ? 'win' : r.through ? 'good' : 'bad');

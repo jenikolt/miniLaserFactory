@@ -4,17 +4,20 @@ import { btn, fmt } from '../../ui/dom';
 import { metal } from '../geo';
 import { MATERIALS } from '../data';
 import { SHEET } from '../../core/layout';
+import { wait } from '../../core/anim';
 import { text } from '../../ui/kit';
 /** Разборка: стол выезжает, детали выбивают касанием, каркас уезжает в лом. */
 export function unloadStep(g: Game): StepView {
   const { ctx, ui, order } = g,
-    { sheet, machine, operator } = ctx.entities;
-  let flying = 0;
+    { sheet, machine, operator } = ctx.entities,
+    turn = g.turn;
+  let flying = 0,
+    sweeping = false;
   const count = text('', 'big'),
     all = btn('Выбить все', () => void everything()),
     draw = () => {
       count.textContent = `Осталось ${sheet.left()} из ${order.n}`;
-      all.disabled = !sheet.left();
+      all.disabled = sweeping || !sheet.left();
     };
   const take = async (i: number) => {
     flying++;
@@ -23,15 +26,15 @@ export function unloadStep(g: Game): StepView {
     draw();
     await p;
     flying--;
-    if (!sheet.left() && !flying) scrap();
+    // деталь долетела, а игрок уже в другом месте: чужую панель не трогаем
+    if (turn === g.turn && !sheet.left() && !flying) scrap();
   };
   const everything = async () => {
-    all.disabled = true;
-    const t = g.turn;
-    for (let i = 0; i < order.n && t === g.turn; i++) {
-      const p = take(i);
-      await Promise.race([p, new Promise(r => setTimeout(r, ctx.qa ? 0 : 160))]);
-    }
+    if (sweeping) return;
+    sweeping = true;
+    draw();
+    for (let i = 0; i < order.n && turn === g.turn; i++) await Promise.race([take(i), wait(0.16)]);
+    sweeping = false;
   };
   let asked = false;
   const scrap = () => {

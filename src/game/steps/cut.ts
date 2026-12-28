@@ -1,5 +1,5 @@
 import type { Game, StepView } from '../flow';
-import { incidents } from '../incidents';
+import { answer, beginJob, pending, resumeAt } from '../ledger';
 import type { Incident } from '../schema';
 import { STEP_TEXT } from '../texts';
 import { btn, el, fmt } from '../../ui/dom';
@@ -14,16 +14,40 @@ export function cutStep(g: Game): StepView {
   const { ctx, ui, run, order } = g,
     { sheet, machine, operator } = ctx.entities,
     res = run.trial!,
-    program = g.program;
+    // один раскрой на весь шаг: лист, программа, схема и экран пульта
+    items = g.items,
+    program = g.program(items),
+    from = resumeAt(run.job) * program.total;
   void g.go('machine');
   g.idle();
+  /** Программа уже шла: лист начат, режим менять поздно, принятые решения в силе. */
+  const again = () => {
+    const past = run.job!.stops.filter(s => s.choice).length,
+      view = g.nestView(false, items),
+      cut = program.segs.filter(s => s.k === 'cut' && s.hole < 0 && s.t1 <= from).length;
+    view.done(cut);
+    ui.panel({
+      title: 'Рез прервался',
+      step: g.index('cut'),
+      body: [
+        text(
+          past
+            ? 'Лист уже начат. Станок продолжит с места последней остановки, ваши решения в силе.'
+            : 'Программа запущена, но до первой остановки не дошла. Станок пройдёт лист с начала.',
+        ),
+        view.el,
+        text(`${past ? `Готово ${cut} из ${order.n}. ` : ''}Режим прежний: ${fmt(run.set.p, 1)} кВт, ${fmt(run.set.v, 1)} м/мин.`, 'dim'),
+      ],
+      foot: [btn('Продолжить рез', () => void start())],
+    });
+  };
   const intro = () =>
     ui.panel({
       title: 'Всё готово к резу',
       step: g.index('cut'),
       body: [
         text(STEP_TEXT.cut.lead),
-        g.nestView(true).el,
+        g.nestView(true, items).el,
         text(`Проба: ${res.score} из 100. Режим: ${fmt(run.set.p, 1)} кВт, ${fmt(run.set.v, 1)} м/мин.`, 'dim'),
       ],
       foot: [btn('Вернуться к пробе', () => g.open('trial'), 'ghost'), btn('Пуск', () => void start())],
@@ -53,9 +77,7 @@ export function cutStep(g: Game): StepView {
               btn(
                 c.text,
                 () => {
-                  if (c.score) run.loss += c.score;
-                  if (c.cost) g.spend(i.title, c.cost);
-                  if (c.good && i.id === 'glass') g.save.head.glass = 0;
+                  if (!answer(g.save, i.id, c.key)) return;
                   g.persist();
                   ctx.audio.play(c.good ? 'good' : 'bad');
                   ui.panel({
@@ -80,7 +102,7 @@ export function cutStep(g: Game): StepView {
         ],
       });
     });
-  const view = g.nestView(),
+  const view = g.nestView(false, items),
     progress = bar(),
     count = el('span', 'big'),
     left = el('span'),
@@ -127,34 +149,35 @@ export function cutStep(g: Game): StepView {
     look();
   };
   const start = async () => {
-    const turn = g.turn;
+    const turn = g.turn,
+      job = beginJob(g.save);
+    g.persist();
     const ok = await g.busy(async () => {
       void operator.go('console');
       sheet.put(g.spec);
-      sheet.prepare({ shape: g.shape, items: g.items, plan: program, burn: Math.min(1, res.heat + res.ox * 0.4), through: res.through });
+      sheet.prepare({ shape: g.shape, items, plan: program, burn: Math.min(1, res.heat + res.ox * 0.4), through: res.through });
       await machine.hood(false);
       machine.tower('run');
     });
     if (!ok) return;
-    const list = incidents(order, run.cam, run.set, g.save.head, res, g.save.done + 1);
-    const items = g.items;
     let shown = -1;
     g.cutter.speed = 1;
     watch();
     await g.cutter.start({
       plan: program,
+      from,
       d: g.thick(order.t),
       result: res,
       bar: run.set.bar,
       gas: run.set.g,
-      stops: list.map(i => ({ at: i.at, run: () => ask(i) })),
+      stops: pending(job).map(i => ({ at: i.at, run: () => ask(i) })),
       progress(k, parts, sec) {
         progress.set(k);
         view.done(parts);
         if (parts !== shown) g.screens.drawNest?.(g.shape, items, (shown = parts));
         count.textContent = `Готово ${parts} из ${order.n}`;
         left.textContent = `ещё ${Math.ceil(sec)} с`;
-        g.mapScreen('РЕЗКА', parts, k);
+        g.mapScreen('РЕЗКА', items, parts, k);
       },
     });
     if (turn !== g.turn) return;
@@ -165,6 +188,6 @@ export function cutStep(g: Game): StepView {
     run.dross = res.dross;
     g.open('unload');
   };
-  intro();
+  run.job ? again() : intro();
   return {};
 }

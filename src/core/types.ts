@@ -323,7 +323,8 @@ export interface UI {
   say(text: string, sec?: number, card?: string): void;
   /** Открыть карточку энциклопедии. */
   card(id: string): void;
-  fade(on: boolean, ms?: number): Promise<void>;
+  /** Затемнение. who — чьё: экран светлеет, когда своё сняли все. */
+  fade(on: boolean, ms?: number, who?: string): Promise<void>;
   readonly modal: boolean;
 }
 export interface Rig {

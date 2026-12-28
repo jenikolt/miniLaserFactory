@@ -5,6 +5,8 @@ import { MATERIALS } from '../data';
 import { STEP_TEXT } from '../texts';
 import { btn, el, fmt } from '../../ui/dom';
 import { edge } from '../../ui/draw';
+import { SIZE_OFF } from '../economy';
+import { charge, scrapSheet } from '../ledger';
 import { slider, table, text } from '../../ui/kit';
 /** Контроль: снять грат, свести губки штангенциркуля, решить судьбу партии. */
 export function checkStep(g: Game): StepView {
@@ -37,7 +39,7 @@ export function checkStep(g: Game): StepView {
                 void g.go('deburr');
                 await operator.go('deburr');
                 await finish.deburr();
-                if (run.dross > 0.35) g.spend('Лишняя шлифовка', Math.round(run.dross * 60) * 10);
+                if (run.dross > 0.35) charge(run, 'Лишняя шлифовка', Math.round(run.dross * 60) * 10);
                 run.dross = 0;
                 run.accepted = true;
                 g.persist();
@@ -92,18 +94,17 @@ export function checkStep(g: Game): StepView {
           ? [btn('Принять партию', () => g.open('ship'))]
           : [
               btn(
-                'Отдать со скидкой',
+                `Отдать со скидкой ${Math.round(SIZE_OFF * 100)} %`,
                 () => {
-                  run.loss += 20;
+                  run.misfit = size - nominal;
                   g.open('ship');
                 },
                 'ghost',
               ),
               btn('Перерезать', () => {
                 run.cam.comp = Math.round((res.kerf / 2) * 100) / 100;
-                run.accepted = false;
                 const kg = 2.6 * 1.4 * order.t * MATERIALS[order.mat].rho;
-                g.spend('Лист в брак', Math.round((kg * MATERIALS[order.mat].price) / 10) * 10);
+                scrapSheet(run, Math.round((kg * MATERIALS[order.mat].price) / 10) * 10);
                 finish.reset();
                 finish.show(null);
                 g.open('load');

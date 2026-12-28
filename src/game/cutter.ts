@@ -25,7 +25,7 @@ export class Cutter {
   paused = false;
   t = 0;
   parts = 0;
-  head: [number, number] = [...MACHINE.park];
+  readonly head: [number, number] = [...MACHINE.park];
   private job: Job | null = null;
   private hint = 0;
   private h = 0.12;
@@ -36,9 +36,12 @@ export class Cutter {
   get running() {
     return !!this.job;
   }
-  start(o: Omit<Job, 'ok' | 'stops' | 'ox' | 'oy'> & { stops?: Job['stops']; ox?: number; oy?: number }) {
+  /** from — секунда программы, с которой продолжить: вырезанное раньше появляется сразу, без искр и звуков. */
+  start({ from = 0, ...o }: Omit<Job, 'ok' | 'stops' | 'ox' | 'oy'> & { stops?: Job['stops']; ox?: number; oy?: number; from?: number }) {
     this.stop();
-    this.t = this.parts = this.hint = 0;
+    this.t = from;
+    this.hint = 0;
+    this.parts = from ? this.ctx.entities.sheet.advance(from, 0.03).filter(e => e === 'part').length : 0;
     this.paused = this.holding = false;
     return new Promise<void>(ok => {
       this.job = { ox: 0, oy: 0, ...o, stops: [...(o.stops ?? [])].sort((a, b) => a.at - b.at), ok };
@@ -79,7 +82,8 @@ export class Cutter {
     this.hint = s.i;
     this.h = damp(this.h, on ? j.d + 0.014 : j.d + 0.07, 22, dt);
     e.machine.head(x, y, this.h);
-    this.head = [x, y];
+    this.head[0] = x;
+    this.head[1] = y;
     this.pos.set(MACHINE.bed[0] + x, MACHINE.bed[1] + j.d, MACHINE.bed[2] - y);
     process.cutting({ on, pos: this.pos, pierce: s.k === 'pierce', d: j.d, result: j.result, gas: j.gas });
     const rough = 1 - j.result.score / 100;
