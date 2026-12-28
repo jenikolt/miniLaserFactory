@@ -102,8 +102,8 @@ export async function boot(canvas: HTMLCanvasElement) {
     assets,
     events: new Emitter<Events>(),
     gesture: null,
-    shadowsDirty: () => {
-      shadows = Math.max(shadows, 1);
+    shadowsDirty: (where = 'shop') => {
+      if (env.studio > 0 === (where === 'exhibit')) shadows = Math.max(shadows, 1);
     },
     save: storage(),
     qa,
@@ -171,7 +171,8 @@ export async function boot(canvas: HTMLCanvasElement) {
         }
       }
     };
-  let time = 0;
+  let time = 0,
+    studio = env.studio;
   const input = bindInput(ctx, rig, taps, ui);
   const slide = (a: number, b: number, s: number) => a + Math.sign(b - a) * Math.min(Math.abs(b - a), s);
   function step(dt: number) {
@@ -180,8 +181,14 @@ export async function boot(canvas: HTMLCanvasElement) {
     env.power = slide(env.power, env.powerTo, dt * 0.9);
     input.update(dt);
     tick(dt);
-    if (active()) shadows = Math.max(shadows, 1);
+    // анимации есть только в цехе: из музея его тени не видны
+    if (active()) ctx.shadowsDirty();
     rig.update(dt);
+    // сменился зал: старая тень от чужой обстановки
+    if (studio !== env.studio) {
+      studio = env.studio;
+      shadows = Math.max(shadows, 2);
+    }
     for (const { name, part } of parts) if (part.update) guard(name, () => part.update!(dt, time));
     spots.update();
     ui.update(dt);

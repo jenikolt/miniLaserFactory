@@ -361,7 +361,8 @@ export interface Ctx {
   /** Обработчик жестов шага; null — обычный осмотр. */
   gesture: Gesture | null;
   /** Сдвинулось то, что отбрасывает тень. Аниматор зовёт каждый кадр, пока движется крупное. */
-  shadowsDirty(): void;
+  /** Тень устарела. where — чей предмет сдвинулся: цех (по умолчанию) или музей; скрытый зал тень не пересчитывает. */
+  shadowsDirty(where?: 'shop' | 'exhibit'): void;
   save: { get<T>(k: string, d: T): T; set(k: string, v: unknown): void; clear(): void };
   qa: boolean;
 }
