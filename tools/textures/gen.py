@@ -2,7 +2,7 @@
 Служебные карты серые и общие для многих материалов: в каждом канале своё, цвет даёт материал (src/art/materials.ts)."""
 import sys
 import numpy as np
-from util import blur, field, grid, norm, rng, save, smooth, u01
+from util import blur, field, grid, norm, reseed, rng, save, smooth, u01
 
 
 def lines(n, count, length, width, spread=.25, soft=.6):
@@ -116,4 +116,5 @@ ALL = [detail, relief, brush, fiber, wood, ply, brick]
 if __name__ == '__main__':
     for f in ALL:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]:
+            reseed()
             f()

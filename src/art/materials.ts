@@ -126,11 +126,11 @@ const DEF: Record<MatName, Def> = {
 };
 /** Лист заказа: пять металлов различаются с первого взгляда — тёмная сизая окалина, холодный блеск, белёсый мат, золото, медь. */
 const SHEET: Record<MatId, Def> = {
-  steel: { c: 0x6f7c88, r: 0.44, m: 0.8, env: 1.15, brush: 0.16, brushT: 1.1, scale: 0.9, aniso: 0.35 },
-  inox: { c: 0xcfd6da, r: 0.24, m: 0.92, brush: 0.26, brushT: 0.7, aniso: 0.8, env: 1.35 },
-  alu: { c: 0xeef0f1, r: 0.52, m: 0.8, brush: 0.1, brushT: 0.9, aniso: 0.4 },
-  brass: { c: 0xf7c24e, r: 0.28, m: 0.82, brush: 0.2, brushT: 0.8, aniso: 0.65, env: 1.6 },
-  copper: { c: 0xee8a58, r: 0.27, m: 0.85, brush: 0.18, brushT: 0.8, aniso: 0.65, env: 1.6 },
+  steel: { c: 0x74808b, r: 0.46, m: 0.8, env: 1.15, brush: 0.26, brushT: 1.7, fine: 0.15, roll: 1, scale: 1.25, aniso: 0.35 },
+  inox: { c: 0xcfd6da, r: 0.24, m: 0.92, brush: 0.42, brushT: 0.7, fine: 1, roll: 0, aniso: 0.8, env: 1.35 },
+  alu: { c: 0xd6dbde, r: 0.58, m: 0.85, brush: 0.05, brushT: 0.9, fine: 0.2, roll: 0.6, grain: 0.55, aniso: 0.1 },
+  brass: { c: 0xf6c354, r: 0.24, m: 0.82, brush: 0.08, brushT: 1.4, fine: 0.7, roll: 0.3, aniso: 0.5, env: 1.6 },
+  copper: { c: 0xee8a58, r: 0.27, m: 0.85, brush: 0.08, brushT: 0.8, fine: 0.8, roll: 0.3, patina: 0.7, aniso: 0.5, env: 1.6 },
 };
 export function createMats(ctx: Ctx): Mats {
   const cache = new Map<string, THREE.Material>(),

@@ -37,7 +37,7 @@ export function createHoodGlass(ctx: Ctx) {
   // на level 0 смешивание идёт уже в sRGB: тот же оттенок требует большей плотности
   const [base, haze] = ctx.quality.level ? [0.03, 0.2] : [0.1, 0.36];
   gloss.envMapIntensity = 0.8;
-  dress(gloss, { glass: true });
+  dress(gloss, { glass: true, dust: 0.1 });
   return {
     attach() {
       const list: THREE.Mesh[] = [];

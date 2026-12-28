@@ -5,6 +5,12 @@ from PIL import Image
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'textures')
 rng = np.random.default_rng(1960)
+_start = rng.bit_generator.state
+
+
+def reseed():
+    """Каждая карта начинает с одного зерна: выборочный запуск даёт тот же рисунок, что и полный."""
+    rng.bit_generator.state = _start
 
 
 def field(n, lx, ly, beta=0.0):

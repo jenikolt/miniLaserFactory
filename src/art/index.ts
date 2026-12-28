@@ -5,7 +5,7 @@ import { createLights } from './lights';
 import { createMats } from './materials';
 import { patchStandard } from './shade';
 /** Картинки с готовым цветом; остальные текстуры — служебные карты. */
-export const PICTURES = ['poster_a', 'poster_b', 'poster_c', 'view_day', 'calendar'];
+export const PICTURES = ['poster_a', 'poster_b', 'poster_c', 'view_day', 'view_night', 'calendar'];
 /** Художник: материалы, свет, фон. Кадр собирает post.ts. */
 export function createArt(ctx: Ctx): Part {
   for (const n of PICTURES) {
