@@ -163,12 +163,12 @@ export class ShopCut {
           // соседние отрезки сходятся по общей касательной: на углах нет ни щелей, ни нахлёста
           if(position.z>0.){ vec2 c=pt(i+1).xz; if(i!=h&&near(c,p.xz)) d=c-b.xz; } else { vec2 c=pt(i-2).xz; if(near(c,b.xz)) d=p.xz-c; }
           float n=length(d), r=mod(uHead-float(i)+${TRAIL}.,${TRAIL}.)+(position.z>0.?0.:1.); d=n>1e-5?d/n:vec2(1.,0.); vF=1.-smoothstep(.75,1.,r/${TRAIL - 1}.);
-          vQ=vec2(position.x*max(.010+.012*exp(-e.w*3.),.008+.008*uHeat),e.w); line=line&&p.w<${COOL.toFixed(1)}&&r<${TRAIL}.5;
+          vQ=vec2(position.x*max(.010+.012*exp(-e.w*3.),.010+.011*uHeat),e.w); line=line&&p.w<${COOL.toFixed(1)}&&r<${TRAIL}.5;
           gl_Position=line?projectionMatrix*viewMatrix*vec4(e.x-d.y*vQ.x,e.y,e.z+d.x*vQ.x,1.):vec4(2.,2.,2.,1.); }`,
         /* glsl */ `uniform float uGain,uHeat,uOx; varying vec2 vQ; varying float vF; ${HEAT}${TEMPER}
         void main(){ float x=abs(vQ.x), k=min(1.,vQ.y/${COOL.toFixed(1)}), a=1.-smoothstep(.15,1.,x/(.010+.012*exp(-vQ.y*3.)));
           vec3 hot=heatRamp(1.-k*(1.-.3*uHeat))*a*uGain*1.5*(1.-smoothstep(.8,1.,k)); float ha=a*(1.-k);
-          float e=1.-x/(.008+.008*uHeat), film=clamp(.75*uHeat+.35*uOx,0.,.7)*smoothstep(0.,.45,e)*smoothstep(.12,.45,k)*(1.-smoothstep(.75,1.,k));
+          float e=1.-x/(.010+.011*uHeat), film=clamp(.75*uHeat+.35*uOx,0.,.7)*smoothstep(0.,.45,e)*smoothstep(.12,.45,k)*(1.-smoothstep(.75,1.,k));
           gl_FragColor=vec4(temper(clamp(e*1.2-.1,0.,1.))*(.6*uGain-.1)*film*(1.-ha)+hot,max(film,ha))*vF; ${OUT} }`,
         THREE.DoubleSide,
       ),
